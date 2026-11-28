@@ -430,6 +430,7 @@ internal fun ChoiceRow(
         selected = selected,
         locked = locked,
         isCorrect = isCorrect,
+        multiple = multiple,
         onClick = onClick
     )
 }

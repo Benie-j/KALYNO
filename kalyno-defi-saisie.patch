@@ -1,0 +1,138 @@
+diff --git a/app/src/main/java/ci/kalyno/app/ui/challenge/ChallengeScreen.kt b/app/src/main/java/ci/kalyno/app/ui/challenge/ChallengeScreen.kt
+index 7a615e1..7412586 100644
+--- a/app/src/main/java/ci/kalyno/app/ui/challenge/ChallengeScreen.kt
++++ b/app/src/main/java/ci/kalyno/app/ui/challenge/ChallengeScreen.kt
+@@ -1,6 +1,10 @@
+ package ci.kalyno.app.ui.challenge
+ 
+ 
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.rounded.Check
++import androidx.compose.material.icons.rounded.Close
++import androidx.compose.material3.Icon
+ import ci.kalyno.app.ui.theme.KalynoSurface
+ import ci.kalyno.app.data.ai.AiExerciseContext
+ import ci.kalyno.app.data.ai.KalynoVerdict
+@@ -329,7 +333,7 @@ private fun QuestionStep(
+             calculatorUsed = calculatorUsed
+         )
+         val verdict = if (isFree) {
+-            AnswerGrader.gradeText(typed, question.acceptedAnswers, context)
++            AnswerGrader.gradeText(typed.replace(Regex("\\s*\\n\\s*"), " "), question.acceptedAnswers, context)
+         } else {
+             AnswerGrader.gradeChoice(selected, question.correctIndices, context)
+         }
+@@ -445,7 +449,7 @@ private fun QuestionStep(
+     }
+ }
+ 
+-private const val MAX_INPUT = 200
++private const val MAX_INPUT = 500
+ 
+ @Composable
+ private fun ChallengeQuestionCard(
+@@ -552,21 +556,54 @@ private fun ChallengeQuestionCard(
+         Spacer(Modifier.height(14.dp))
+ 
+         if (question.kind == ExerciseKind.FREE_TEXT) {
++            val trailing: (@Composable () -> Unit)? = if (!locked) null else {
++                {
++                    val ok = outcome == OUTCOME_CORRECT
++                    Icon(
++                        imageVector = if (ok) Icons.Rounded.Check else Icons.Rounded.Close,
++                        contentDescription = null,
++                        tint = if (ok) KalynoCorrect else KalynoDanger
++                    )
++                }
++            }
++            if (!locked) {
++                Text(
++                    text = "TA RÉPONSE",
++                    color = KalynoMuted,
++                    fontSize = 11.sp,
++                    fontWeight = FontWeight.ExtraBold,
++                    letterSpacing = 0.8.sp
++                )
++                Spacer(Modifier.height(8.dp))
++            }
+             OutlinedTextField(
+                 value = typed,
+                 onValueChange = onTyped,
+-                modifier = Modifier.fillMaxWidth(),
++                modifier = Modifier
++                    .fillMaxWidth()
++                    .heightIn(min = 62.dp),
+                 enabled = !locked,
+-                singleLine = true,
++                // Multi-ligne : Entrée = retour à la ligne, le champ grandit avec le texte et la réponse
++                // complète reste visible après validation. La validation passe par le bouton du bas.
++                singleLine = false,
++                minLines = 2,
+                 shape = RoundedCornerShape(16.dp),
+                 textStyle = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold),
+-                placeholder = { Text("Écris ta réponse ici...", color = KalynoMuted) },
+-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+-                keyboardActions = KeyboardActions(onDone = { onSubmit() }),
++                placeholder = {
++                    Text(
++                        "Écris ta réponse ici…",
++                        color = KalynoMuted,
++                        fontSize = 16.sp,
++                        fontWeight = FontWeight.Medium
++                    )
++                },
++                trailingIcon = trailing,
++                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                 colors = OutlinedTextFieldDefaults.colors(
+-                    focusedContainerColor = KalynoSurface,
++                    focusedContainerColor = KalynoBlueSoft,
+                     unfocusedContainerColor = KalynoSurface,
+-                    disabledContainerColor = KalynoSurface,
++                    disabledContainerColor = if (!locked) KalynoSurface
++                    else if (outcome == OUTCOME_CORRECT) KalynoCorrectSoft else KalynoDangerSoft,
+                     focusedBorderColor = KalynoBlue,
+                     unfocusedBorderColor = KalynoOutline,
+                     disabledBorderColor = if (outcome == OUTCOME_CORRECT) KalynoCorrect else KalynoDangerBorder,
+@@ -576,13 +613,27 @@ private fun ChallengeQuestionCard(
+                     disabledTextColor = KalynoText
+                 )
+             )
++            if (!locked) {
++                Spacer(Modifier.height(6.dp))
++                Text(
++                    text = "Entrée = retour à la ligne · valide avec le bouton en bas",
++                    color = KalynoMuted,
++                    fontSize = 11.sp
++                )
++            }
+         } else {
+             val multiple = question.kind == ExerciseKind.MULTIPLE_CHOICE
+-            if (multiple && !locked) {
+-                Text(text = "Coche toutes les bonnes réponses.", color = KalynoMuted, fontSize = 13.sp)
++            if (!locked) {
++                Text(
++                    text = if (multiple) "COCHE TOUTES LES BONNES RÉPONSES" else "CHOISIS UNE RÉPONSE",
++                    color = KalynoMuted,
++                    fontSize = 11.sp,
++                    fontWeight = FontWeight.ExtraBold,
++                    letterSpacing = 0.8.sp
++                )
+                 Spacer(Modifier.height(10.dp))
+             }
+-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
++            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                 question.choices.forEachIndexed { i, choice ->
+                     ChoiceRow(
+                         letter = ('A'.code + i).toChar().toString(),
+diff --git a/app/src/main/java/ci/kalyno/app/ui/dojo/DojoSessionScreen.kt b/app/src/main/java/ci/kalyno/app/ui/dojo/DojoSessionScreen.kt
+index c3df1cc..8d64ffa 100644
+--- a/app/src/main/java/ci/kalyno/app/ui/dojo/DojoSessionScreen.kt
++++ b/app/src/main/java/ci/kalyno/app/ui/dojo/DojoSessionScreen.kt
+@@ -430,6 +430,7 @@ internal fun ChoiceRow(
+         selected = selected,
+         locked = locked,
+         isCorrect = isCorrect,
++        multiple = multiple,
+         onClick = onClick
+     )
+ }
