@@ -220,7 +220,8 @@ fun KalynoChoiceCard(
     locked: Boolean,
     isCorrect: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    multiple: Boolean = false
 ) {
     val state = when {
         locked && isCorrect -> ChoiceState.Correct
@@ -262,25 +263,27 @@ fun KalynoChoiceCard(
         label = "choiceBadge"
     )
 
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
+    // Choix multiple : badge carré arrondi (case à cocher) ; choix unique : badge rond
+    val badgeShape = if (multiple) RoundedCornerShape(9.dp) else CircleShape
     Row(
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = if (dimmed) 0.55f else 1f }
             .clip(shape)
             .background(container)
-            .border(BorderStroke(if (state == ChoiceState.Neutral) 1.dp else 1.5.dp, border), shape)
+            .border(BorderStroke(if (state == ChoiceState.Neutral) 1.5.dp else 2.dp, border), shape)
             .clickable(enabled = !locked, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
+                .size(30.dp)
+                .clip(badgeShape)
                 .background(badge)
                 .then(
-                    if (state == ChoiceState.Neutral) Modifier.border(1.dp, QuizColors.Border, CircleShape)
+                    if (state == ChoiceState.Neutral) Modifier.border(1.5.dp, QuizColors.Border, badgeShape)
                     else Modifier
                 ),
             contentAlignment = Alignment.Center
@@ -288,6 +291,12 @@ fun KalynoChoiceCard(
             when (state) {
                 ChoiceState.Correct -> Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
                 ChoiceState.Wrong -> Icon(Icons.Rounded.Close, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                // Choix multiple coché : une coche remplace la lettre
+                ChoiceState.Selected -> if (multiple) {
+                    Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                } else {
+                    Text(text = letter, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                }
                 else -> Text(
                     text = letter,
                     color = if (state == ChoiceState.Selected) Color.White else QuizColors.Muted,
@@ -296,12 +305,12 @@ fun KalynoChoiceCard(
                 )
             }
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         MathText(
             text = text,
             color = QuizColors.Ink,
-            fontSize = 15.sp,
-            lineHeight = 21.sp,
+            fontSize = 16.sp,
+            lineHeight = 22.sp,
             fontWeight = if (state == ChoiceState.Neutral) FontWeight.Medium else FontWeight.Bold,
             modifier = Modifier.weight(1f)
         )

@@ -8,6 +8,11 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -89,6 +94,17 @@ internal fun ColumnScope.DojoAnswerArea(
 }
 
 @Composable
+private fun AnswerLabel(text: String) {
+    Text(
+        text = text,
+        color = QuizColors.Muted,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.ExtraBold,
+        letterSpacing = 0.8.sp
+    )
+}
+
+@Composable
 private fun FreeInputField(
     value: String,
     locked: Boolean,
@@ -96,43 +112,66 @@ private fun FreeInputField(
     onValueChange: (String) -> Unit,
     onSubmit: () -> Unit
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth(),
-        enabled = !locked,
-        singleLine = true,
-        shape = RoundedCornerShape(14.dp),
-        textStyle = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold),
-        placeholder = {
-            Text(
-                "Écris ta réponse ici...",
-                color = QuizColors.Muted
+    // Après validation : une icône Check / Close confirme le résultat directement dans le champ
+    val trailing: (@Composable () -> Unit)? = if (correct == null) null else {
+        {
+            val ok = correct == true
+            Icon(
+                imageVector = if (ok) Icons.Rounded.Check else Icons.Rounded.Close,
+                contentDescription = null,
+                tint = if (ok) QuizColors.CorrectBorder else QuizColors.WrongBorder
             )
-        },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onSubmit() }),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = QuizColors.Surface,
-            unfocusedContainerColor = QuizColors.Surface,
-            disabledContainerColor = when (correct) {
-                true -> QuizColors.CorrectBg
-                false -> QuizColors.WrongBg
-                null -> QuizColors.Surface // pas encore validé
+        }
+    }
+    Column {
+        if (!locked) {
+            AnswerLabel("TA RÉPONSE")
+            Spacer(Modifier.height(8.dp))
+        }
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 62.dp),
+            enabled = !locked,
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+            textStyle = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold),
+            placeholder = {
+                Text(
+                    "Écris ta réponse ici…",
+                    color = QuizColors.Muted,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
             },
-            focusedBorderColor = QuizColors.Primary,
-            unfocusedBorderColor = QuizColors.Border,
-            disabledBorderColor = when (correct) {
-                true -> QuizColors.CorrectBorder
-                false -> QuizColors.WrongBorder
-                null -> QuizColors.Border
-            },
-            cursorColor = QuizColors.Primary,
-            focusedTextColor = QuizColors.Ink,
-            unfocusedTextColor = QuizColors.Ink,
-            disabledTextColor = QuizColors.Ink
+            trailingIcon = trailing,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+            colors = OutlinedTextFieldDefaults.colors(
+                // Au focus : fond teinté teal + bordure épaisse teal (l'élève voit où il écrit)
+                focusedContainerColor = QuizColors.SelectedBg,
+                unfocusedContainerColor = QuizColors.Surface,
+                disabledContainerColor = when (correct) {
+                    true -> QuizColors.CorrectBg
+                    false -> QuizColors.WrongBg
+                    null -> QuizColors.Surface // pas encore validé
+                },
+                focusedBorderColor = QuizColors.Primary,
+                unfocusedBorderColor = QuizColors.Border,
+                disabledBorderColor = when (correct) {
+                    true -> QuizColors.CorrectBorder
+                    false -> QuizColors.WrongBorder
+                    null -> QuizColors.Border
+                },
+                cursorColor = QuizColors.Primary,
+                focusedTextColor = QuizColors.Ink,
+                unfocusedTextColor = QuizColors.Ink,
+                disabledTextColor = QuizColors.Ink
+            )
         )
-    )
+    }
 }
 
 @Composable
@@ -145,15 +184,11 @@ private fun ChoiceList(
 ) {
     val multiple = exercise.kind == ExerciseKind.MULTIPLE_CHOICE
     Column {
-        if (multiple && !locked) {
-            Text(
-                text = "Coche toutes les bonnes réponses.",
-                color = QuizColors.Muted,
-                fontSize = 12.sp
-            )
-            Spacer(Modifier.height(8.dp))
+        if (!locked) {
+            AnswerLabel(if (multiple) "COCHE TOUTES LES BONNES RÉPONSES" else "CHOISIS UNE RÉPONSE")
+            Spacer(Modifier.height(10.dp))
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             exercise.item.choices.forEachIndexed { i, choice ->
                 KalynoChoiceCard(
                     letter = ('A'.code + i).toChar().toString(),
@@ -162,6 +197,7 @@ private fun ChoiceList(
                     locked = locked,
                     // La bonne réponse n'est révélée qu'après la validation
                     isCorrect = locked && i in exercise.correctIndices,
+                    multiple = multiple,
                     onClick = {
                         onHaptic()
                         onToggleChoice(i)
