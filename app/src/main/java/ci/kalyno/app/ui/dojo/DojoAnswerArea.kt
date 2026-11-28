@@ -135,7 +135,10 @@ private fun FreeInputField(
                 .fillMaxWidth()
                 .heightIn(min = 62.dp),
             enabled = !locked,
-            singleLine = true,
+            // Multi-ligne : Entrée = retour à la ligne, le champ grandit avec le texte (aucune coupe) et,
+            // une fois validé, la réponse complète reste affichée. La validation passe par le bouton du bas.
+            singleLine = false,
+            minLines = 2,
             shape = RoundedCornerShape(16.dp),
             textStyle = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold),
             placeholder = {
@@ -147,8 +150,7 @@ private fun FreeInputField(
                 )
             },
             trailingIcon = trailing,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
             colors = OutlinedTextFieldDefaults.colors(
                 // Au focus : fond teinté teal + bordure épaisse teal (l'élève voit où il écrit)
                 focusedContainerColor = QuizColors.SelectedBg,
@@ -171,6 +173,14 @@ private fun FreeInputField(
                 disabledTextColor = QuizColors.Ink
             )
         )
+        if (!locked) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Entrée = retour à la ligne · valide avec le bouton en bas",
+                color = QuizColors.Muted,
+                fontSize = 11.sp
+            )
+        }
     }
 }
 

@@ -361,7 +361,7 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
         }
 
         val verdict = if (exercise.requiresFreeInput) {
-            AnswerGrader.gradeText(s.typed, exercise.acceptedAnswers, context)
+            AnswerGrader.gradeText(s.typed.replace(Regex("\\s*\\n\\s*"), " "), exercise.acceptedAnswers, context)
         } else {
             AnswerGrader.gradeChoice(s.selected, exercise.correctIndices, context)
         }
@@ -503,7 +503,7 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private companion object {
-        const val MAX_INPUT = 200
+        const val MAX_INPUT = 500
 
         /** Longueur maximale de la saisie d'une cellule de tableau (même plafond que l'administration). */
         const val MAX_CELL_INPUT = 200
