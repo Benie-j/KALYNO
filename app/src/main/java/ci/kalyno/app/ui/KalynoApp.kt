@@ -75,13 +75,24 @@ fun KalynoApp() {
 
     val current = level
     val name = nickname
+
+    // Retour système pendant l'onboarding (démo, choix d'inscription) : on revient à l'étape du pseudo
+    val backToNickname: () -> Unit = {
+        authViewModel.clearError()
+        prefs.nickname = null
+        nickname = null
+    }
     val accountLabel = if (auth.signedIn) (authStore.userEmail() ?: authStore.userName()) else null
 
     when {
         showLogin -> {
             BackHandler {
-                authViewModel.clearError()
-                showLogin = false
+                if (auth.emailStage != null) {
+                    authViewModel.cancelEmailFlow()
+                } else {
+                    authViewModel.clearError()
+                    showLogin = false
+                }
             }
             KalynoAuthScreen(
                 onBack = {
@@ -117,31 +128,40 @@ fun KalynoApp() {
                 nickname = it
             })
         }
-        !demoDone && !skipDemo -> ChallengeScreen(
-            levelId = current,
-            repository = repository,
-            onExit = {
-                prefs.demoDone = true
-                demoDone = true
-            },
-            onUnavailable = { skipDemo = true }
-        )
-        !choiceDone -> RegistrationChoiceScreen(
-            pseudo = name,
-            onGoogleClick = startGoogle,
-            onGuestClick = {
-                authStore.registrationChoiceDone = true
-                choiceDone = true
-            },
-            emailStage = auth.emailStage,
-            pendingEmail = auth.pendingEmail,
-            onStartEmailFlow = authViewModel::startEmailFlow,
-            onSendEmail = authViewModel::sendEmailCode,
-            onVerifyCode = authViewModel::verifyEmailCode,
-            onCancelEmailFlow = authViewModel::cancelEmailFlow,
-            isLoading = auth.loading,
-            errorMessage = auth.error
-        )
+        !demoDone && !skipDemo -> {
+            // Retour système pendant la démo : on revient à l'étape du pseudo
+            BackHandler(onBack = backToNickname)
+            ChallengeScreen(
+                levelId = current,
+                repository = repository,
+                onExit = {
+                    prefs.demoDone = true
+                    demoDone = true
+                },
+                onUnavailable = { skipDemo = true }
+            )
+        }
+        !choiceDone -> {
+            BackHandler {
+                if (auth.emailStage != null) authViewModel.cancelEmailFlow() else backToNickname()
+            }
+            RegistrationChoiceScreen(
+                pseudo = name,
+                onGoogleClick = startGoogle,
+                onGuestClick = {
+                    authStore.registrationChoiceDone = true
+                    choiceDone = true
+                },
+                emailStage = auth.emailStage,
+                pendingEmail = auth.pendingEmail,
+                onStartEmailFlow = authViewModel::startEmailFlow,
+                onSendEmail = authViewModel::sendEmailCode,
+                onVerifyCode = authViewModel::verifyEmailCode,
+                onCancelEmailFlow = authViewModel::cancelEmailFlow,
+                isLoading = auth.loading,
+                errorMessage = auth.error
+            )
+        }
         else -> MainScreen(
             levelId = current,
             nickname = name,

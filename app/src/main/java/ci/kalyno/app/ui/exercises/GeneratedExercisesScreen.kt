@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.exercises
 
+import androidx.activity.compose.BackHandler
 import ci.kalyno.app.ui.components.rememberCountUp
 import ci.kalyno.app.ui.components.entrance
 import ci.kalyno.app.ui.components.KalynoRing
@@ -231,6 +232,13 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
             runCatching { SupabaseLearningRepository().loadPublishedContent(level) }.getOrNull()
         }
         if (!fresh.isNullOrEmpty()) catalog = ExerciseCatalog(fresh)
+    }
+
+    // Retour système : un exercice ouvert se referme et ramène à la liste (au lieu de quitter l'onglet)
+    BackHandler(enabled = selected != null) {
+        selected = null
+        result = null
+        error = null
     }
 
     fun openExercise(exercise: JSONObject) {

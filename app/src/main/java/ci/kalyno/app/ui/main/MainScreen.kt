@@ -89,8 +89,9 @@ fun MainScreen(
     LaunchedEffect(levelId, nickname) { viewModel.load(levelId, nickname) }
 
     var tab by rememberSaveable { mutableStateOf(0) }
-    // Historique des onglets visités : le retour système revient à l'onglet précédent, puis à celui d'avant,
-    // et ainsi de suite (au lieu de renvoyer directement à l'Accueil).
+    // Historique des onglets visités : le retour système revient à l'onglet précédent, puis à celui d'avant.
+    // Règles : chaque onglet n'apparaît qu'une fois (pas de boucle A -> B -> A -> B), et l'Accueil est la racine :
+    // y revenir vide l'historique, donc un retour depuis l'Accueil quitte l'app.
     val tabHistory = rememberSaveable(
         saver = listSaver<SnapshotStateList<Int>, Int>(
             save = { it.toList() },
@@ -99,8 +100,12 @@ fun MainScreen(
     ) { mutableStateListOf<Int>() }
     val selectTab: (Int) -> Unit = { target ->
         if (target != tab) {
-            tabHistory.add(tab)
-            if (tabHistory.size > 20) tabHistory.removeAt(0)
+            if (target == 0) {
+                tabHistory.clear()
+            } else {
+                tabHistory.removeAll { it == target || it == tab }
+                tabHistory.add(tab)
+            }
             tab = target
         }
     }
@@ -170,12 +175,9 @@ fun MainScreen(
             masteredNotions = state.masteredNotions
         )
     } else {
-        BackHandler(enabled = tab != 0 || tabHistory.isNotEmpty()) {
-            if (tabHistory.isNotEmpty()) {
-                tab = tabHistory.removeAt(tabHistory.lastIndex)
-            } else {
-                tab = 0
-            }
+        BackHandler(enabled = tab != 0) {
+            tab = if (tabHistory.isNotEmpty()) tabHistory.removeAt(tabHistory.lastIndex) else 0
+            if (tab == 0) tabHistory.clear()
         }
 
         Scaffold(
