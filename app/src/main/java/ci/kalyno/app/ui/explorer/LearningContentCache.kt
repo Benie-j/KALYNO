@@ -4,6 +4,7 @@ import android.content.Context
 import ci.kalyno.app.data.LearningCapsule
 import ci.kalyno.app.data.LearningCard
 import ci.kalyno.app.data.LearningChapter
+import ci.kalyno.app.data.LearningFigure
 import ci.kalyno.app.data.LearningSession
 import ci.kalyno.app.data.LearningSubject
 import ci.kalyno.app.data.LearningTheme
@@ -88,6 +89,9 @@ class LearningContentCache(context: Context) {
                                                     put("minutes", cap.minutes)
                                                     put("kind", cap.kind)
                                                     put("sessionId", cap.sessionId ?: JSONObject.NULL)
+                                                    put("figures", JSONArray().apply {
+                                                        cap.figures.forEach { fig -> put(encodeFigure(fig)) }
+                                                    })
                                                 }
                                             )
                                         }
@@ -102,6 +106,27 @@ class LearningContentCache(context: Context) {
                 }
             )
         }
+    }
+
+    private fun encodeFigure(fig: LearningFigure): JSONObject = JSONObject().apply {
+        put("id", fig.id)
+        put("bucket", fig.bucket)
+        put("storagePath", fig.storagePath)
+        put("aspectRatio", fig.aspectRatio?.toDouble() ?: JSONObject.NULL)
+        put("description", fig.description ?: JSONObject.NULL)
+        put("order", fig.order)
+    }
+
+    private fun decodeFigure(o: JSONObject): LearningFigure {
+        val ratio = o.optDouble("aspectRatio", Double.NaN)
+        return LearningFigure(
+            id = o.getString("id"),
+            bucket = o.optString("bucket", "kalyno-documents"),
+            storagePath = o.getString("storagePath"),
+            aspectRatio = if (ratio.isNaN() || ratio <= 0.0) null else ratio.toFloat(),
+            description = if (o.isNull("description")) null else o.optString("description").takeIf { it.isNotBlank() },
+            order = o.optInt("order", 0)
+        )
     }
 
     private fun encodeCard(card: LearningCard): JSONObject = JSONObject().apply {
@@ -160,7 +185,10 @@ class LearningContentCache(context: Context) {
                     minutes = cap.optInt("minutes", 0),
                     cards = cardList.filter { it.capsuleId == capId },
                     kind = cap.optString("kind", "text"),
-                    sessionId = if (cap.isNull("sessionId")) null else cap.optString("sessionId").takeIf { it.isNotBlank() }
+                    sessionId = if (cap.isNull("sessionId")) null else cap.optString("sessionId").takeIf { it.isNotBlank() },
+                    figures = cap.optJSONArray("figures")?.let { arr ->
+                        List(arr.length()) { n -> decodeFigure(arr.getJSONObject(n)) }
+                    } ?: emptyList()
                 )
             },
             cards = cardList

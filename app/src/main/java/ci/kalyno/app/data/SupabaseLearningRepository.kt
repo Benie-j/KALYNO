@@ -25,6 +25,49 @@ data class LearningCard(
     val adminReference: String? = null
 )
 
+/**
+ * Figure (schéma, graphique, image du cours) rattachée à un bloc de leçon.
+ * L'image vit dans un bucket privé : on ne garde ici que son chemin, l'URL signée est demandée à l'affichage.
+ * [aspectRatio] = largeur / hauteur (sert à réserver la place avant le chargement) ; null si inconnu.
+ */
+data class LearningFigure(
+    val id: String,
+    val bucket: String,
+    val storagePath: String,
+    val aspectRatio: Float? = null,
+    val description: String? = null,
+    val order: Int = 0
+)
+
+/**
+ * Lit les lignes de la vue `capsule_figures_v` et les range par capsule, dans l'ordre d'affichage.
+ * Les lignes sans identifiant, sans capsule ou sans chemin d'image sont ignorées.
+ */
+internal fun parseFigureRows(rows: JSONArray): Map<String, List<LearningFigure>> {
+    fun JSONObject.text(key: String): String? =
+        optString(key).takeUnless { it.isBlank() || it.equals("null", ignoreCase = true) }
+
+    val result = LinkedHashMap<String, MutableList<LearningFigure>>()
+    for (i in 0 until rows.length()) {
+        val row = rows.optJSONObject(i) ?: continue
+        val capsuleId = row.text("capsule_id") ?: continue
+        val figureId = row.text("figure_id") ?: continue
+        val path = row.text("storage_path") ?: continue
+        val ratio = row.optDouble("aspect_ratio", Double.NaN)
+        result.getOrPut(capsuleId) { mutableListOf() }.add(
+            LearningFigure(
+                id = figureId,
+                bucket = row.text("bucket") ?: "kalyno-documents",
+                storagePath = path,
+                aspectRatio = if (ratio.isNaN() || ratio <= 0.0) null else ratio.toFloat(),
+                description = row.text("description"),
+                order = row.optInt("display_order", i)
+            )
+        )
+    }
+    return result.mapValues { (_, list) -> list.sortedBy { it.order } }
+}
+
 data class LearningCapsule(
     val id: String,
     val title: String,
@@ -38,7 +81,9 @@ data class LearningCapsule(
      */
     val kind: String = "text",
     /** Séance de la leçon à laquelle appartient le bloc ; null = bloc hors séance (leçons créées avant les séances). */
-    val sessionId: String? = null
+    val sessionId: String? = null,
+    /** Figures du bloc, dans l'ordre d'affichage (vide si aucune ou si la vue `capsule_figures_v` n'existe pas encore). */
+    val figures: List<LearningFigure> = emptyList()
 )
 
 /** Séance d'une leçon (Séance 1, Séance 2…) : étape chronologique regroupant plusieurs blocs. */
@@ -97,6 +142,9 @@ class SupabaseLearningRepository {
                                 val sessions = loadSessions(chapterId)
 
                                 val cards = loadCards(chapterId)
+                                val figuresByCapsule = loadFigures(
+                                    List(capsuleRows.length()) { capsuleRows.getJSONObject(it).getString("id") }
+                                )
 
                                 val capsules = buildList {
                                     for (k in 0 until capsuleRows.length()) {
@@ -116,7 +164,8 @@ class SupabaseLearningRepository {
                                                     .takeUnless {
                                                         it.isBlank() || it.equals("null", ignoreCase = true)
                                                     } ?: "text",
-                                                sessionId = capsule.textOrNull("session_id")
+                                                sessionId = capsule.textOrNull("session_id"),
+                                                figures = figuresByCapsule[capsuleId].orEmpty()
                                             )
                                         )
                                     }
@@ -412,6 +461,31 @@ class SupabaseLearningRepository {
             } else {
                 throw e
             }
+        }
+    }
+
+    /** Faux dès qu'on sait que la vue `capsule_figures_v` n'existe pas (404) ou n'est pas migrée (400). */
+    @Volatile
+    private var figuresSupported = true
+
+    /**
+     * Figures des blocs d'une leçon, en une seule requête. Facultatif : toute erreur donne « aucune figure »,
+     * la leçon s'affiche quand même (le texte ne dépend jamais des figures).
+     */
+    private fun loadFigures(capsuleIds: List<String>): Map<String, List<LearningFigure>> {
+        if (!figuresSupported || capsuleIds.isEmpty()) return emptyMap()
+        return try {
+            val rows = getArray(
+                "capsule_figures_v?select=capsule_id,figure_id,bucket,storage_path,aspect_ratio,description,display_order" +
+                    "&capsule_id=in.(${capsuleIds.joinToString(",")})&order=capsule_id.asc,display_order.asc"
+            )
+            parseFigureRows(rows)
+        } catch (e: Exception) {
+            val message = e.message.orEmpty()
+            if (e is IOException && (message.startsWith("Supabase HTTP 404") || message.startsWith("Supabase HTTP 400"))) {
+                figuresSupported = false
+            }
+            emptyMap()
         }
     }
 

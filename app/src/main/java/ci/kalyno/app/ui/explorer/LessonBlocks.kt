@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ci.kalyno.app.data.LearningCapsule
+import ci.kalyno.app.data.LearningFigure
 import ci.kalyno.app.ui.components.rememberHaptic
 import ci.kalyno.app.ui.theme.KalynoAmberDeep
 import ci.kalyno.app.ui.theme.KalynoAmberSoft
@@ -76,7 +77,9 @@ data class LessonBlock(
     val type: LessonBlockType,
     val title: String?,
     /** Paragraphes déjà découpés (séparés par une ligne vide dans le back-end). */
-    val paragraphs: List<String>
+    val paragraphs: List<String>,
+    /** Figures du bloc, affichées sous le texte (vide par défaut). */
+    val figures: List<LearningFigure> = emptyList()
 )
 
 /**
@@ -116,7 +119,8 @@ fun LearningCapsule.toLessonBlock(): LessonBlock {
             listOf(body.trim()).filter { it.isNotEmpty() }
         } else {
             body.split(Regex("\\n\\s*\\n")).map { it.trim() }.filter { it.isNotEmpty() }
-        }
+        },
+        figures = figures
     )
 }
 
@@ -256,6 +260,7 @@ private fun IntroBlock(block: LessonBlock, modifier: Modifier = Modifier) {
                 allowKatex = false
             )
         }
+        FigureStack(block.figures)
     }
 }
 
@@ -286,6 +291,7 @@ private fun TextBlock(block: LessonBlock, modifier: Modifier = Modifier) {
                 allowKatex = false
             )
         }
+        FigureStack(block.figures)
     }
 }
 
@@ -350,6 +356,7 @@ private fun AccentBlock(
                     allowKatex = false
                 )
             }
+            FigureStack(block.figures)
         }
     }
 }
