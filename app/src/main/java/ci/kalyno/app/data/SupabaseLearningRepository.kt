@@ -36,7 +36,12 @@ data class LearningFigure(
     val storagePath: String,
     val aspectRatio: Float? = null,
     val description: String? = null,
-    val order: Int = 0
+    val order: Int = 0,
+    /**
+     * Identifiants des placements de cette figure dans la capsule. Le repère `[[figure:<id>]]` écrit dans le texte
+     * porte l'identifiant du placement (kalyno-figures) ou celui de la figure : les deux sont reconnus.
+     */
+    val placementIds: Set<String> = emptySet()
 )
 
 /**
@@ -66,6 +71,34 @@ internal fun parseFigureRows(rows: JSONArray): Map<String, List<LearningFigure>>
         )
     }
     return result.mapValues { (_, list) -> list.sortedBy { it.order } }
+}
+
+/**
+ * Ajoute à chaque figure l'identifiant de ses placements, d'après les lignes de la vue `capsule_figure_placements_v`
+ * (capsule_id, placement_id, figure_id). Lignes incomplètes ignorées ; sans ligne, les figures sont rendues telles quelles.
+ */
+internal fun attachPlacementIds(
+    figures: Map<String, List<LearningFigure>>,
+    rows: JSONArray
+): Map<String, List<LearningFigure>> {
+    if (figures.isEmpty() || rows.length() == 0) return figures
+    fun JSONObject.text(key: String): String? =
+        optString(key).takeUnless { it.isBlank() || it.equals("null", ignoreCase = true) }
+
+    val byCapsuleAndFigure = HashMap<Pair<String, String>, MutableSet<String>>()
+    for (i in 0 until rows.length()) {
+        val row = rows.optJSONObject(i) ?: continue
+        val capsuleId = row.text("capsule_id") ?: continue
+        val figureId = row.text("figure_id") ?: continue
+        val placementId = row.text("placement_id") ?: continue
+        byCapsuleAndFigure.getOrPut(capsuleId to figureId) { linkedSetOf() }.add(placementId)
+    }
+    return figures.mapValues { (capsuleId, list) ->
+        list.map { figure ->
+            val ids = byCapsuleAndFigure[capsuleId to figure.id]
+            if (ids.isNullOrEmpty()) figure else figure.copy(placementIds = ids)
+        }
+    }
 }
 
 data class LearningCapsule(
@@ -479,13 +512,34 @@ class SupabaseLearningRepository {
                 "capsule_figures_v?select=capsule_id,figure_id,bucket,storage_path,aspect_ratio,description,display_order" +
                     "&capsule_id=in.(${capsuleIds.joinToString(",")})&order=capsule_id.asc,display_order.asc"
             )
-            parseFigureRows(rows)
+            attachPlacementIds(parseFigureRows(rows), loadPlacementRows(capsuleIds))
         } catch (e: Exception) {
             val message = e.message.orEmpty()
             if (e is IOException && (message.startsWith("Supabase HTTP 404") || message.startsWith("Supabase HTTP 400"))) {
                 figuresSupported = false
             }
             emptyMap()
+        }
+    }
+
+    /** Faux dès qu'on sait que la vue `capsule_figure_placements_v` n'existe pas (404) ou n'est pas migrée (400). */
+    @Volatile
+    private var placementsSupported = true
+
+    /** Placements des figures (pour relier les repères du texte aux images). Facultatif : toute erreur donne « aucun ». */
+    private fun loadPlacementRows(capsuleIds: List<String>): JSONArray {
+        if (!placementsSupported) return JSONArray()
+        return try {
+            getArray(
+                "capsule_figure_placements_v?select=capsule_id,placement_id,figure_id" +
+                    "&capsule_id=in.(${capsuleIds.joinToString(",")})"
+            )
+        } catch (e: Exception) {
+            val message = e.message.orEmpty()
+            if (e is IOException && (message.startsWith("Supabase HTTP 404") || message.startsWith("Supabase HTTP 400"))) {
+                placementsSupported = false
+            }
+            JSONArray()
         }
     }
 

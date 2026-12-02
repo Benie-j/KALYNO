@@ -7,7 +7,8 @@ import org.junit.Test
 
 class FigureMarkersTest {
 
-    private fun fig(id: String) = LearningFigure(id = id, bucket = "b", storagePath = "figures/$id.png")
+    private fun fig(id: String, vararg placements: String) =
+        LearningFigure(id = id, bucket = "b", storagePath = "figures/$id.png", placementIds = placements.toSet())
 
     private fun BodyLayout.shape(): List<String> = pieces.map {
         when (it) {
@@ -74,5 +75,35 @@ class FigureMarkersTest {
         val layout = layoutBodyWithFigures(listOf("Un.", "Deux."), listOf(fig("f1"), fig("f2")))
         assertEquals(listOf("T:Un.", "T:Deux."), layout.shape())
         assertEquals(listOf("f1", "f2"), layout.trailingFigures.map { it.id })
+    }
+
+    @Test
+    fun placesFigureByPlacementIdWrittenByTheSystem() {
+        val layout = layoutBodyWithFigures(
+            listOf("Avant.", "<p>[[figure:P-1]]</p>", "Après."),
+            listOf(fig("f1", "p-1"))
+        )
+        assertEquals(listOf("T:Avant.", "F:f1", "T:Après."), layout.shape())
+        assertTrue(layout.trailingFigures.isEmpty())
+    }
+
+    @Test
+    fun figureAndItsPlacementShowOnlyOnce() {
+        val layout = layoutBodyWithFigures(
+            listOf("[[figure:p1]]", "[[figure:f1]]", "[[figure:p2]]"),
+            listOf(fig("f1", "p1", "p2"))
+        )
+        assertEquals(listOf("F:f1"), layout.shape())
+        assertTrue(layout.trailingFigures.isEmpty())
+    }
+
+    @Test
+    fun placementOfAnotherFigureDoesNotHideUnreferencedFigures() {
+        val layout = layoutBodyWithFigures(
+            listOf("Texte.", "[[figure:p2]]"),
+            listOf(fig("f1", "p1"), fig("f2", "p2"))
+        )
+        assertEquals(listOf("T:Texte.", "F:f2"), layout.shape())
+        assertEquals(listOf("f1"), layout.trailingFigures.map { it.id })
     }
 }

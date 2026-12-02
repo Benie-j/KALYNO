@@ -115,6 +115,7 @@ class LearningContentCache(context: Context) {
         put("aspectRatio", fig.aspectRatio?.toDouble() ?: JSONObject.NULL)
         put("description", fig.description ?: JSONObject.NULL)
         put("order", fig.order)
+        put("placementIds", JSONArray(fig.placementIds.toList()))
     }
 
     private fun decodeFigure(o: JSONObject): LearningFigure {
@@ -125,7 +126,10 @@ class LearningContentCache(context: Context) {
             storagePath = o.getString("storagePath"),
             aspectRatio = if (ratio.isNaN() || ratio <= 0.0) null else ratio.toFloat(),
             description = if (o.isNull("description")) null else o.optString("description").takeIf { it.isNotBlank() },
-            order = o.optInt("order", 0)
+            order = o.optInt("order", 0),
+            placementIds = o.optJSONArray("placementIds")?.let { array ->
+                (0 until array.length()).mapNotNull { array.optString(it).takeIf { id -> id.isNotBlank() } }.toSet()
+            }.orEmpty()
         )
     }
 
