@@ -5,7 +5,7 @@ REPO="$HOME/KALYNO"
 PATCH="$REPO/kalyno-figures-reperes1.patch"
 MIGRATION="supabase/migrations/20261202_capsule_figure_placements_v.sql"
 BACKUP="$HOME/KALYNO-backup-figures-$(date +%Y%m%d-%H%M%S).tar.gz"
-TEMP_PATCH="/tmp/kalyno-figures-reconciliation.patch"
+TEMP_PATCH="$HOME/kalyno-figures-reconciliation.patch"
 
 cd "$REPO"
 
