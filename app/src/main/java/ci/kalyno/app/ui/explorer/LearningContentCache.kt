@@ -116,6 +116,7 @@ class LearningContentCache(context: Context) {
         put("description", fig.description ?: JSONObject.NULL)
         put("order", fig.order)
         put("placementIds", JSONArray(fig.placementIds.toList()))
+        put("vectorSpec", fig.vectorSpec ?: JSONObject.NULL)
     }
 
     private fun decodeFigure(o: JSONObject): LearningFigure {
@@ -123,13 +124,14 @@ class LearningContentCache(context: Context) {
         return LearningFigure(
             id = o.getString("id"),
             bucket = o.optString("bucket", "kalyno-documents"),
-            storagePath = o.getString("storagePath"),
+            storagePath = o.optString("storagePath", ""),
             aspectRatio = if (ratio.isNaN() || ratio <= 0.0) null else ratio.toFloat(),
             description = if (o.isNull("description")) null else o.optString("description").takeIf { it.isNotBlank() },
             order = o.optInt("order", 0),
             placementIds = o.optJSONArray("placementIds")?.let { array ->
                 (0 until array.length()).mapNotNull { array.optString(it).takeIf { id -> id.isNotBlank() } }.toSet()
-            }.orEmpty()
+            }.orEmpty(),
+            vectorSpec = if (o.isNull("vectorSpec")) null else o.optString("vectorSpec").takeIf { it.isNotBlank() }
         )
     }
 
