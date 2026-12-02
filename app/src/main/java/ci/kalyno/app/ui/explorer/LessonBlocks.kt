@@ -78,9 +78,12 @@ data class LessonBlock(
     val title: String?,
     /** Paragraphes déjà découpés (séparés par une ligne vide dans le back-end). */
     val paragraphs: List<String>,
-    /** Figures du bloc, affichées sous le texte (vide par défaut). */
+    /** Figures du bloc : à l'endroit des repères [[figure:id]] du texte, sinon sous le texte (vide par défaut). */
     val figures: List<LearningFigure> = emptyList()
-)
+) {
+    /** Texte et figures dans l'ordre d'affichage (voir [layoutBodyWithFigures]). */
+    val layout: BodyLayout = layoutBodyWithFigures(paragraphs, figures)
+}
 
 /**
  * Transforme une capsule admin en bloc d'UI.
@@ -250,9 +253,9 @@ private fun IntroBlock(block: LessonBlock, modifier: Modifier = Modifier) {
         block.title?.let {
             Text(text = it, color = KalynoText, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
         }
-        block.paragraphs.forEach {
+        BlockBody(block) { text ->
             RichText(
-                html = it,
+                html = text,
                 color = KalynoMuted,
                 fontSize = 17.sp,
                 lineHeight = 27.sp,
@@ -260,7 +263,6 @@ private fun IntroBlock(block: LessonBlock, modifier: Modifier = Modifier) {
                 allowKatex = false
             )
         }
-        FigureStack(block.figures)
     }
 }
 
@@ -285,13 +287,12 @@ private fun TextBlock(block: LessonBlock, modifier: Modifier = Modifier) {
                 fontWeight = FontWeight.ExtraBold
             )
         }
-        block.paragraphs.forEach {
+        BlockBody(block) { text ->
             RichText(
-                it, KalynoText, 16.sp, 26.sp,
+                text, KalynoText, 16.sp, 26.sp,
                 allowKatex = false
             )
         }
-        FigureStack(block.figures)
     }
 }
 
@@ -346,9 +347,9 @@ private fun AccentBlock(
                     fontWeight = FontWeight.ExtraBold
                 )
             }
-            block.paragraphs.forEach {
+            BlockBody(block) { text ->
                 RichText(
-                    it,
+                    text,
                     KalynoText,
                     if (emphasizeBody) 18.sp else 15.sp,
                     if (emphasizeBody) 28.sp else 23.sp,
@@ -356,7 +357,22 @@ private fun AccentBlock(
                     allowKatex = false
                 )
             }
-            FigureStack(block.figures)
         }
     }
+}
+
+/**
+ * Corps d'un bloc : chaque paragraphe est dessiné par [paragraph], chaque figure à l'endroit de son
+ * repère `[[figure:id]]`, puis les figures sans repère sous le texte. Les éléments restent des enfants
+ * directs de la colonne appelante : l'espacement entre eux ne change pas.
+ */
+@Composable
+private fun BlockBody(block: LessonBlock, paragraph: @Composable (String) -> Unit) {
+    block.layout.pieces.forEach { piece ->
+        when (piece) {
+            is BodyPiece.Paragraph -> paragraph(piece.text)
+            is BodyPiece.Figure -> FigureStack(listOf(piece.figure))
+        }
+    }
+    FigureStack(block.layout.trailingFigures)
 }

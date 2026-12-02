@@ -1,0 +1,234 @@
+diff --git a/app/src/main/java/ci/kalyno/app/ui/explorer/FigureMarkers.kt b/app/src/main/java/ci/kalyno/app/ui/explorer/FigureMarkers.kt
+new file mode 100644
+index 0000000..c4d5187
+--- /dev/null
++++ b/app/src/main/java/ci/kalyno/app/ui/explorer/FigureMarkers.kt
+@@ -0,0 +1,53 @@
++package ci.kalyno.app.ui.explorer
++
++import ci.kalyno.app.data.LearningFigure
++
++/**
++ * Repères de figures dans le texte d'un bloc : `[[figure:<id>]]`.
++ *
++ * Le repère dit OÙ afficher la figure, l'identifiant dit LAQUELLE. L'app ne fait confiance à aucun
++ * repère : un identifiant inconnu est ignoré (jamais affiché tel quel), un doublon ne s'affiche
++ * qu'une fois, et toute figure du bloc sans repère reste affichée sous le texte, comme avant.
++ */
++internal val FIGURE_MARKER = Regex("""\[\[\s*figure\s*:\s*([^\]\s]+?)\s*]]""", RegexOption.IGNORE_CASE)
++
++/** Repère seul dans un paragraphe HTML (`<p>[[figure:x]]</p>`) : on retire l'enveloppe pour couper proprement. */
++private val LONE_MARKER_IN_TAG = Regex("""<(p|div)[^>]*>\s*(\[\[[^\]]*]])\s*</\1>""", RegexOption.IGNORE_CASE)
++private val HTML_TAG = Regex("<[^>]*>")
++
++sealed interface BodyPiece {
++    data class Paragraph(val text: String) : BodyPiece
++    data class Figure(val figure: LearningFigure) : BodyPiece
++}
++
++/** [pieces] : texte et figures dans l'ordre voulu ; [trailingFigures] : figures sans repère, à afficher à la fin. */
++data class BodyLayout(val pieces: List<BodyPiece>, val trailingFigures: List<LearningFigure>)
++
++internal fun layoutBodyWithFigures(paragraphs: List<String>, figures: List<LearningFigure>): BodyLayout {
++    val byId = figures.associateBy { it.id.lowercase() }
++    val placed = HashSet<String>()
++    val pieces = ArrayList<BodyPiece>()
++
++    fun addText(text: String) {
++        val clean = text.trim()
++        // Ignore les restes vides laissés par la coupe (« </p> », « <p> », espaces)
++        if (clean.isNotEmpty() && HTML_TAG.replace(clean, "").isNotBlank()) {
++            pieces += BodyPiece.Paragraph(clean)
++        }
++    }
++
++    for (raw in paragraphs) {
++        val paragraph = LONE_MARKER_IN_TAG.replace(raw) { it.groupValues[2] }
++        var cursor = 0
++        for (match in FIGURE_MARKER.findAll(paragraph)) {
++            addText(paragraph.substring(cursor, match.range.first))
++            val key = match.groupValues[1].lowercase()
++            val figure = byId[key]
++            if (figure != null && placed.add(key)) pieces += BodyPiece.Figure(figure)
++            cursor = match.range.last + 1
++        }
++        addText(paragraph.substring(cursor))
++    }
++
++    return BodyLayout(pieces, figures.filter { it.id.lowercase() !in placed })
++}
+diff --git a/app/src/main/java/ci/kalyno/app/ui/explorer/LessonBlocks.kt b/app/src/main/java/ci/kalyno/app/ui/explorer/LessonBlocks.kt
+index 6c69c9f..9045899 100644
+--- a/app/src/main/java/ci/kalyno/app/ui/explorer/LessonBlocks.kt
++++ b/app/src/main/java/ci/kalyno/app/ui/explorer/LessonBlocks.kt
+@@ -78,9 +78,12 @@ data class LessonBlock(
+     val title: String?,
+     /** Paragraphes déjà découpés (séparés par une ligne vide dans le back-end). */
+     val paragraphs: List<String>,
+-    /** Figures du bloc, affichées sous le texte (vide par défaut). */
++    /** Figures du bloc : à l'endroit des repères [[figure:id]] du texte, sinon sous le texte (vide par défaut). */
+     val figures: List<LearningFigure> = emptyList()
+-)
++) {
++    /** Texte et figures dans l'ordre d'affichage (voir [layoutBodyWithFigures]). */
++    val layout: BodyLayout = layoutBodyWithFigures(paragraphs, figures)
++}
+ 
+ /**
+  * Transforme une capsule admin en bloc d'UI.
+@@ -250,9 +253,9 @@ private fun IntroBlock(block: LessonBlock, modifier: Modifier = Modifier) {
+         block.title?.let {
+             Text(text = it, color = KalynoText, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+         }
+-        block.paragraphs.forEach {
++        BlockBody(block) { text ->
+             RichText(
+-                html = it,
++                html = text,
+                 color = KalynoMuted,
+                 fontSize = 17.sp,
+                 lineHeight = 27.sp,
+@@ -260,7 +263,6 @@ private fun IntroBlock(block: LessonBlock, modifier: Modifier = Modifier) {
+                 allowKatex = false
+             )
+         }
+-        FigureStack(block.figures)
+     }
+ }
+ 
+@@ -285,13 +287,12 @@ private fun TextBlock(block: LessonBlock, modifier: Modifier = Modifier) {
+                 fontWeight = FontWeight.ExtraBold
+             )
+         }
+-        block.paragraphs.forEach {
++        BlockBody(block) { text ->
+             RichText(
+-                it, KalynoText, 16.sp, 26.sp,
++                text, KalynoText, 16.sp, 26.sp,
+                 allowKatex = false
+             )
+         }
+-        FigureStack(block.figures)
+     }
+ }
+ 
+@@ -346,9 +347,9 @@ private fun AccentBlock(
+                     fontWeight = FontWeight.ExtraBold
+                 )
+             }
+-            block.paragraphs.forEach {
++            BlockBody(block) { text ->
+                 RichText(
+-                    it,
++                    text,
+                     KalynoText,
+                     if (emphasizeBody) 18.sp else 15.sp,
+                     if (emphasizeBody) 28.sp else 23.sp,
+@@ -356,7 +357,22 @@ private fun AccentBlock(
+                     allowKatex = false
+                 )
+             }
+-            FigureStack(block.figures)
+         }
+     }
+ }
++
++/**
++ * Corps d'un bloc : chaque paragraphe est dessiné par [paragraph], chaque figure à l'endroit de son
++ * repère `[[figure:id]]`, puis les figures sans repère sous le texte. Les éléments restent des enfants
++ * directs de la colonne appelante : l'espacement entre eux ne change pas.
++ */
++@Composable
++private fun BlockBody(block: LessonBlock, paragraph: @Composable (String) -> Unit) {
++    block.layout.pieces.forEach { piece ->
++        when (piece) {
++            is BodyPiece.Paragraph -> paragraph(piece.text)
++            is BodyPiece.Figure -> FigureStack(listOf(piece.figure))
++        }
++    }
++    FigureStack(block.layout.trailingFigures)
++}
+diff --git a/app/src/test/java/ci/kalyno/app/ui/explorer/FigureMarkersTest.kt b/app/src/test/java/ci/kalyno/app/ui/explorer/FigureMarkersTest.kt
+new file mode 100644
+index 0000000..36c4f5c
+--- /dev/null
++++ b/app/src/test/java/ci/kalyno/app/ui/explorer/FigureMarkersTest.kt
+@@ -0,0 +1,78 @@
++package ci.kalyno.app.ui.explorer
++
++import ci.kalyno.app.data.LearningFigure
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class FigureMarkersTest {
++
++    private fun fig(id: String) = LearningFigure(id = id, bucket = "b", storagePath = "figures/$id.png")
++
++    private fun BodyLayout.shape(): List<String> = pieces.map {
++        when (it) {
++            is BodyPiece.Paragraph -> "T:" + it.text
++            is BodyPiece.Figure -> "F:" + it.figure.id
++        }
++    }
++
++    @Test
++    fun placesFigureWhereTheMarkerIs() {
++        val layout = layoutBodyWithFigures(
++            listOf("Avant.", "[[figure:f1]]", "Après."),
++            listOf(fig("f1"))
++        )
++        assertEquals(listOf("T:Avant.", "F:f1", "T:Après."), layout.shape())
++        assertTrue(layout.trailingFigures.isEmpty())
++    }
++
++    @Test
++    fun splitsAMarkerInsideAParagraph() {
++        val layout = layoutBodyWithFigures(listOf("Voir [[figure:f1]] ci-dessous."), listOf(fig("f1")))
++        assertEquals(listOf("T:Voir", "F:f1", "T:ci-dessous."), layout.shape())
++    }
++
++    @Test
++    fun figuresWithoutMarkerStayAtTheEnd() {
++        val layout = layoutBodyWithFigures(listOf("Texte [[figure:f2]]"), listOf(fig("f1"), fig("f2")))
++        assertEquals(listOf("T:Texte", "F:f2"), layout.shape())
++        assertEquals(listOf("f1"), layout.trailingFigures.map { it.id })
++    }
++
++    @Test
++    fun unknownMarkerIsDroppedAndNeverShownAsText() {
++        val layout = layoutBodyWithFigures(listOf("A [[figure:inconnue]] B"), listOf(fig("f1")))
++        assertEquals(listOf("T:A", "T:B"), layout.shape())
++        assertEquals(listOf("f1"), layout.trailingFigures.map { it.id })
++    }
++
++    @Test
++    fun duplicateMarkerShowsTheFigureOnce() {
++        val layout = layoutBodyWithFigures(listOf("[[figure:f1]]", "[[figure:f1]]"), listOf(fig("f1")))
++        assertEquals(listOf("F:f1"), layout.shape())
++        assertTrue(layout.trailingFigures.isEmpty())
++    }
++
++    @Test
++    fun markerMatchingIsCaseAndSpaceTolerant() {
++        val id = "176CF246-2793-40D3-8B98-7AE95EEBE282"
++        val layout = layoutBodyWithFigures(
++            listOf("[[ Figure : ${id.lowercase()} ]]"),
++            listOf(fig(id))
++        )
++        assertEquals(listOf("F:$id"), layout.shape())
++    }
++
++    @Test
++    fun htmlParagraphAroundALoneMarkerLeavesNoEmptyText() {
++        val layout = layoutBodyWithFigures(listOf("<p>[[figure:f1]]</p>"), listOf(fig("f1")))
++        assertEquals(listOf("F:f1"), layout.shape())
++    }
++
++    @Test
++    fun noMarkerKeepsTheOldBehavior() {
++        val layout = layoutBodyWithFigures(listOf("Un.", "Deux."), listOf(fig("f1"), fig("f2")))
++        assertEquals(listOf("T:Un.", "T:Deux."), layout.shape())
++        assertEquals(listOf("f1", "f2"), layout.trailingFigures.map { it.id })
++    }
++}
