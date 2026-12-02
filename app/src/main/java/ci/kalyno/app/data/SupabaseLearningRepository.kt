@@ -539,10 +539,22 @@ class SupabaseLearningRepository {
     private var figuresSupported = true
 
     /**
-     * Figures des blocs d'une leçon, en une seule requête. Facultatif : toute erreur donne « aucune figure »,
-     * la leçon s'affiche quand même (le texte ne dépend jamais des figures).
+     * Toutes les figures des blocs d'une leçon : images, puis figures vectorielles, par capsule.
+     * Les deux lectures sont indépendantes : si l'une échoue, l'autre s'affiche quand même.
      */
     private fun loadFigures(capsuleIds: List<String>): Map<String, List<LearningFigure>> {
+        val images = loadImageFigures(capsuleIds)
+        val vectors = loadVectorFigures(capsuleIds)
+        if (vectors.isEmpty()) return images
+        if (images.isEmpty()) return vectors
+        return (images.keys + vectors.keys).associateWith { id -> images[id].orEmpty() + vectors[id].orEmpty() }
+    }
+
+    /**
+     * Images des blocs d'une leçon, en une seule requête. Facultatif : toute erreur donne « aucune figure »,
+     * la leçon s'affiche quand même (le texte ne dépend jamais des figures).
+     */
+    private fun loadImageFigures(capsuleIds: List<String>): Map<String, List<LearningFigure>> {
         if (!figuresSupported || capsuleIds.isEmpty()) return emptyMap()
         return try {
             val rows = getArray(
@@ -565,9 +577,7 @@ class SupabaseLearningRepository {
 
     /**
      * Figures vectorielles des blocs d'une leçon, en une seule requête. Facultatif : toute erreur donne « aucune figure ».
-     * Pas encore appelée : elle est branchée dans loadFigures à l'étape 4 du correctif.
      */
-    @Suppress("unused")
     private fun loadVectorFigures(capsuleIds: List<String>): Map<String, List<LearningFigure>> {
         if (!vectorFiguresSupported || capsuleIds.isEmpty()) return emptyMap()
         return try {
