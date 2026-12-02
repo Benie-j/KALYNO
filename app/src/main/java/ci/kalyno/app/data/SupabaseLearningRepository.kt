@@ -32,8 +32,8 @@ data class LearningCard(
  */
 data class LearningFigure(
     val id: String,
-    val bucket: String,
-    val storagePath: String,
+    val bucket: String = "",
+    val storagePath: String = "",
     val aspectRatio: Float? = null,
     val description: String? = null,
     val order: Int = 0,
@@ -41,8 +41,15 @@ data class LearningFigure(
      * Identifiants des placements de cette figure dans la capsule. Le repère `[[figure:<id>]]` écrit dans le texte
      * porte l'identifiant du placement (kalyno-figures) ou celui de la figure : les deux sont reconnus.
      */
-    val placementIds: Set<String> = emptySet()
-)
+    val placementIds: Set<String> = emptySet(),
+    /**
+     * Figure vectorielle (schéma tracé dans le PDF) : JSON `{v:1, w, h, shapes:[...]}` de `capsule_vector_figures_v`.
+     * Si renseigné, la figure se dessine (Canvas) ; [bucket] et [storagePath] restent alors vides.
+     */
+    val vectorSpec: String? = null
+) {
+    val isVector: Boolean get() = vectorSpec != null
+}
 
 /**
  * Lit les lignes de la vue `capsule_figures_v` et les range par capsule, dans l'ordre d'affichage.
@@ -67,6 +74,36 @@ internal fun parseFigureRows(rows: JSONArray): Map<String, List<LearningFigure>>
                 aspectRatio = if (ratio.isNaN() || ratio <= 0.0) null else ratio.toFloat(),
                 description = row.text("description"),
                 order = row.optInt("display_order", i)
+            )
+        )
+    }
+    return result.mapValues { (_, list) -> list.sortedBy { it.order } }
+}
+
+/**
+ * Lit les lignes de la vue `capsule_vector_figures_v` (figures vectorielles du cours) et les range par capsule,
+ * dans l'ordre d'affichage. Les lignes sans identifiant, sans capsule ou sans tracé sont ignorées.
+ * Le `spec` reste du JSON brut : il n'est interprété qu'à l'affichage.
+ */
+internal fun parseVectorFigureRows(rows: JSONArray): Map<String, List<LearningFigure>> {
+    fun JSONObject.text(key: String): String? =
+        optString(key).takeUnless { it.isBlank() || it.equals("null", ignoreCase = true) }
+
+    val result = LinkedHashMap<String, MutableList<LearningFigure>>()
+    for (i in 0 until rows.length()) {
+        val row = rows.optJSONObject(i) ?: continue
+        val capsuleId = row.text("capsule_id") ?: continue
+        val figureId = row.text("figure_id") ?: continue
+        val spec = row.optJSONObject("spec") ?: continue
+        if ((spec.optJSONArray("shapes")?.length() ?: 0) == 0) continue
+        val ratio = row.optDouble("aspect_ratio", Double.NaN)
+        result.getOrPut(capsuleId) { mutableListOf() }.add(
+            LearningFigure(
+                id = figureId,
+                aspectRatio = if (ratio.isNaN() || ratio <= 0.0) null else ratio.toFloat(),
+                description = row.text("label"),
+                order = row.optInt("display_order", i),
+                vectorSpec = spec.toString()
             )
         )
     }
@@ -517,6 +554,33 @@ class SupabaseLearningRepository {
             val message = e.message.orEmpty()
             if (e is IOException && (message.startsWith("Supabase HTTP 404") || message.startsWith("Supabase HTTP 400"))) {
                 figuresSupported = false
+            }
+            emptyMap()
+        }
+    }
+
+    /** Faux dès qu'on sait que la vue `capsule_vector_figures_v` n'existe pas (404) ou n'est pas migrée (400). */
+    @Volatile
+    private var vectorFiguresSupported = true
+
+    /**
+     * Figures vectorielles des blocs d'une leçon, en une seule requête. Facultatif : toute erreur donne « aucune figure ».
+     * Pas encore appelée : elle est branchée dans loadFigures à l'étape 4 du correctif.
+     */
+    @Suppress("unused")
+    private fun loadVectorFigures(capsuleIds: List<String>): Map<String, List<LearningFigure>> {
+        if (!vectorFiguresSupported || capsuleIds.isEmpty()) return emptyMap()
+        return try {
+            parseVectorFigureRows(
+                getArray(
+                    "capsule_vector_figures_v?select=capsule_id,figure_id,label,spec,aspect_ratio,display_order" +
+                        "&capsule_id=in.(${capsuleIds.joinToString(",")})&order=capsule_id.asc,display_order.asc"
+                )
+            )
+        } catch (e: Exception) {
+            val message = e.message.orEmpty()
+            if (e is IOException && (message.startsWith("Supabase HTTP 404") || message.startsWith("Supabase HTTP 400"))) {
+                vectorFiguresSupported = false
             }
             emptyMap()
         }
