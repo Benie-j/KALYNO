@@ -25,4 +25,9 @@ class TitleFormatTest {
     @Test fun accentsMajusculesSontConserves() {
         assertEquals("Équations et inéquations", prettyTitle("ÉQUATIONS ET INÉQUATIONS"))
     }
+
+    @Test fun leconEtSeanceRetrouventLeurAccent() {
+        assertEquals("Leçon 2 : le groupe nominal", prettyTitle("LECON 2 : LE GROUPE NOMINAL"))
+        assertEquals("Séance 3 et leçons", prettyTitle("SEANCE 3 ET LECONS"))
+    }
 }

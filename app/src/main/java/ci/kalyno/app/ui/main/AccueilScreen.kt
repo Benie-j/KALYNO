@@ -12,6 +12,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.AnimatedVisibility
@@ -52,7 +53,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
+import ci.kalyno.app.ui.explorer.prettyTitle
+import ci.kalyno.app.ui.theme.KalynoLightBlue
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.graphicsLayer
@@ -181,8 +193,9 @@ fun AccueilScreen(
                     .padding(horizontal = sidePadding, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(gap)
             ) {
-                HomeTopBar(
+                SunHeader(
                     streak = state.streak,
+                    doneToday = state.streakDoneToday,
                     nickname = nickname.ifBlank { state.nickname },
                     onStreakClick = { showStreak = true },
                     modifier = Modifier.entrance(0)
@@ -269,44 +282,59 @@ fun AccueilScreen(
     }
 }
 
-// ---------- 1. En-tête : avatar + date + salutation + série ----------
+// ---------- 1. En-tête signature : le soleil du jour ----------
 
-private fun greeting(): String {
-    val hour = LocalTime.now().hour
-    return when {
-        hour in 5..11 -> "Bonjour"
-        hour in 12..17 -> "Bon après-midi"
-        else -> "Bonsoir"
-    }
-}
-
+/**
+ * En-tête propre à KALYNO : un soleil sur un arc. Il reste bas à l'horizon tant que la session du jour n'est pas
+ * validée, et monte au zénith (avec ses rayons) quand elle l'est. La série d'affilée est au centre de l'arc ; un
+ * toucher ouvre son détail. Ni date ni salutation : la phrase dit où en est la journée.
+ */
 @Composable
-private fun HomeTopBar(
+private fun SunHeader(
     streak: Int,
+    doneToday: Boolean,
     nickname: String,
     onStreakClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val streakLabel = if (streak <= 1) "Série de $streak jour" else "Série de $streak jours"
     val haptic = rememberHaptic()
-    val chipInteraction = remember { MutableInteractionSource() }
-    val chipPressed by chipInteraction.collectIsPressedAsState()
-    val chipScale by animateFloatAsState(
-        targetValue = if (chipPressed) 0.92f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-        label = "streakChipScale"
-    )
+    val streakLabel = if (streak <= 1) "Série de $streak jour" else "Série de $streak jours"
     val shownStreak = rememberCountUp(streak, durationMillis = 900)
-    // La flamme respire quand une série est en cours ; immobile sinon
-    val pulse = rememberPulse(min = 1f, max = 1.16f, durationMillis = 800)
-    val flameScale = if (streak > 0) pulse else 1f
-    // Date du jour, calculée sur le téléphone (jamais écrite en dur)
-    val dateLabel = remember {
-        LocalDate.now()
-            .format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH))
-            .uppercase(Locale.FRENCH)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "sunPress"
+    )
+    // Position du soleil sur l'arc : 0 = horizon gauche, 0,5 = zénith
+    val sunPos by animateFloatAsState(
+        targetValue = if (doneToday) 0.5f else 0.1f,
+        animationSpec = tween(durationMillis = 1300),
+        label = "sunPos"
+    )
+    val breathe = rememberPulse(min = 0f, max = 1f, durationMillis = 1800)
+    val sunColor = KalynoLightBlue
+    val sunCore = KalynoYellow
+    val trackColor = KalynoOutline
+
+    val headline: String
+    val sub: String
+    when {
+        doneToday -> {
+            headline = "Journée validée"
+            sub = "Ton soleil est au plus haut. Reviens demain pour garder ta série."
+        }
+        streak > 0 -> {
+            headline = "Garde ta flamme allumée"
+            sub = "Une session et ta série passe à ${streak + 1}."
+        }
+        else -> {
+            headline = "Lève ton soleil"
+            sub = "Une seule session suffit pour lancer ta série."
+        }
     }
-    val initial = nickname.trim().take(1).uppercase()
+    val tag = nickname.trim().takeIf { it.isNotEmpty() }?.let { "SOLEIL DE ${it.uppercase()}" } ?: "TON SOLEIL"
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -314,27 +342,113 @@ private fun HomeTopBar(
     ) {
         Box(
             modifier = Modifier
-                .size(46.dp)
-                .clip(CircleShape)
-                .background(KalynoBlue),
-            contentAlignment = Alignment.Center
+                .size(width = 132.dp, height = 78.dp)
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }
+                .semantics(mergeDescendants = true) {
+                    contentDescription = "$streakLabel. Voir le détail"
+                    role = Role.Button
+                }
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    onClickLabel = "Voir le détail de ma série"
+                ) {
+                    haptic()
+                    onStreakClick()
+                },
+            contentAlignment = Alignment.BottomCenter
         ) {
-            if (initial.isEmpty()) {
-                KalynoSvgIcon(name = "user-round", size = 22.dp, tint = Color.White)
-            } else {
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val stroke = 9.dp.toPx()
+                val radius = size.width / 2f - stroke
+                val center = Offset(size.width / 2f, size.height - 4.dp.toPx())
+                val topLeft = Offset(center.x - radius, center.y - radius)
+                val arcSize = Size(radius * 2f, radius * 2f)
+
+                drawArc(
+                    color = trackColor,
+                    startAngle = 180f,
+                    sweepAngle = 180f,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = stroke, cap = StrokeCap.Round)
+                )
+                val sweep = 180f * sunPos
+                drawArc(
+                    color = sunColor,
+                    startAngle = 180f,
+                    sweepAngle = sweep,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = stroke, cap = StrokeCap.Round)
+                )
+
+                // Le soleil, au bout de l'arc lumineux
+                val angle = (180f + sweep) * (PI.toFloat() / 180f)
+                val sun = Offset(center.x + radius * cos(angle), center.y + radius * sin(angle))
+                val halo = 30.dp.toPx()
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(sunColor.copy(alpha = if (doneToday) 0.40f else 0.22f), Color.Transparent),
+                        center = sun,
+                        radius = halo
+                    ),
+                    radius = halo,
+                    center = sun
+                )
+                if (doneToday) {
+                    // Rayons : visibles seulement quand la journée est validée
+                    for (k in 0 until 8) {
+                        val a = k * (PI.toFloat() / 4f) + breathe * 0.12f
+                        val dx = cos(a)
+                        val dy = sin(a)
+                        val inner = 13.dp.toPx()
+                        val outer = inner + 4.dp.toPx() + 2.dp.toPx() * breathe
+                        drawLine(
+                            color = sunColor,
+                            start = Offset(sun.x + dx * inner, sun.y + dy * inner),
+                            end = Offset(sun.x + dx * outer, sun.y + dy * outer),
+                            strokeWidth = 2.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                    }
+                }
+                val disc = 9.dp.toPx()
+                drawCircle(
+                    brush = Brush.radialGradient(colors = listOf(sunCore, sunColor), center = sun, radius = disc),
+                    radius = disc,
+                    center = sun
+                )
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(bottom = 2.dp)
+            ) {
                 Text(
-                    text = initial,
-                    color = Color.White,
-                    fontSize = 20.sp,
+                    text = shownStreak.toString(),
+                    color = KalynoText,
+                    fontSize = 28.sp,
+                    lineHeight = 30.sp,
                     fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = if (streak <= 1) "jour" else "jours",
+                    color = KalynoMuted,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = dateLabel,
-                color = KalynoMuted,
+                text = tag,
+                color = KalynoAmberDeep,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 1.2.sp,
@@ -343,54 +457,22 @@ private fun HomeTopBar(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = if (nickname.isBlank()) greeting() else "${greeting()}, $nickname",
+                text = headline,
                 color = KalynoText,
-                fontSize = 22.sp,
-                lineHeight = 26.sp,
+                fontSize = 21.sp,
+                lineHeight = 25.sp,
                 fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-        }
-        Spacer(Modifier.width(12.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .graphicsLayer {
-                    scaleX = chipScale
-                    scaleY = chipScale
-                }
-                .semantics(mergeDescendants = true) {
-                    contentDescription = "$streakLabel. Voir le détail"
-                    role = Role.Button
-                }
-                .clip(CircleShape)
-                .background(KalynoAmberSoft)
-                .border(1.dp, KalynoYellow.copy(alpha = 0.35f), CircleShape)
-                .clickable(
-                    interactionSource = chipInteraction,
-                    indication = null,
-                    onClickLabel = "Voir le détail de ma série"
-                ) {
-                    haptic()
-                    onStreakClick()
-                }
-                .padding(horizontal = 14.dp, vertical = 9.dp)
-        ) {
-            Box(
-                modifier = Modifier.graphicsLayer {
-                    scaleX = flameScale
-                    scaleY = flameScale
-                }
-            ) {
-                KalynoSvgIcon(name = "flame", size = 20.dp, tint = KalynoYellow)
-            }
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.height(3.dp))
             Text(
-                text = shownStreak.toString(),
-                color = KalynoAmberDeep,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.ExtraBold
+                text = sub,
+                color = KalynoMuted,
+                fontSize = 12.5.sp,
+                lineHeight = 17.sp,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -411,7 +493,7 @@ private fun SessionHero(
     val shownUrgent = rememberCountUp(urgent, durationMillis = 900)
 
     val title: String
-    val subtitle: String
+    val subtitle: String?
     val cta: String
     val action: () -> Unit
     when {
@@ -422,14 +504,14 @@ private fun SessionHero(
             action = onReviewUrgent
         }
         lastLesson != null -> {
-            title = "Tout est à jour"
-            subtitle = "Enchaîne avec « ${lastLesson.chapterTitle} »" +
-                (lastLesson.sessionTitle?.let { " · $it" } ?: "") + "."
+            // Le Dojo et l'en-tête disent déjà que tout est à jour : ici, on montre la suite concrète
+            title = "Prochaine étape"
+            subtitle = null
             cta = "Reprendre l'aventure"
             action = { onResume(lastLesson) }
         }
         else -> {
-            title = "Tout est à jour"
+            title = "Un nouveau chapitre t'attend"
             subtitle = "C'est le bon moment pour attaquer un nouveau chapitre."
             cta = "Explorer les chapitres"
             action = onExplore
@@ -444,23 +526,24 @@ private fun SessionHero(
             .clip(shape)
             .background(Brush.linearGradient(listOf(KalynoBlue, KalynoTealDark)))
     ) {
-        Box(modifier = Modifier.matchParentSize()) {
-            DriftingBlob(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 56.dp, y = (-56).dp)
-                    .size(190.dp),
-                color = Color.White.copy(alpha = 0.09f)
-            )
-            DriftingBlob(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .offset(x = (-40).dp, y = 44.dp)
-                    .size(130.dp),
-                color = Color.White.copy(alpha = 0.06f),
-                durationMillis = 6800
-            )
-        }
+        // Halo de soleil en haut à droite (l'accent de la marque)
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .drawBehind {
+                    val center = Offset(size.width * 0.92f, size.height * 0.04f)
+                    val radius = size.width * 0.7f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(KalynoLightBlue.copy(alpha = 0.32f), Color.Transparent),
+                            center = center,
+                            radius = radius
+                        ),
+                        radius = radius,
+                        center = center
+                    )
+                }
+        )
         Column(modifier = Modifier.padding(22.dp)) {
             Text(
                 text = "TA SESSION DU JOUR",
@@ -473,26 +556,90 @@ private fun SessionHero(
             Text(
                 text = title,
                 color = Color.White,
-                fontSize = 28.sp,
-                lineHeight = 32.sp,
+                fontSize = 26.sp,
+                lineHeight = 30.sp,
                 fontWeight = FontWeight.ExtraBold
             )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = subtitle,
-                color = Color.White.copy(alpha = 0.9f),
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (subtitle != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = subtitle,
+                    color = Color.White.copy(alpha = 0.9f),
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (urgent <= 0 && lastLesson != null) {
+                Spacer(Modifier.height(14.dp))
+                NextStepBlock(lesson = lastLesson)
+            }
             Spacer(Modifier.height(18.dp))
             KalynoPrimaryButton(
                 label = cta,
                 onClick = action,
                 height = 52.dp,
-                container = KalynoSurface,
-                content = KalynoBlue
+                container = KalynoLightBlue,
+                content = SunInk
+            )
+        }
+    }
+}
+
+/** Encre fixe de la marque : texte du bouton « soleil », lisible en clair comme en sombre. */
+private val SunInk = Color(0xFF14213D)
+
+/** Où l'élève en était : matière, leçon, séance et avancement réel de la leçon. */
+@Composable
+private fun NextStepBlock(lesson: LastLessonUi) {
+    Column {
+        if (lesson.subjectName.isNotBlank()) {
+            Text(
+                text = lesson.subjectName.uppercase(),
+                color = KalynoLightBlue,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 1.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(4.dp))
+        }
+        Text(
+            text = prettyTitle(lesson.chapterTitle),
+            color = Color.White,
+            fontSize = 18.sp,
+            lineHeight = 22.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        lesson.sessionTitle?.takeIf { it.isNotBlank() }?.let {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = it,
+                color = Color.White.copy(alpha = 0.85f),
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (lesson.totalCards > 0) {
+            Spacer(Modifier.height(12.dp))
+            KalynoProgressBar(
+                progress = lesson.progress,
+                height = 6.dp,
+                color = KalynoLightBlue,
+                track = Color.White.copy(alpha = 0.22f)
+            )
+            Spacer(Modifier.height(5.dp))
+            Text(
+                text = "${lesson.discoveredCards}/${lesson.totalCards} cartes découvertes",
+                color = Color.White.copy(alpha = 0.8f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
             )
         }
     }
@@ -522,12 +669,12 @@ private fun ExamStrip(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .clip(RoundedCornerShape(18.dp))
-                .background(KalynoBlueSoft)
+                .background(KalynoBlue)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             Text(
                 text = if (daysLeft == 0) "Jour J" else "J-$shown",
-                color = KalynoBlue,
+                color = Color.White,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold
             )

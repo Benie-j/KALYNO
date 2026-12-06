@@ -4,6 +4,7 @@ import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -62,7 +63,7 @@ internal fun ModuleHeader(
 ) {
     // L'icône flotte doucement quand le module réclame l'attention de l'élève
     val bob = rememberPulse(min = 0f, max = 1f, durationMillis = 1100)
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val iconBox: @Composable () -> Unit = {
         Box(
             modifier = Modifier
                 .graphicsLayer { translationY = if (animateIcon) -bob * 3.dp.toPx() else 0f }
@@ -73,16 +74,38 @@ internal fun ModuleHeader(
         ) {
             KalynoSvgIcon(name = icon, size = 20.dp, tint = tint)
         }
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = title,
-            color = KalynoMuted,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
+    }
+    // Dans une demi-largeur, icône et titre côte à côte coupaient « Ma progression » sur deux lignes :
+    // on empile alors l'icône au-dessus du titre, sur une seule ligne.
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        if (maxWidth < 200.dp) {
+            Column {
+                iconBox()
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = title,
+                    color = KalynoMuted,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                iconBox()
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = title,
+                    color = KalynoMuted,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
     }
 }
 
