@@ -51,6 +51,10 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<DashboardUiState> = _state.asStateFlow()
 
     init {
+        // Quand la synchro d'arrière-plan rapatrie des données, l'Accueil se recalcule en silence (sans écran de chargement).
+        repository.onBackgroundSyncChanged = {
+            viewModelScope.launch { loadedLevel?.let { refresh(it, silent = true) } }
+        }
         // Les favoris viennent de Room : la liste se met à jour toute seule (cœur, bottom sheet).
         viewModelScope.launch {
             favoritesDao.observeAll().collect { rows ->
@@ -96,6 +100,11 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    override fun onCleared() {
+        repository.onBackgroundSyncChanged = null
+        super.onCleared()
+    }
+
     private fun cachedExamDays(levelId: String): Int? =
         exams.cached(levelId)
             ?.let { SrsEngine.daysUntil(System.currentTimeMillis(), it) }
@@ -115,16 +124,18 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun refresh(levelId: String) {
+    private fun refresh(levelId: String, silent: Boolean = false) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _state.update {
-                it.copy(
-                    loading = true,
-                    error = null,
-                    streak = streakStore.current(),
-                    streakDoneToday = streakStore.doneToday()
-                )
+            if (!silent) {
+                _state.update {
+                    it.copy(
+                        loading = true,
+                        error = null,
+                        streak = streakStore.current(),
+                        streakDoneToday = streakStore.doneToday()
+                    )
+                }
             }
             try {
                 val snapshot = repository.load(levelId, studentId)
@@ -154,6 +165,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (silent) return@launch
                 _state.update {
                     it.copy(
                         loading = false,

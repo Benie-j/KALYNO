@@ -20,8 +20,12 @@ import ci.kalyno.app.data.srs.LearningBehavior
 import ci.kalyno.app.data.srs.SrsEngine
 import ci.kalyno.app.data.srs.SubjectEntity
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.net.URLEncoder
@@ -57,6 +61,45 @@ class DashboardRepository(context: Context) {
         /** Derniere lecon ouverte dans l'Explorer ("Reprendre l'aventure"), null si aucune encore. */
         val lastLesson: LastLessonUi?
     )
+
+    // ----- Synchronisation en arrière-plan -----
+    private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var syncJob: Job? = null
+    @Volatile private var lastSyncEndedAt = 0L
+
+    /**
+     * Appelé (thread quelconque) quand une synchro lancée par un chargement a rapatrié de nouvelles données
+     * (cartes ou leçons venues d'un autre téléphone) : l'écran peut se recalculer en silence.
+     */
+    @Volatile var onBackgroundSyncChanged: (() -> Unit)? = null
+
+    /**
+     * Lance la synchro sans l'attendre : sur une connexion lente (chaque requête peut durer jusqu'à 15 s),
+     * l'Accueil s'affiche tout de suite avec la base locale. Une seule synchro à la fois, et pas de nouvelle
+     * tentative dans les [SYNC_MIN_GAP_MS] qui suivent la fin de la précédente (évite de boucler hors ligne).
+     */
+    private fun launchBackgroundSync(studentId: String) {
+        if (syncJob?.isActive == true) return
+        if (System.currentTimeMillis() - lastSyncEndedAt < SYNC_MIN_GAP_MS) return
+        syncJob = syncScope.launch {
+            try {
+                val before = syncFingerprint(studentId)
+                cloud.syncProgress(studentId)
+                cloud.pushProfile()
+                if (syncFingerprint(studentId) != before) onBackgroundSyncChanged?.invoke()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Hors ligne ou erreur serveur : la progression reste locale et partira plus tard.
+            } finally {
+                lastSyncEndedAt = System.currentTimeMillis()
+            }
+        }
+    }
+
+    /** Empreinte légère de ce que la synchro peut rapatrier : nombre de cartes suivies et de leçons terminées. */
+    private suspend fun syncFingerprint(studentId: String): Pair<Int, Int> =
+        dao.progressedCardIds(studentId).size to db.lessonProgressDao().completedLessonIds(studentId).size
 
     /** Libellés des séances connus au dernier chargement (sert aussi au rafraîchissement de « Reprendre l'aventure »). */
     @Volatile private var sessionLabelsCache: Map<String, SessionLabel> = emptyMap()
@@ -100,15 +143,8 @@ class DashboardRepository(context: Context) {
                 s.chapters.flatMap { ch -> ch.cards.map { c -> c.id to Triple(s, ch, c) } }
             }.toMap()
 
-        // ----- Synchronisation du compte (si connecté) -----
-        try {
-            cloud.syncProgress(studentId)
-            cloud.pushProfile()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // Hors ligne ou erreur serveur : la progression reste locale et partira plus tard.
-        }
+        // ----- Synchronisation du compte (si connecté) : en arrière-plan, l'écran n'attend jamais le réseau -----
+        launchBackgroundSync(studentId)
 
         // ----- Révisions urgentes (SRS) -----
         val levelSubjects = dao.subjectsForLevel(levelId)
@@ -549,6 +585,7 @@ class DashboardRepository(context: Context) {
 
     private companion object {
         const val DAY_MS = 24 * 60 * 60 * 1000L
+        const val SYNC_MIN_GAP_MS = 60_000L
     }
 }
 
