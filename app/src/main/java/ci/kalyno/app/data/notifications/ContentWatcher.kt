@@ -143,7 +143,7 @@ object ContentWatcher {
                 title = if (newLessons.size == 1) "Nouvelle leçon disponible" else "${newLessons.size} nouvelles leçons disponibles",
                 text = if (more == 0) "« $first » vient d'être publiée. Viens la découvrir !"
                 else "« $first » et $more autre(s) viennent d'être publiées. Viens les découvrir !",
-                openDojo = false
+                target = if (newLessons.size == 1) NotificationTarget.lesson(newLessons.first().id) else NotificationTarget.explorer()
             )
             Log.i(TAG, "Nouvelles leçons : ${newLessons.size}, envoyée = $sent")
         }
@@ -159,7 +159,7 @@ object ContentWatcher {
                 context, ID_CARDS, CHANNEL,
                 title = if (total == 1) "Nouvelle carte disponible" else "$total nouvelles cartes disponibles",
                 text = where + if (gained.size > 1) " (et d'autres leçons)" else "",
-                openDojo = inDojo
+                target = if (inDojo) NotificationTarget.dojo() else NotificationTarget.lesson(top.id)
             )
             Log.i(TAG, "Nouvelles cartes : $total, envoyée = $sent")
         }
@@ -171,7 +171,7 @@ object ContentWatcher {
                 context, ID_BANNER, CHANNEL,
                 title = "À la une sur KALYNO",
                 text = if (more == 0) first else "$first (+ $more autre(s) annonce(s))",
-                openDojo = false
+                target = NotificationTarget.explorer()
             )
             Log.i(TAG, "Nouvelles annonces : ${newBanners.size}, envoyée = $sent")
         }

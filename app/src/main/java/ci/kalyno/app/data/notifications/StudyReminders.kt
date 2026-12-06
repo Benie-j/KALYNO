@@ -49,8 +49,8 @@ object StudyReminders {
 
     internal const val EXTRA_OPEN_DOJO = "ci.kalyno.app.OPEN_DOJO"
 
-    /** Passe à vrai quand l'élève touche une notification ; MainScreen ouvre alors l'onglet Dojo puis le remet à faux. */
-    val openDojoRequested = mutableStateOf(false)
+    /** Destination demandée quand l'élève touche une notification ; MainScreen l'ouvre puis la remet à null. */
+    val pendingTarget = mutableStateOf<NotificationTarget.Target?>(null)
 
     internal const val CHANNEL_URGENT = "kalyno_urgent_reviews"
     internal const val CHANNEL_DOJO = "kalyno_dojo_new_cards"
@@ -133,12 +133,19 @@ object StudyReminders {
     }
 
     @SuppressLint("MissingPermission") // vérifié par canNotify() avant tout appel
-    internal fun post(context: Context, id: Int, channel: String, title: String, text: String, openDojo: Boolean = true): Boolean {
+    internal fun post(
+        context: Context,
+        id: Int,
+        channel: String,
+        title: String,
+        text: String,
+        target: NotificationTarget.Target = NotificationTarget.dojo()
+    ): Boolean {
         if (!canNotify(context)) return false
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?.apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                if (openDojo) putExtra(EXTRA_OPEN_DOJO, true)
+                NotificationTarget.putInto(this, target)
             }
         val tap = launch?.let {
             PendingIntent.getActivity(context, id, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

@@ -31,7 +31,7 @@ class KalynoMessagingService : FirebaseMessagingService() {
         ContentWatcher.createChannel(context)
 
         when (data["type"]) {
-            "lesson" -> ContentNotifications.lesson(context, data["lessonTitle"].orEmpty())
+            "lesson" -> ContentNotifications.lesson(context, data["lessonId"].orEmpty(), data["lessonTitle"].orEmpty())
             "cards" -> ContentNotifications.cards(context, data["lessonId"].orEmpty(), data["lessonTitle"].orEmpty())
             "banner" -> ContentNotifications.banner(context, data["bannerTitle"].orEmpty())
         }
@@ -46,13 +46,13 @@ internal object ContentNotifications {
     private const val ID_BANNER = 4105
     private const val LOOKUP_TIMEOUT_MS = 3_000L
 
-    fun lesson(context: Context, title: String) {
+    fun lesson(context: Context, lessonId: String, title: String) {
         val name = title.ifBlank { "Nouvelle leçon" }
         StudyReminders.post(
             context, ID_LESSON, ContentWatcher.CHANNEL,
             title = "Nouvelle leçon disponible",
             text = "« $name » vient d'être publiée. Viens la découvrir !",
-            openDojo = false
+            target = NotificationTarget.lesson(lessonId)
         )
     }
 
@@ -72,7 +72,7 @@ internal object ContentNotifications {
             context, ID_CARDS, ContentWatcher.CHANNEL,
             title = "Nouvelles cartes disponibles",
             text = if (inDojo) "Dans le Dojo · $name" else "Dans la leçon « $name »",
-            openDojo = inDojo
+            target = if (inDojo) NotificationTarget.dojo() else NotificationTarget.lesson(lessonId)
         )
     }
 
@@ -81,7 +81,7 @@ internal object ContentNotifications {
             context, ID_BANNER, ContentWatcher.CHANNEL,
             title = "À la une sur KALYNO",
             text = title.ifBlank { "Une nouvelle annonce t'attend" },
-            openDojo = false
+            target = NotificationTarget.explorer()
         )
     }
 }

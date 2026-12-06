@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ci.kalyno.app.data.notifications.NotificationTarget
 import ci.kalyno.app.data.notifications.StudyReminders
 import ci.kalyno.app.ui.KalynoApp
 import ci.kalyno.app.ui.splash.StartupViewModel
@@ -50,10 +51,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun consumeNotificationIntent(intent: Intent?) {
-        if (intent?.getBooleanExtra(StudyReminders.EXTRA_OPEN_DOJO, false) == true) {
-            StudyReminders.openDojoRequested.value = true
-            intent.removeExtra(StudyReminders.EXTRA_OPEN_DOJO)
-        }
+        NotificationTarget.consume(intent)?.let { StudyReminders.pendingTarget.value = it }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

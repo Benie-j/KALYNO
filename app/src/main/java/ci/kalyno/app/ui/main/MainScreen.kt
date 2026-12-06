@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import ci.kalyno.app.ui.ai.KalynoAssistantScreen
 import ci.kalyno.app.data.Levels
 import ci.kalyno.app.data.StreakStore
+import ci.kalyno.app.data.notifications.NotificationTarget
 import ci.kalyno.app.data.notifications.StudyReminders
 import ci.kalyno.app.ui.theme.*
 import ci.kalyno.app.ui.icons.KalynoSvgIcon
@@ -134,13 +135,23 @@ fun MainScreen(
         reportLayer.open(ReportTarget.settings(levelLabel = levelLabel, versionLabel = version))
     }
 
-    // Tap sur une notification (Dojo / révisions urgentes) : on ouvre l'onglet Dojo
-    val openDojo by StudyReminders.openDojoRequested
-    LaunchedEffect(openDojo) {
-        if (openDojo) {
-            selectTab(1)
-            StudyReminders.openDojoRequested.value = false
+    // Tap sur une notification : on ouvre directement la partie concernée (Dojo, une leçon, ou l'Explorer)
+    val notificationTarget by StudyReminders.pendingTarget
+    LaunchedEffect(notificationTarget) {
+        val target = notificationTarget ?: return@LaunchedEffect
+        // Les écrans posés par-dessus les onglets laissent la place à la destination
+        progressOpen = false
+        faqOpen = false
+        myReportsOpen = false
+        when (target.kind) {
+            NotificationTarget.Kind.DOJO -> selectTab(1)
+            NotificationTarget.Kind.LESSON -> {
+                ExplorerDeepLink.openLessonId.value = target.lessonId
+                selectTab(3)
+            }
+            NotificationTarget.Kind.EXPLORER -> selectTab(3)
         }
+        StudyReminders.pendingTarget.value = null
     }
     val session = state.session
 
