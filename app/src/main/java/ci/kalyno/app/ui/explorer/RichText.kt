@@ -489,7 +489,7 @@ fun RichText(
     allowKatex: Boolean = true
 ) {
     // Normalise les puissances écrites avec ^ avant de choisir le moteur d'affichage.
-    val renderedHtml = remember(html) { normalizePowerNotation(html) }
+    val renderedHtml = remember(html) { normalizePowerNotation(withMarkdown(html)) }
 
     // Tableaux : rendu natif (voir ui/explorer/tables).
     if (containsTable(renderedHtml)) {

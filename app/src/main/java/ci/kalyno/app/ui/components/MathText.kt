@@ -3,6 +3,7 @@ package ci.kalyno.app.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -11,7 +12,8 @@ import ci.kalyno.app.ui.explorer.RichText
 
 /**
  * Texte saisi dans l'admin : les formules LaTeX entre $ … $ (ou $$ … $$) sont rendues,
- * le reste s'affiche comme un texte normal. Sans « $ », c'est un simple Text.
+ * le reste s'affiche comme un texte normal, avec le gras/italique Markdown (**gras**, *italique*).
+ * Sans « $ » ni Markdown, c'est un simple Text.
  */
 @Composable
 fun MathText(
@@ -23,12 +25,16 @@ fun MathText(
     fontWeight: FontWeight = FontWeight.Normal
 ) {
     Box(modifier) {
-        if (!text.contains('$')) {
+        val hasMath = text.contains('$')
+        val hasMarkdown = remember(text) { !hasMath && ci.kalyno.app.ui.explorer.hasInlineMarkdown(text) }
+        if (!hasMath && !hasMarkdown) {
             Text(text = text, color = color, fontSize = fontSize, lineHeight = lineHeight, fontWeight = fontWeight)
         } else {
             // RichText lit du HTML simple : on échappe &, < et > pour que « a < b » ne soit pas pris pour une balise.
             val safe = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-            RichText(html = safe, color = color, fontSize = fontSize, lineHeight = lineHeight, fontWeight = fontWeight)
+            // Gras/italique Markdown : RichText les convertit ; sans formule, on garde les retours à la ligne du texte.
+            val html = if (hasMath) safe else safe.replace("\n", "<br>")
+            RichText(html = html, color = color, fontSize = fontSize, lineHeight = lineHeight, fontWeight = fontWeight)
         }
     }
 }
