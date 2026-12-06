@@ -79,8 +79,7 @@ class DashboardRepository(context: Context) {
      * tentative dans les [SYNC_MIN_GAP_MS] qui suivent la fin de la précédente (évite de boucler hors ligne).
      */
     private fun launchBackgroundSync(studentId: String) {
-        if (syncJob?.isActive == true) return
-        if (System.currentTimeMillis() - lastSyncEndedAt < SYNC_MIN_GAP_MS) return
+        if (!SyncGate.shouldLaunch(syncJob?.isActive == true, System.currentTimeMillis(), lastSyncEndedAt, SYNC_MIN_GAP_MS)) return
         syncJob = syncScope.launch {
             try {
                 val before = syncFingerprint(studentId)

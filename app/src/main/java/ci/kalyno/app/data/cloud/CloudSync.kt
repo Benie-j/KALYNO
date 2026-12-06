@@ -237,25 +237,8 @@ class CloudSync(context: Context) {
                 val reviewedAt = r.getLong("last_reviewed_at")
                 if (id !in existing) return@mapNotNull null
                 val mine = local[id]
-                if (mine != null && (mine.lastReviewedAt ?: 0L) >= reviewedAt) null
-                else CardProgressEntity(
-                    studentId = studentId,
-                    flashcardId = id,
-                    easeFactor = r.getDouble("ease_factor").toFloat(),
-                    intervalDays = r.getInt("interval_days"),
-                    repetitions = r.getInt("repetitions"),
-                    dojoStage = r.optInt("dojo_stage", -1).takeIf { it >= 0 }
-                        ?: ci.kalyno.app.data.dojo.DojoStagePolicy.fromRepetitions(r.getInt("repetitions")),
-                    dueDate = r.getLong("due_date"),
-                    lastReviewedAt = reviewedAt,
-                    stability = r.optDouble("stability", 0.0),
-                    difficulty = r.optDouble("difficulty", 0.0),
-                    lapses = r.optInt("lapses", 0),
-                    successCount = r.optInt("success_count", 0),
-                    failCount = r.optInt("fail_count", 0),
-                    relearnLeft = r.optInt("relearn_left", 0),
-                    avgLatencyMs = r.optLong("avg_latency_ms", 0L)
-                )
+                if (!CardSyncMapper.shouldTakeRemote(mine, reviewedAt)) null
+                else CardSyncMapper.fromJson(r, studentId)
             }
             if (toSave.isNotEmpty()) dao.upsertProgress(toSave)
             offset += rows.length()
@@ -263,27 +246,8 @@ class CloudSync(context: Context) {
         }
     }
 
-    private fun cardJson(p: CardProgressEntity, userId: String, extended: Boolean): JSONObject {
-        val o = JSONObject()
-            .put("user_id", userId)
-            .put("flashcard_id", p.flashcardId)
-            .put("ease_factor", p.easeFactor.toDouble())
-            .put("interval_days", p.intervalDays)
-            .put("repetitions", p.repetitions)
-            .put("due_date", p.dueDate)
-            .put("last_reviewed_at", p.lastReviewedAt ?: 0L)
-            .put("stability", p.stability)
-            .put("difficulty", p.difficulty)
-            .put("lapses", p.lapses)
-        if (extended) {
-            o.put("success_count", p.successCount)
-                .put("fail_count", p.failCount)
-                .put("relearn_left", p.relearnLeft)
-                .put("avg_latency_ms", p.avgLatencyMs)
-                .put("dojo_stage", p.dojoStage)
-        }
-        return o
-    }
+    private fun cardJson(p: CardProgressEntity, userId: String, extended: Boolean): JSONObject =
+        CardSyncMapper.toJson(p, userId, extended)
 
     private fun sendCards(rows: List<CardProgressEntity>, userId: String, token: String, extended: Boolean) {
         val body = JSONArray()
@@ -339,7 +303,7 @@ class CloudSync(context: Context) {
         rows.chunked(PUSH_BATCH).forEach { batch ->
             postCards(batch, userId, token)
         }
-        store.setLastPushAt(rows.maxOf { it.lastReviewedAt ?: 0L })
+        store.setLastPushAt(CardSyncMapper.nextPushMark(rows, store.lastPushAt()))
     }
 
     // ------------------------------------------------------------------ Historique des révisions
