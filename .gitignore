@@ -10,3 +10,12 @@ local.properties
 
 app/google-services.json
 .kalyno-patch-backup/
+
+# Fichiers temporaires de travail (patchs, sauvegardes, caches Python)
+__pycache__/
+*.pyc
+*.patch
+*.zip
+*.backup_*
+kalyno-backups/
+.tableaux-backup/
