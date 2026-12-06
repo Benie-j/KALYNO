@@ -64,6 +64,11 @@ import ci.kalyno.app.ui.theme.KalynoAmberDeep
 import ci.kalyno.app.ui.theme.KalynoAmberSoft
 import ci.kalyno.app.ui.theme.KalynoBlue
 import ci.kalyno.app.ui.theme.KalynoBlueSoft
+import ci.kalyno.app.ui.theme.KalynoCorrect
+import ci.kalyno.app.ui.theme.KalynoCorrectSoft
+import ci.kalyno.app.ui.theme.KalynoCorrectText
+import ci.kalyno.app.ui.theme.KalynoPurple
+import ci.kalyno.app.ui.theme.KalynoPurpleSoft
 import ci.kalyno.app.ui.theme.KalynoLightBlue
 import ci.kalyno.app.ui.theme.KalynoMuted
 import ci.kalyno.app.ui.theme.KalynoOutline
@@ -158,24 +163,29 @@ internal fun DailyMissionHero(
 
     val headline: String
     val sub: String
+    val detail: String?
     val action: String?
     val onAction: (() -> Unit)?
     when {
         dueCount > 0 && topPick != null -> {
             headline = plural(dueCount, "carte à réviser", "cartes à réviser")
             sub = "Quelques minutes maintenant, et ça reste gravé pour de bon."
+            detail = topPick.chapter.subjectName.takeIf { it.isNotBlank() }
+                ?.let { "$it · ${prettyTitle(topPick.chapter.title)}" }
             action = "RÉVISER MAINTENANT"
             onAction = { onReview(topPick) }
         }
         continueChapter != null -> {
             headline = "Reprends où tu t'es arrêté"
-            sub = continueChapter.title
+            sub = prettyTitle(continueChapter.title)
+            detail = "${continueChapter.subjectName} · ${continueChapter.discovered}/${continueChapter.questionCount} cartes découvertes"
             action = "CONTINUER"
             onAction = { onContinue(continueChapter) }
         }
         else -> {
             headline = if (progress <= 0f) "Prêt à démarrer ?" else "Tout est à jour"
             sub = "Choisis une matière plus bas et lance un nouveau parcours."
+            detail = null
             action = null
             onAction = null
         }
@@ -189,20 +199,23 @@ internal fun DailyMissionHero(
             .clip(shape)
             .background(Brush.linearGradient(listOf(KalynoBlue, KalynoTealDark)))
     ) {
-        DriftingBlob(
+        // Halo de soleil en haut à droite : l'accent de la marque, sans cercles grisâtres qui salissent le dégradé
+        Box(
             modifier = Modifier
-                .size(170.dp)
-                .align(Alignment.TopEnd)
-                .offset(x = 50.dp, y = (-50).dp),
-            color = Color.White.copy(alpha = 0.08f)
-        )
-        DriftingBlob(
-            modifier = Modifier
-                .size(100.dp)
-                .align(Alignment.BottomStart)
-                .offset(x = (-34).dp, y = 34.dp),
-            color = KalynoLightBlue.copy(alpha = 0.20f),
-            durationMillis = 6400
+                .matchParentSize()
+                .drawBehind {
+                    val center = Offset(size.width * 0.9f, size.height * 0.05f)
+                    val radius = size.width * 0.75f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(KalynoLightBlue.copy(alpha = 0.34f), Color.Transparent),
+                            center = center,
+                            radius = radius
+                        ),
+                        radius = radius,
+                        center = center
+                    )
+                }
         )
 
         Column(modifier = Modifier.padding(20.dp)) {
@@ -260,13 +273,24 @@ internal fun DailyMissionHero(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (detail != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = detail,
+                            color = KalynoLightBlue,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
                 Spacer(Modifier.width(14.dp))
                 KalynoRing(
                     progress = progress,
                     diameter = 88.dp,
                     strokeWidth = 8.dp,
-                    color = Color.White,
+                    color = KalynoLightBlue,
                     track = Color.White.copy(alpha = 0.22f)
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -293,7 +317,7 @@ internal fun DailyMissionHero(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(18.dp))
-                        .background(KalynoSurface)
+                        .background(KalynoLightBlue)
                         .clickable {
                             haptic()
                             onAction()
@@ -304,18 +328,21 @@ internal fun DailyMissionHero(
                 ) {
                     Text(
                         text = action,
-                        color = KalynoBlue,
+                        color = HeroInk,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.6.sp
                     )
                     Spacer(Modifier.width(8.dp))
-                    KalynoSvgIcon(name = "chevron-right", size = 16.dp, tint = KalynoBlue)
+                    KalynoSvgIcon(name = "chevron-right", size = 16.dp, tint = HeroInk)
                 }
             }
         }
     }
 }
+
+/** Encre de la marque, fixe : texte du bouton « soleil » du héros, lisible en clair comme en sombre. */
+private val HeroInk = Color(0xFF14213D)
 
 // ---------------------------------------------------------------------------
 // Titre de section
@@ -384,75 +411,140 @@ internal fun DisciplineList(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (loading) {
-                repeat(3) {
-                    ShimmerBlock(
-                        modifier = Modifier.fillMaxWidth().height(92.dp),
-                        shape = RoundedCornerShape(22.dp)
-                    )
+                repeat(2) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        repeat(2) {
+                            ShimmerBlock(
+                                modifier = Modifier.weight(1f).height(TILE_HEIGHT),
+                                shape = RoundedCornerShape(24.dp)
+                            )
+                        }
+                    }
                 }
             } else {
-                disciplines.forEachIndexed { index, discipline ->
-                    DisciplineRow(
-                        discipline = discipline,
-                        progress = progressById[discipline.id] ?: 0f,
-                        selected = discipline.id == pressedId,
-                        onClick = { onClick(discipline.id) },
-                        modifier = Modifier.entrance(index = index, stepMillis = 50)
-                    )
+                // Deux tuiles par ligne ; une dernière tuile seule garde la largeur d'une tuile
+                disciplines.chunked(2).forEachIndexed { rowIndex, pair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        pair.forEachIndexed { col, discipline ->
+                            val index = rowIndex * 2 + col
+                            DisciplineTile(
+                                discipline = discipline,
+                                progress = progressById[discipline.id] ?: 0f,
+                                accentIndex = index,
+                                selected = discipline.id == pressedId,
+                                onClick = { onClick(discipline.id) },
+                                modifier = Modifier.weight(1f).entrance(index = index, stepMillis = 50)
+                            )
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
                 }
             }
         }
     }
 }
 
+private val TILE_HEIGHT = 176.dp
+
+/** Couleur d'accent d'une matière (fond doux, teinte forte) : soleil, encre, vert, prune, en alternance. */
+private fun disciplineAccent(index: Int): Pair<Color, Color> = when (index % 4) {
+    0 -> KalynoAmberSoft to KalynoAmberDeep
+    1 -> KalynoBlueSoft to KalynoBlue
+    2 -> KalynoCorrectSoft to KalynoCorrect
+    else -> KalynoPurpleSoft to KalynoPurple
+}
+
+/**
+ * Tuile d'une matière : icône, anneau de progression, nom, nombre de leçons et un statut clair
+ * (Commencer / À reprendre / Terminé / Bientôt). Une matière sans leçon est estompée.
+ */
 @Composable
-private fun DisciplineRow(
+private fun DisciplineTile(
     discipline: Discipline,
     progress: Float,
+    accentIndex: Int,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val haptic = rememberHaptic()
-    val container by animateColorAsState(if (selected) KalynoBlue else KalynoSurface, tween(120), label = "rowBg")
-    val border by animateColorAsState(if (selected) KalynoBlue else KalynoOutline, tween(120), label = "rowBorder")
-    val title by animateColorAsState(if (selected) Color.White else KalynoText, tween(120), label = "rowTitle")
+    val (accentSoft, accent) = disciplineAccent(accentIndex)
+    val soon = discipline.lessonCount == 0
+    val done = !soon && progress >= 0.999f
+    val started = !soon && !done && progress > 0f
+
+    val container by animateColorAsState(if (selected) KalynoBlue else KalynoSurface, tween(120), label = "tileBg")
+    val border by animateColorAsState(if (selected) KalynoBlue else KalynoOutline, tween(120), label = "tileBorder")
+    val title by animateColorAsState(if (selected) Color.White else KalynoText, tween(120), label = "tileTitle")
     val meta by animateColorAsState(
         if (selected) Color.White.copy(alpha = 0.85f) else KalynoMuted,
         tween(120),
-        label = "rowMeta"
+        label = "tileMeta"
     )
-    val iconBg by animateColorAsState(
-        if (selected) Color.White.copy(alpha = 0.2f) else KalynoBlueSoft,
-        tween(120),
-        label = "rowIconBg"
-    )
-    val iconTint by animateColorAsState(if (selected) Color.White else KalynoBlue, tween(120), label = "rowIcon")
     val percent = rememberCountUp((progress.coerceIn(0f, 1f) * 100).roundToInt(), durationMillis = 700)
 
+    val chipText: String
+    val chipBg: Color
+    val chipFg: Color
+    when {
+        soon -> { chipText = "Bientôt"; chipBg = KalynoBlueSoft; chipFg = KalynoMuted }
+        done -> { chipText = "Terminé"; chipBg = KalynoCorrectSoft; chipFg = KalynoCorrectText }
+        started -> { chipText = "À reprendre"; chipBg = KalynoAmberSoft; chipFg = KalynoAmberDeep }
+        else -> { chipText = "Commencer"; chipBg = accentSoft; chipFg = accent }
+    }
+
     KalynoCard(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.height(TILE_HEIGHT).graphicsLayer { alpha = if (soon) 0.65f else 1f },
         onClick = {
             haptic()
             onClick()
         },
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(24.dp),
         background = container,
         borderColor = border,
         contentPadding = 14.dp
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(iconBg),
-                contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier.fillMaxWidth().height(TILE_HEIGHT - 28.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                KalynoSvgIcon(name = iconAssetFor(discipline.iconKey), size = 26.dp, tint = iconTint)
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(15.dp))
+                        .background(if (selected) Color.White.copy(alpha = 0.2f) else accentSoft),
+                    contentAlignment = Alignment.Center
+                ) {
+                    KalynoSvgIcon(
+                        name = iconAssetFor(discipline.iconKey),
+                        size = 24.dp,
+                        tint = if (selected) Color.White else accent
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                KalynoRing(
+                    progress = progress,
+                    diameter = 46.dp,
+                    strokeWidth = 5.dp,
+                    color = if (selected) Color.White else accent,
+                    track = if (selected) Color.White.copy(alpha = 0.25f) else accentSoft
+                ) {
+                    Text(
+                        text = "$percent%",
+                        color = title,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
             }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            Column {
                 Text(
                     text = discipline.name,
                     color = title,
@@ -464,29 +556,115 @@ private fun DisciplineRow(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "${plural(discipline.lessonCount, "leçon", "leçons")} · $percent%",
+                    text = if (soon) "Pas encore de leçon" else plural(discipline.lessonCount, "leçon", "leçons"),
                     color = meta,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1
                 )
-                Spacer(Modifier.height(8.dp))
-                KalynoProgressBar(
-                    progress = progress,
-                    height = 6.dp,
-                    color = if (selected) Color.White else KalynoBlue,
-                    track = if (selected) Color.White.copy(alpha = 0.25f) else KalynoBlueSoft
+            }
+            Text(
+                text = chipText,
+                color = if (selected) Color.White else chipFg,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(if (selected) Color.White.copy(alpha = 0.2f) else chipBg)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// En cours : les leçons commencées, à reprendre d'un geste
+// ---------------------------------------------------------------------------
+
+@Composable
+internal fun InProgressRail(
+    chapters: List<ExplorerChapter>,
+    onOpen: (ExplorerChapter) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (chapters.isEmpty()) return
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ExplorerSectionTitle(
+            title = "En cours",
+            subtitle = "Reprends une leçon déjà commencée",
+            modifier = Modifier.padding(horizontal = 16.dp),
+            trailing = chapters.size.toString()
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(chapters, key = { it.id }) { chapter ->
+                InProgressCard(chapter = chapter, onClick = { onOpen(chapter) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun InProgressCard(chapter: ExplorerChapter, onClick: () -> Unit) {
+    val haptic = rememberHaptic()
+    KalynoCard(
+        modifier = Modifier.width(236.dp),
+        onClick = {
+            haptic()
+            onClick()
+        },
+        shape = RoundedCornerShape(22.dp),
+        contentPadding = 14.dp
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().height(112.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(KalynoAmberSoft),
+                    contentAlignment = Alignment.Center
+                ) {
+                    KalynoSvgIcon(name = iconAssetFor(chapter.subjectIconKey), size = 16.dp, tint = KalynoAmberDeep)
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = chapter.subjectName,
+                    color = KalynoMuted,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(Modifier.width(10.dp))
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(iconBg),
-                contentAlignment = Alignment.Center
-            ) {
-                KalynoSvgIcon(name = "chevron-right", size = 16.dp, tint = iconTint)
+            Text(
+                text = prettyTitle(chapter.title),
+                color = KalynoText,
+                fontSize = 15.sp,
+                lineHeight = 19.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Column {
+                KalynoProgressBar(
+                    progress = chapter.progress,
+                    height = 6.dp,
+                    color = KalynoLightBlue,
+                    track = KalynoAmberSoft
+                )
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    text = "${chapter.discovered}/${chapter.questionCount} cartes",
+                    color = KalynoMuted,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
     }

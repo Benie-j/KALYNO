@@ -289,6 +289,14 @@ private fun ExplorerHome(
             ?: ui.chapters.firstOrNull { it.discovered > 0 && !it.isFinished() }
     }
 
+    // Leçons commencées (hors celle déjà proposée par la mission du jour), les plus avancées d'abord
+    val inProgress = remember(ui.chapters, continueChapter) {
+        ui.chapters
+            .filter { it.discovered > 0 && !it.isFinished() && it.id != continueChapter?.id }
+            .sortedByDescending { it.progress }
+            .take(8)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -310,6 +318,14 @@ private fun ExplorerHome(
                 onReview = { onStart(it.reviewChapter) },
                 onContinue = onOpenLesson,
                 modifier = Modifier.padding(bottom = 18.dp).entrance(index = 1)
+            )
+        }
+
+        AnimatedVisibility(visible = !searching && inProgress.isNotEmpty()) {
+            InProgressRail(
+                chapters = inProgress,
+                onOpen = onOpenLesson,
+                modifier = Modifier.padding(bottom = 18.dp)
             )
         }
 
