@@ -107,6 +107,6 @@ dependencies {
     testImplementation("org.json:json:20240303")
 
 
-implementation(platform("com.google.firebase:firebase-bom:35.1.0"))
+implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
 implementation("com.google.firebase:firebase-messaging")
 }
