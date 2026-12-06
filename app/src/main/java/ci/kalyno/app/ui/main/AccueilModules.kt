@@ -4,7 +4,6 @@ import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +15,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,8 +82,13 @@ internal fun ModuleHeader(
     }
     // Dans une demi-largeur, icône et titre côte à côte coupaient « Ma progression » sur deux lignes :
     // on empile alors l'icône au-dessus du titre, sur une seule ligne.
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        if (maxWidth < 200.dp) {
+    // Pas de BoxWithConstraints ici : ce composant vit dans une Row(IntrinsicSize.Max) de l'accueil, et un
+    // SubcomposeLayout n'accepte pas les mesures intrinsèques (crash au lancement). On lit la largeur après
+    // la mesure ; la première image est en disposition « côte à côte », puis passe en pile si besoin.
+    var widthPx by remember { mutableStateOf(0) }
+    val compact = widthPx > 0 && with(LocalDensity.current) { widthPx.toDp() } < 200.dp
+    Box(modifier = Modifier.fillMaxWidth().onSizeChanged { widthPx = it.width }) {
+        if (compact) {
             Column {
                 iconBox()
                 Spacer(Modifier.height(8.dp))
