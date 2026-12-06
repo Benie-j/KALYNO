@@ -37,8 +37,8 @@ class AuthStore(context: Context) {
     /** Session complète, ou null si l'élève n'est pas connecté. */
     fun session(): AuthSession? {
         val userId = prefs.getString(KEY_USER_ID, null) ?: return null
-        val access = prefs.getString(KEY_ACCESS_TOKEN, null) ?: return null
-        val refresh = prefs.getString(KEY_REFRESH_TOKEN, null) ?: return null
+        val access = secret(KEY_ACCESS_TOKEN) ?: return null
+        val refresh = secret(KEY_REFRESH_TOKEN) ?: return null
         return AuthSession(
             accessToken = access,
             refreshToken = refresh,
@@ -47,6 +47,20 @@ class AuthStore(context: Context) {
             email = prefs.getString(KEY_EMAIL, null),
             name = prefs.getString(KEY_NAME, null)
         )
+    }
+
+    /**
+     * Jeton relu et déchiffré. Un ancien jeton encore en clair est relu tel quel puis rechiffré aussitôt
+     * (migration silencieuse) ; un jeton chiffré illisible donne null : l'élève est considéré déconnecté.
+     */
+    private fun secret(key: String): String? {
+        val stored = prefs.getString(key, null) ?: return null
+        val plain = TokenCipher.reveal(stored) ?: return null
+        if (!TokenCipher.isEncrypted(stored)) {
+            val encrypted = TokenCipher.protect(plain)
+            if (TokenCipher.isEncrypted(encrypted)) prefs.edit().putString(key, encrypted).apply()
+        }
+        return plain
     }
 
     fun saveSession(session: AuthSession) {
@@ -60,8 +74,8 @@ class AuthStore(context: Context) {
             .putString(KEY_USER_ID, session.userId)
             .putString(KEY_EMAIL, session.email)
             .putString(KEY_NAME, session.name)
-            .putString(KEY_ACCESS_TOKEN, session.accessToken)
-            .putString(KEY_REFRESH_TOKEN, session.refreshToken)
+            .putString(KEY_ACCESS_TOKEN, TokenCipher.protect(session.accessToken))
+            .putString(KEY_REFRESH_TOKEN, TokenCipher.protect(session.refreshToken))
             .putLong(KEY_EXPIRES_AT, session.expiresAtMillis)
             .putBoolean(KEY_CHOICE_DONE, true)
             .apply()
