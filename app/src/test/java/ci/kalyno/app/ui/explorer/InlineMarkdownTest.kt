@@ -69,4 +69,29 @@ class InlineMarkdownTest {
         assertEquals("<strong>a</strong><br>b", withMarkdown("**a**\nb"))
         assertEquals("<p><strong>a</strong></p>\n", withMarkdown("<p>**a**</p>\n"))
     }
+
+    @Test fun souligne() {
+        assertEquals("Le <u>point d'ancrage</u> compte", markdownToHtml("Le ++point d'ancrage++ compte"))
+        assertTrue(hasInlineMarkdown("++oui++"))
+    }
+
+    @Test fun souligneCombineAvecGrasEtItalique() {
+        assertEquals("<strong><u>a</u></strong>", markdownToHtml("**++a++**"))
+        assertEquals("<u><em>b</em></u>", markdownToHtml("++*b*++"))
+    }
+
+    @Test fun cPlusPlusEtAdditionsRestentIntacts() {
+        assertEquals("On écrit en C++ puis en C++ aussi", markdownToHtml("On écrit en C++ puis en C++ aussi"))
+        assertEquals("i++ et j++", markdownToHtml("i++ et j++"))
+        assertEquals("a ++ b ++ c", markdownToHtml("a ++ b ++ c"))
+    }
+
+    @Test fun souligneEchappeEtFormulesProtegees() {
+        assertEquals("<strong>x</strong> ++pas souligné++", markdownToHtml("**x** \\++pas souligné\\++"))
+        assertEquals("\$a++b++c\$", markdownToHtml("\$a++b++c\$"))
+    }
+
+    @Test fun balisesUExistantesNeBougentPas() {
+        assertEquals("<u>déjà souligné</u> et <strong>gras</strong>", markdownToHtml("<u>déjà souligné</u> et **gras**"))
+    }
 }
