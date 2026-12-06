@@ -8,6 +8,7 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Reçoit les notifications push envoyées par le serveur (fonction Supabase notify-content) dès qu'une
@@ -43,6 +44,7 @@ internal object ContentNotifications {
     private const val ID_LESSON = 4103
     private const val ID_CARDS = 4104
     private const val ID_BANNER = 4105
+    private const val LOOKUP_TIMEOUT_MS = 3_000L
 
     fun lesson(context: Context, title: String) {
         val name = title.ifBlank { "Nouvelle leçon" }
@@ -55,9 +57,15 @@ internal object ContentNotifications {
     }
 
     fun cards(context: Context, lessonId: String, title: String) {
-        val completed = runBlocking(Dispatchers.IO) {
-            KalynoDatabase.get(context).lessonProgressDao().completedLessonIds(StudentId.get(context))
-        }
+        // Lecture locale seulement, mais le thread du service push ne doit jamais rester bloqué :
+        // au-delà de 3 s (ou en cas d'erreur), on notifie comme si la leçon n'était pas encore dans le Dojo.
+        val completed = runCatching {
+            runBlocking(Dispatchers.IO) {
+                withTimeoutOrNull(LOOKUP_TIMEOUT_MS) {
+                    KalynoDatabase.get(context).lessonProgressDao().completedLessonIds(StudentId.get(context))
+                }
+            }
+        }.getOrNull().orEmpty()
         val inDojo = lessonId in completed
         val name = title.ifBlank { "ta leçon" }
         StudyReminders.post(
