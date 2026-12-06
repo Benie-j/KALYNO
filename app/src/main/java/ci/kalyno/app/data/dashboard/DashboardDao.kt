@@ -109,6 +109,16 @@ interface DashboardDao {
     )
     suspend fun allReviewedProgress(studentId: String): List<CardProgressEntity>
 
+    /**
+     * Cartes révisées après [since], en une seule requête SANS limite : un envoi par lots avec « > » sautait
+     * des cartes partageant le même horodatage. Sert l'envoi incrémental vers le cloud.
+     */
+    @Query(
+        "SELECT * FROM card_progress WHERE studentId = :studentId AND lastReviewedAt IS NOT NULL " +
+            "AND lastReviewedAt > :since ORDER BY lastReviewedAt ASC, flashcardId ASC"
+    )
+    suspend fun reviewedProgressAfter(studentId: String, since: Long): List<CardProgressEntity>
+
     @Query("SELECT * FROM card_progress WHERE studentId = :studentId AND flashcardId IN (:ids)")
     suspend fun progressByIds(studentId: String, ids: List<String>): List<CardProgressEntity>
 

@@ -329,10 +329,17 @@ class CloudSync(context: Context) {
         }
     }
 
+    /**
+     * Envoie uniquement les cartes révisées depuis le dernier envoi réussi (repère [AuthStore.lastPushAt]).
+     * Le repère n'avance qu'après l'envoi complet : une interruption renvoie simplement un peu plus au prochain passage.
+     */
     private suspend fun push(studentId: String, userId: String, token: String) {
-        dao.allReviewedProgress(studentId).chunked(PUSH_BATCH).forEach { batch ->
+        val rows = dao.reviewedProgressAfter(studentId, store.lastPushAt())
+        if (rows.isEmpty()) return
+        rows.chunked(PUSH_BATCH).forEach { batch ->
             postCards(batch, userId, token)
         }
+        store.setLastPushAt(rows.maxOf { it.lastReviewedAt ?: 0L })
     }
 
     // ------------------------------------------------------------------ Historique des révisions
