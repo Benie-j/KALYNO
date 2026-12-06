@@ -1,21 +1,13 @@
-# Security Policy
+# Sécurité
 
-## Supported Versions
+## Signaler une vulnérabilité
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Merci de ne pas ouvrir de ticket public. Utilise l'onglet **Security** du dépôt, puis
+**Report a vulnerability** (signalement privé GitHub).
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+## Règles du projet
 
-## Reporting a Vulnerability
-
-Use this section to tell people how to report a vulnerability.
-
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+- Aucun secret dans le dépôt : clés API, jetons, clé `service_role` Supabase et keystore de signature
+  vivent dans les secrets GitHub Actions ou Supabase.
+- L'application ne contient que la clé publique Supabase ; l'accès aux données repose sur la RLS.
+- Les clés d'IA (Gemini, Groq) restent dans les secrets de l'Edge Function, jamais dans l'appli.

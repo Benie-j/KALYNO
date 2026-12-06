@@ -50,7 +50,9 @@ jobs:
 
 
       - name: Prepare release keystore
-        run: echo "${{ secrets.KALYNO_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/kalyno-release.jks"
+        env:
+          KS_B64: ${{ secrets.KALYNO_KEYSTORE_BASE64 }}
+        run: echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/kalyno-release.jks"
 
       - name: Compile KALYNO 
         env:
