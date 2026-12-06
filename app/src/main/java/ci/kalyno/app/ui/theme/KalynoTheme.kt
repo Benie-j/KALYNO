@@ -24,37 +24,37 @@ internal fun kc(light: Long, dark: Long): Color =
     Color(if (KalynoThemeState.isDark) dark else light)
 
 // Palette de marque (clair -> sombre)
-val KalynoBlue: Color get() = kc(0xFF0F766E, 0xFF0D9488)
-val KalynoLightBlue: Color get() = kc(0xFF14B8A6, 0xFF2DD4BF)
+val KalynoBlue: Color get() = kc(0xFFB8442B, 0xFFC04E33)
+val KalynoLightBlue: Color get() = kc(0xFFD9694A, 0xFFEE8A6E)
 val KalynoGreen: Color get() = kc(0xFF15966A, 0xFF22B07D)
 val KalynoYellow: Color get() = kc(0xFFF59E0B, 0xFFF59E0B)
-val KalynoPurple: Color get() = kc(0xFF8457D9, 0xFFA78BFA)
-val KalynoBackground: Color get() = kc(0xFFF8FAFC, 0xFF0B1220)
-val KalynoText: Color get() = kc(0xFF0F172A, 0xFFF1F5F9)
+val KalynoPurple: Color get() = kc(0xFF2F3C7E, 0xFF8B97E0)
+val KalynoBackground: Color get() = kc(0xFFFBF6EE, 0xFF181310)
+val KalynoText: Color get() = kc(0xFF2B1B14, 0xFFF7EEE4)
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF0F766E),
+    primary = Color(0xFFB8442B),
     secondary = Color(0xFF15966A),
-    tertiary = Color(0xFF8457D9),
-    background = Color(0xFFF8FAFC),
-    surface = Color.White,
+    tertiary = Color(0xFF2F3C7E),
+    background = Color(0xFFFBF6EE),
+    surface = Color(0xFFFFFEFB),
     onPrimary = Color.White,
-    onBackground = Color(0xFF0F172A),
-    onSurface = Color(0xFF0F172A)
+    onBackground = Color(0xFF2B1B14),
+    onSurface = Color(0xFF2B1B14)
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF0D9488),
+    primary = Color(0xFFC04E33),
     secondary = Color(0xFF22B07D),
-    tertiary = Color(0xFFA78BFA),
-    background = Color(0xFF0B1220),
-    surface = Color(0xFF141E30),
-    surfaceVariant = Color(0xFF1B2740),
+    tertiary = Color(0xFF8B97E0),
+    background = Color(0xFF181310),
+    surface = Color(0xFF221B16),
+    surfaceVariant = Color(0xFF2C231D),
     onPrimary = Color.White,
-    onBackground = Color(0xFFF1F5F9),
-    onSurface = Color(0xFFF1F5F9),
-    onSurfaceVariant = Color(0xFF94A3B8),
-    outline = Color(0xFF263349)
+    onBackground = Color(0xFFF7EEE4),
+    onSurface = Color(0xFFF7EEE4),
+    onSurfaceVariant = Color(0xFFB8A89A),
+    outline = Color(0xFF3D3128)
 )
 
 @Composable

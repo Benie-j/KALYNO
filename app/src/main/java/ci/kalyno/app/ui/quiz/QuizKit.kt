@@ -60,16 +60,16 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 // Partagé par le Dojo et le Défi. Icônes : ImageVector uniquement (aucun emoji).
 // ===========================================================================
 
-/** Palette exacte du quiz (fond global #F8FAFC, cartes #FFFFFF + bordure #E2E8F0, vert pétrole #0F766E). */
+/** Palette exacte du quiz (fond crème #FBF6EE, cartes #FFFEFB + bordure #E9DDCB, latérite #B8442B). */
 object QuizColors {
-    val Background: Color get() = kc(0xFFF8FAFC, 0xFF0B1220)
-    val Surface: Color get() = kc(0xFFFFFFFF, 0xFF141E30)
-    val Border: Color get() = kc(0xFFE2E8F0, 0xFF263349)
-    val Primary: Color get() = kc(0xFF0F766E, 0xFF0D9488)
-    val Ink: Color get() = kc(0xFF0F172A, 0xFFF1F5F9)
-    val Muted: Color get() = kc(0xFF64748B, 0xFF94A3B8)
+    val Background: Color get() = kc(0xFFFBF6EE, 0xFF181310)
+    val Surface: Color get() = kc(0xFFFFFEFB, 0xFF221B16)
+    val Border: Color get() = kc(0xFFE9DDCB, 0xFF3D3128)
+    val Primary: Color get() = kc(0xFFB8442B, 0xFFC04E33)
+    val Ink: Color get() = kc(0xFF2B1B14, 0xFFF7EEE4)
+    val Muted: Color get() = kc(0xFF7B6A5C, 0xFFB8A89A)
 
-    val SelectedBg: Color get() = kc(0xFFF0FDFA, 0xFF12332F)
+    val SelectedBg: Color get() = kc(0xFFFCEEE8, 0xFF3A1F17)
     val CorrectBg: Color get() = kc(0xFFECFDF5, 0xFF0F2E24)
     val CorrectBorder: Color get() = kc(0xFF10B981, 0xFF10B981)
     val CorrectText: Color get() = kc(0xFF047857, 0xFF6EE7B7)

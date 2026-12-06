@@ -1,6 +1,6 @@
 <resources>
-    <color name="kalyno_blue">#0D9488</color>
-    <color name="kalyno_light_blue">#2DD4BF</color>
-    <color name="kalyno_background">#0B1220</color>
-    <color name="kalyno_text">#F1F5F9</color>
+    <color name="kalyno_blue">#C04E33</color>
+    <color name="kalyno_light_blue">#EE8A6E</color>
+    <color name="kalyno_background">#181310</color>
+    <color name="kalyno_text">#F7EEE4</color>
 </resources>

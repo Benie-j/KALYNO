@@ -32,8 +32,8 @@ object QuoteCardRenderer {
 
     private const val MARGIN = 110f
 
-    private val TEAL = Color.parseColor("#0F766E")
-    private val TEAL_DEEP = Color.parseColor("#0A3F3B")
+    private val TEAL = Color.parseColor("#B8442B")
+    private val TEAL_DEEP = Color.parseColor("#4A1A10")
     private val AMBER = Color.parseColor("#F59E0B")
     private val AMBER_SOFT = Color.parseColor("#FCD34D")
 
