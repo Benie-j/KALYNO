@@ -489,13 +489,10 @@ class CloudSync(context: Context) {
      */
     private suspend fun pullLessons(studentId: String, userId: String, token: String) {
         val rows = try {
-            JSONArray(
-                SupabaseRest.request(
-                    "GET",
-                    "student_lesson_progress?user_id=eq.$userId&is_completed=eq.true" +
-                        "&select=lesson_id,completed_at&limit=$LESSON_LIMIT",
-                    token
-                )
+            fetchAllPages(
+                "student_lesson_progress?user_id=eq.$userId&is_completed=eq.true" +
+                    "&select=lesson_id,completed_at&order=lesson_id.asc",
+                token
             )
         } catch (e: IOException) {
             if (isMissingSchema(e)) {
@@ -554,12 +551,9 @@ class CloudSync(context: Context) {
      */
     private suspend fun pullSessions(studentId: String, userId: String, token: String) {
         val rows = try {
-            JSONArray(
-                SupabaseRest.request(
-                    "GET",
-                    "lesson_session_progress?user_id=eq.$userId&select=session_id,completed_at&limit=$LESSON_LIMIT",
-                    token
-                )
+            fetchAllPages(
+                "lesson_session_progress?user_id=eq.$userId&select=session_id,completed_at&order=session_id.asc",
+                token
             )
         } catch (e: IOException) {
             if (isMissingSchema(e)) {
@@ -578,6 +572,22 @@ class CloudSync(context: Context) {
                 )
             )
         }
+    }
+
+    /**
+     * Lit toutes les lignes d'une requête, page par page ([PAGE_SIZE] lignes), dans l'ordre donné par `order=`
+     * (indispensable pour qu'aucune ligne ne soit sautée ou lue deux fois d'une page à l'autre).
+     */
+    private fun fetchAllPages(path: String, token: String): JSONArray {
+        val all = JSONArray()
+        var offset = 0
+        while (true) {
+            val page = JSONArray(SupabaseRest.request("GET", "$path&limit=$PAGE_SIZE&offset=$offset", token))
+            for (i in 0 until page.length()) all.put(page.getJSONObject(i))
+            if (page.length() < PAGE_SIZE) break
+            offset += page.length()
+        }
+        return all
     }
 
     /** `completed_at` peut être un horodatage ISO (timestamptz) ou un nombre (epoch ms) selon le schéma. */
@@ -663,7 +673,6 @@ class CloudSync(context: Context) {
         const val PUSH_BATCH = 200
         const val LOG_PUSH_BATCH = 500
         const val EXPIRY_MARGIN_MS = 60_000L
-        const val LESSON_LIMIT = 1000
         val tokenLock = Mutex()
         val syncLock = Mutex()
 
