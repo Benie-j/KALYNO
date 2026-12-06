@@ -32,10 +32,10 @@ object QuoteCardRenderer {
 
     private const val MARGIN = 110f
 
-    private val TEAL = Color.parseColor("#B8442B")
-    private val TEAL_DEEP = Color.parseColor("#4A1A10")
-    private val AMBER = Color.parseColor("#F59E0B")
-    private val AMBER_SOFT = Color.parseColor("#FCD34D")
+    private val TEAL = Color.parseColor("#14213D")
+    private val TEAL_DEEP = Color.parseColor("#0A1224")
+    private val AMBER = Color.parseColor("#F77F00")
+    private val AMBER_SOFT = Color.parseColor("#FFB45A")
 
     // Badges des stores (pied de carte)
     private const val BADGE_WIDTH = 400f

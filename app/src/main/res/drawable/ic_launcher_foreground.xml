@@ -10,7 +10,7 @@
         android:scaleY="0.75"
         android:translateY="-0.4">
         <path android:fillColor="#FFFFFF" android:pathData="M25,31 C35,28 44,31 54,37 L54,78 C44,72 35,69 25,73 Z"/>
-        <path android:fillColor="#FBF1E4" android:pathData="M83,31 C73,28 64,31 54,37 L54,78 C64,72 73,69 83,73 Z"/>
+        <path android:fillColor="#FFF9F0" android:pathData="M83,31 C73,28 64,31 54,37 L54,78 C64,72 73,69 83,73 Z"/>
         <path android:fillColor="#FFC857" android:pathData="M52,37 L56,37 L56,80 L52,80 Z"/>
     </group>
 </vector>

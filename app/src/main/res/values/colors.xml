@@ -1,12 +1,12 @@
 <resources>
-    <color name="kalyno_blue">#B8442B</color>
-    <color name="kalyno_light_blue">#D9694A</color>
+    <color name="kalyno_blue">#14213D</color>
+    <color name="kalyno_light_blue">#F77F00</color>
     <color name="kalyno_green">#15966A</color>
     <color name="kalyno_yellow">#F59E0B</color>
-    <color name="kalyno_purple">#2F3C7E</color>
-    <color name="kalyno_background">#FBF6EE</color>
-    <color name="kalyno_text">#2B1B14</color>
-    <color name="kalyno_splash_page">#FBF1E4</color>
-    <!-- Splash : couleur de marque KALYNO (même latérite que le fond de l'icône de lancement) -->
-    <color name="kalyno_splash_background">#B8442B</color>
+    <color name="kalyno_purple">#7A3E6B</color>
+    <color name="kalyno_background">#FFF9F0</color>
+    <color name="kalyno_text">#14213D</color>
+    <color name="kalyno_splash_page">#FFF9F0</color>
+    <!-- Splash : couleur de marque KALYNO (même encre que le fond de l'icône de lancement) -->
+    <color name="kalyno_splash_background">#14213D</color>
 </resources>
