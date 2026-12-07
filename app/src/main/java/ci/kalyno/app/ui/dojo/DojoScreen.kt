@@ -2,6 +2,10 @@ package ci.kalyno.app.ui.dojo
 
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -103,14 +107,15 @@ fun DojoScreen(
 
             else -> {
                 Box(Modifier.entrance(1)) { DojoHero(state = state, onReview = onReviewUrgent) }
-                Box(Modifier.entrance(2)) {
+                Box(Modifier.entrance(2)) { BeltCard(mastered = state.masteredCount) }
+                Box(Modifier.entrance(3)) {
                     DojoStats(
                         streak = state.streak,
                         mastered = state.masteredCount,
                         retention = state.retentionScore
                     )
                 }
-                Box(Modifier.entrance(3)) {
+                Box(Modifier.entrance(4)) {
                     MissionBlock(state = state, onStart = onStartMission, onReview = onReviewUrgent)
                 }
             }
@@ -138,10 +143,10 @@ private fun DojoHeader(levelLabel: String, streak: Int, modifier: Modifier = Mod
                 }
                 .size(46.dp)
                 .clip(RoundedCornerShape(15.dp))
-                .background(Brush.linearGradient(listOf(KalynoBlue, KalynoTealDark))),
+                .background(Brush.linearGradient(listOf(HeroTop, HeroBottom))),
             contentAlignment = Alignment.Center
         ) {
-            KalynoSvgIcon(name = "brain", size = 26.dp, tint = Color.White)
+            KalynoSvgIcon(name = "brain", size = 26.dp, tint = Sun)
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -179,13 +184,15 @@ private fun DojoHero(state: DashboardUiState, onReview: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Brush.linearGradient(listOf(KalynoBlue, KalynoTealDark)))
+            .background(Brush.verticalGradient(listOf(HeroTop, HeroBottom)))
+            .border(1.dp, HeroBorder, shape)
     ) {
         DriftingBlob(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .offset(x = 56.dp, y = (-56).dp)
-                .size(190.dp)
+                .size(190.dp),
+            color = Sun.copy(alpha = 0.16f)
         )
         DriftingBlob(
             modifier = Modifier
@@ -199,7 +206,7 @@ private fun DojoHero(state: DashboardUiState, onReview: () -> Unit) {
         Column(modifier = Modifier.padding(22.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 KalynoPill(
-                    text = "ACTIVE RECALL",
+                    text = "RAPPEL ACTIF",
                     container = Color.White.copy(alpha = 0.18f),
                     content = Color.White,
                     fontSize = 11
@@ -215,7 +222,7 @@ private fun DojoHero(state: DashboardUiState, onReview: () -> Unit) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         text = shownUrgent.toString(),
-                        color = Color.White,
+                        color = Sun,
                         fontSize = 64.sp,
                         lineHeight = 64.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -263,12 +270,12 @@ private fun DojoHero(state: DashboardUiState, onReview: () -> Unit) {
                 KalynoPrimaryButton(
                     label = "RÉVISER MAINTENANT",
                     onClick = onReview,
-                    container = KalynoSurface,
-                    content = KalynoBlue,
+                    container = Sun,
+                    content = HeroInk,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .shineSweep(color = KalynoBlue.copy(alpha = 0.16f))
+                        .shineSweep(color = Color.White.copy(alpha = 0.35f))
                 )
             } else {
                 CalmHero(loading = state.loading, retention = state.retentionScore)
@@ -350,7 +357,7 @@ private fun TopicRow(label: String, count: Int, fraction: Float, index: Int) {
                     .fillMaxWidth(fill.value)
                     .height(5.dp)
                     .clip(CircleShape)
-                    .background(KalynoAmberSoft)
+                    .background(Sun)
             )
         }
     }
@@ -365,7 +372,7 @@ private fun CalmHero(loading: Boolean, retention: Float?) {
             progress = retention ?: 1f,
             diameter = 96.dp,
             strokeWidth = 10.dp,
-            color = Color.White,
+            color = Sun,
             track = Color.White.copy(alpha = 0.22f)
         ) {
             if (percent != null) {
@@ -591,7 +598,8 @@ private fun MissionBlock(
                 KalynoRing(
                     progress = mission.progress,
                     diameter = 84.dp,
-                    strokeWidth = 9.dp
+                    strokeWidth = 9.dp,
+                    color = Sun
                 ) {
                     Text(
                         text = "${mission.doneToday}/${mission.targetToday}",
@@ -635,6 +643,8 @@ private fun MissionBlock(
             KalynoPrimaryButton(
                 label = "DÉMARRER MA MISSION",
                 onClick = onStart,
+                container = Sun,
+                content = HeroInk,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
@@ -691,5 +701,113 @@ private fun DojoSkeleton() {
         ShimmerBlock(Modifier.fillMaxWidth().height(230.dp), RoundedCornerShape(28.dp))
         ShimmerBlock(Modifier.fillMaxWidth().height(96.dp), RoundedCornerShape(24.dp))
         ShimmerBlock(Modifier.fillMaxWidth().height(200.dp), RoundedCornerShape(24.dp))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Identité Soleil et encre + ceintures du Dojo
+// ---------------------------------------------------------------------------
+
+private val Sun = Color(0xFFF77F00)
+private val HeroInk = Color(0xFF14213D)
+private val HeroTop = Color(0xFF1B2B52)
+private val HeroBottom = Color(0xFF0A1224)
+private val HeroBorder = Color(0xFF2E3C5E)
+
+/** Ceinture atteinte à partir de [from] notions maîtrisées (le seuil est une règle de jeu, pas une statistique). */
+private data class Belt(val name: String, val from: Int, val color: Color, val lightColor: Boolean)
+
+private val BELTS = listOf(
+    Belt("blanche", 0, Color(0xFFF2EFE8), true),
+    Belt("jaune", 10, Color(0xFFF2C230), true),
+    Belt("orange", 30, Color(0xFFF77F00), true),
+    Belt("verte", 60, Color(0xFF3FA66B), true),
+    Belt("bleue", 120, Color(0xFF4C7BD9), false),
+    Belt("marron", 250, Color(0xFF8A5A3B), false),
+    Belt("noire", 500, Color(0xFF1B1B1F), false)
+)
+
+/** La ceinture monte avec les notions réellement maîtrisées ; la barre montre la distance jusqu'à la suivante. */
+@Composable
+private fun BeltCard(mastered: Int?) {
+    val count = mastered ?: 0
+    val index = BELTS.indexOfLast { count >= it.from }.coerceAtLeast(0)
+    val current = BELTS[index]
+    val next = BELTS.getOrNull(index + 1)
+    val fraction = if (next == null) 1f
+    else ((count - current.from).toFloat() / (next.from - current.from)).coerceIn(0f, 1f)
+    val animated by animateFloatAsState(fraction, tween(900), label = "beltProgress")
+    val badgeShape = RoundedCornerShape(14.dp)
+
+    KalynoCard(modifier = Modifier.fillMaxWidth(), contentPadding = 16.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(badgeShape)
+                    .background(current.color)
+                    .border(1.dp, KalynoOutline, badgeShape),
+                contentAlignment = Alignment.Center
+            ) {
+                KalynoSvgIcon(
+                    name = "trophy",
+                    size = 22.dp,
+                    tint = if (current.lightColor) HeroInk else Color.White
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Ceinture ${current.name}",
+                    color = KalynoText,
+                    fontSize = 18.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = when {
+                        mastered == null -> "Tes notions maîtrisées feront monter ta ceinture."
+                        next == null -> "Tu as atteint la plus haute ceinture."
+                        else -> {
+                            val left = next.from - count
+                            "${if (left == 1) "1 notion maîtrisée" else "$left notions maîtrisées"} pour la ceinture ${next.name}"
+                        }
+                    },
+                    color = KalynoMuted,
+                    fontSize = 12.5.sp,
+                    lineHeight = 17.sp
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            BELTS.forEachIndexed { i, belt ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(8.dp)
+                        .clip(CircleShape)
+                        .background(KalynoOutline)
+                ) {
+                    when {
+                        i <= index -> Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight()
+                                .background(belt.color)
+                        )
+                        i == index + 1 -> Box(
+                            modifier = Modifier
+                                .fillMaxWidth(animated)
+                                .fillMaxHeight()
+                                .background(belt.color)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
