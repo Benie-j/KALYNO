@@ -53,23 +53,6 @@ import ci.kalyno.app.ui.theme.KalynoMuted
 import ci.kalyno.app.ui.theme.KalynoOutline
 import ci.kalyno.app.ui.theme.KalynoText
 
-/** Onglet « Kalyno » : conversation libre, sans contexte d'exercice. */
-@Composable
-fun KalynoAssistantScreen(modifier: Modifier = Modifier) {
-    val vm: KalynoAssistantViewModel = viewModel(key = "kalyno-tab")
-    LaunchedEffect(Unit) { vm.setContext(null) }
-    Column(modifier = modifier.fillMaxSize().background(KalynoBackground)) {
-        Text(
-            "Kalyno",
-            color = KalynoText,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
-        )
-        ChatPane(vm = vm, modifier = Modifier.weight(1f), suggestions = FREE_SUGGESTIONS)
-    }
-}
-
 /** Contenu de la feuille d'aide d'un exercice : même conversation, avec le contexte de la question. */
 @Composable
 fun KalynoExerciseHelp(context: AiExerciseContext, vmKey: String, modifier: Modifier = Modifier) {
@@ -82,7 +65,6 @@ fun KalynoExerciseHelp(context: AiExerciseContext, vmKey: String, modifier: Modi
     )
 }
 
-private val FREE_SUGGESTIONS = listOf("Explique-moi une notion", "Donne-moi un exemple", "Reformule autrement")
 private val HELP_BEFORE = listOf("Explique-moi cette question.", "Explique cette notion autrement.")
 private val HELP_AFTER = listOf("Pourquoi ma réponse est-elle incorrecte ?", "Explique cette notion autrement.")
 

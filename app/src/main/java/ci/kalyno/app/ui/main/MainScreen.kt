@@ -36,7 +36,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ci.kalyno.app.ui.ai.KalynoAssistantScreen
 import ci.kalyno.app.data.Levels
 import ci.kalyno.app.data.StreakStore
 import ci.kalyno.app.data.notifications.NotificationTarget
@@ -70,7 +69,6 @@ private val TABS = listOf(
     TabItem("brain", "Dojo"),
     TabItem("exercise-spark", "Exercices"),
     TabItem("book-open", "Explorer"),
-    TabItem("sparkles", "Kalyno"),
     TabItem("user-round", "Profil")
 )
 
@@ -242,7 +240,6 @@ fun MainScreen(
                         levelId = levelId,
                         onStartChapter = viewModel::startCustomSession
                     )
-                    4 -> KalynoAssistantScreen()
                     else -> {
                         val context = LocalContext.current
                         ProfileScreen(
