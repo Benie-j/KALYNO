@@ -110,7 +110,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
         null
     }
 
-    /** Déconnexion : efface la session locale. Le mode invité reste disponible. */
+    /** Déconnexion : efface la session locale. L'élève revient à l'écran de connexion (compte obligatoire). */
     fun signOut() {
         store.signOut()
         _state.value = AuthUiState(signedIn = false)

@@ -46,15 +46,11 @@ fun KalynoApp() {
     var demoDone by remember { mutableStateOf(prefs.demoDone) }
     // Vrai quand aucune démo n'est publiée : on passe à la suite sans la marquer comme faite
     var skipDemo by remember { mutableStateOf(false) }
-    var choiceDone by remember { mutableStateOf(authStore.registrationChoiceDone || authStore.isSignedIn()) }
     var showLogin by rememberSaveable { mutableStateOf(false) }
 
-    // Connexion Google réussie : on enregistre le choix et on referme l'écran de connexion
+    // Connexion réussie : on referme l'écran de connexion
     LaunchedEffect(auth.signedIn) {
-        if (auth.signedIn) {
-            choiceDone = true
-            showLogin = false
-        }
+        if (auth.signedIn) showLogin = false
     }
 
     // Compte retrouvé sur un nouveau téléphone : on reprend classe, pseudo et parcours
@@ -141,17 +137,14 @@ fun KalynoApp() {
                 onUnavailable = { skipDemo = true }
             )
         }
-        !choiceDone -> {
+        // Compte obligatoire : tant que l'élève n'est pas connecté, il reste sur cet écran
+        !auth.signedIn -> {
             BackHandler {
                 if (auth.emailStage != null) authViewModel.cancelEmailFlow() else backToNickname()
             }
             RegistrationChoiceScreen(
                 pseudo = name,
                 onGoogleClick = startGoogle,
-                onGuestClick = {
-                    authStore.registrationChoiceDone = true
-                    choiceDone = true
-                },
                 emailStage = auth.emailStage,
                 pendingEmail = auth.pendingEmail,
                 onStartEmailFlow = authViewModel::startEmailFlow,

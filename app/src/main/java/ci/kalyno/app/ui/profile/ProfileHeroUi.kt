@@ -167,8 +167,6 @@ internal fun ProfileHero(
                 HeroPill(icon = "graduation-cap", text = classLabel)
                 if (isConnected) {
                     HeroPill(icon = "check-circle", text = "Compte synchronisé")
-                } else {
-                    HeroPill(icon = "user-round", text = "Mode invité")
                 }
             }
         }

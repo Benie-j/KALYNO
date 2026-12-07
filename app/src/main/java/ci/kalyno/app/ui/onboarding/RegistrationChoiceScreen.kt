@@ -46,11 +46,10 @@ import ci.kalyno.app.ui.theme.KalynoTheme
 import ci.kalyno.app.ui.theme.KalynoYellow       // #F59E0B (accent orange)
 
 /**
- * Écran de choix d'inscription, affiché juste après le test de découverte.
+ * Écran d'inscription ou de connexion (compte obligatoire), affiché juste après le test de découverte.
  *
  * @param pseudo        pseudo choisi par l'élève (affiché dans le message de félicitation)
  * @param onGoogleClick appelé quand l'élève choisit « S'inscrire avec Google »
- * @param onGuestClick  appelé quand l'élève choisit « Continuer en tant qu'invité »
  * @param isLoading     vrai pendant la connexion Google (désactive les boutons)
  * @param errorMessage  message d'erreur éventuel à afficher sous le bouton Google
  */
@@ -58,7 +57,6 @@ import ci.kalyno.app.ui.theme.KalynoYellow       // #F59E0B (accent orange)
 fun RegistrationChoiceScreen(
     pseudo: String,
     onGoogleClick: () -> Unit,
-    onGuestClick: () -> Unit,
     emailStage: ci.kalyno.app.ui.auth.EmailStage? = null,
     pendingEmail: String = "",
     onStartEmailFlow: () -> Unit = {},
@@ -125,7 +123,7 @@ fun RegistrationChoiceScreen(
                 Spacer(Modifier.height(20.dp))
 
                 Text(
-                    text = "Tu t'inscris pour garder ta progression ou tu veux continuer en privé ?",
+                    text = "Crée ton compte ou connecte-toi pour garder ta progression sur tous tes appareils.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = KalynoText,
                     textAlign = TextAlign.Center
@@ -143,28 +141,8 @@ fun RegistrationChoiceScreen(
                     onVerifyCode = onVerifyCode,
                     onCancelEmailFlow = onCancelEmailFlow,
                     onGoogleClick = onGoogleClick,
-                    googleLabel = "S'inscrire avec Google"
+                    googleLabel = "Continuer avec Google"
                 )
-
-                if (emailStage == null) {
-                    Spacer(Modifier.height(12.dp))
-                    // ----- Bouton tertiaire : invité (discret) -----
-                    TextButton(
-                        onClick = onGuestClick,
-                        enabled = !isLoading,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.textButtonColors(contentColor = KalynoText)
-                    ) {
-                        Text(
-                            text = "Continuer en tant qu'invité",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
             }
         }
     }
@@ -197,8 +175,7 @@ private fun RegistrationChoiceScreenPreview() {
     KalynoTheme {
         RegistrationChoiceScreen(
             pseudo = "Aya",
-            onGoogleClick = {},
-            onGuestClick = {}
+            onGoogleClick = {}
         )
     }
 }

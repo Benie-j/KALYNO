@@ -96,7 +96,7 @@ private const val NICKNAME_MAX = 16
  *
  * Écran sans état : toute la navigation sort par callbacks.
  *
- * @param userEmail e-mail du compte connecté. `null` = invité / non connecté : aucun badge de
+ * @param userEmail e-mail du compte connecté. `null` = non connecté : aucun badge de
  *                  synchronisation n'est alors affiché (ni check vert, ni "sauvegarde active").
  * @param onNicknameChange appelé avec le nouveau pseudo, déjà nettoyé (trim, 2 à 16 caractères).
  */
@@ -258,7 +258,7 @@ fun ProfileScreen(
             )
         }
 
-        // ----- F. Déconnexion (ou connexion pour un invité) -----
+        // ----- F. Déconnexion -----
         if (isConnected) {
             LogoutButton(label = "Se déconnecter", onClick = { showLogoutDialog = true })
         } else {
@@ -312,7 +312,7 @@ fun ProfileScreen(
 /**
  * Carte Cloud, deux états exclusifs :
  * - connecté (`userEmail != null`) : e-mail + icône de synchro + CheckCircle vert ;
- * - invité : "Compte non connecté", icône neutre CloudOff, aucun badge vert, cliquable vers la connexion.
+ * - non connecté : "Compte non connecté", icône neutre CloudOff, aucun badge vert, cliquable vers la connexion.
  */
 @Composable
 private fun CloudStatusItem(userEmail: String?, onLoginClick: () -> Unit) {

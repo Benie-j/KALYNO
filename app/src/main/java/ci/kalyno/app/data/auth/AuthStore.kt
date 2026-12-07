@@ -18,13 +18,6 @@ class AuthStore(context: Context) {
     private val prefs = context.applicationContext
         .getSharedPreferences("kalyno_auth", Context.MODE_PRIVATE)
 
-    /** Vrai une fois que l'élève a choisi : compte Google ou mode invité. */
-    var registrationChoiceDone: Boolean
-        get() = prefs.getBoolean(KEY_CHOICE_DONE, false)
-        set(value) {
-            prefs.edit().putBoolean(KEY_CHOICE_DONE, value).apply()
-        }
-
     fun isSignedIn(): Boolean =
         prefs.getString(KEY_USER_ID, null) != null && prefs.getString(KEY_REFRESH_TOKEN, null) != null
 
@@ -77,7 +70,6 @@ class AuthStore(context: Context) {
             .putString(KEY_ACCESS_TOKEN, TokenCipher.protect(session.accessToken))
             .putString(KEY_REFRESH_TOKEN, TokenCipher.protect(session.refreshToken))
             .putLong(KEY_EXPIRES_AT, session.expiresAtMillis)
-            .putBoolean(KEY_CHOICE_DONE, true)
             .apply()
     }
 
@@ -133,7 +125,6 @@ class AuthStore(context: Context) {
     }
 
     private companion object {
-        const val KEY_CHOICE_DONE = "registration_choice_done"
         const val KEY_USER_ID = "user_id"
         const val KEY_EMAIL = "email"
         const val KEY_NAME = "name"

@@ -7,7 +7,6 @@ import ci.kalyno.app.data.cloud.CloudSync
 import ci.kalyno.app.data.cloud.SupabaseRest
 import ci.kalyno.app.data.dashboard.KalynoDatabase
 import ci.kalyno.app.data.dashboard.StudentId
-import ci.kalyno.app.data.dashboard.SupabaseHttp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -48,7 +47,7 @@ data class ReportSyncResult(val sent: Int, val remaining: Int)
  *    [ReportSyncScheduler] la renvoie dès que le réseau revient.
  * 3. Rien n'est jamais supprimé.
  *
- * Sans compte, l'envoi se fait avec la clé publique seule (rôle anonyme, insertion uniquement).
+ * Un compte connecté est requis : sans session, les signalements restent en attente et partent à la connexion.
  */
 class ReportRepository private constructor(context: Context) {
 
@@ -60,7 +59,7 @@ class ReportRepository private constructor(context: Context) {
     suspend fun submit(draft: ReportDraft): ReportOutcome = withContext(Dispatchers.IO) {
         val report = ReportEntity(
             id = UUID.randomUUID().toString(),
-            // Compte connecté si possible, sinon l'identifiant local anonyme de l'élève
+            // Identifiant du compte ; l'id local ne sert que de repère avant l'envoi (remplacé par le compte)
             userId = store.userId() ?: StudentId.get(appContext),
             sourceType = draft.sourceType.name,
             sourceId = draft.sourceId?.takeIf { it.isNotBlank() },
@@ -100,7 +99,7 @@ class ReportRepository private constructor(context: Context) {
     /**
      * Récupère le statut et la réponse de l'équipe pour les signalements de l'élève connecté.
      * Sans compte (ou hors ligne) il n'y a rien à lire : renvoie false sans rien changer.
-     * Un signalement fait en tant qu'invité n'a pas de réponse possible (aucun compte pour le relier).
+     * Les signalements encore en attente sont envoyés au nom du compte connecté.
      */
     suspend fun refreshFromServer(): Boolean = withContext(Dispatchers.IO) {
         val token = cloud.validAccessToken() ?: return@withContext false
@@ -178,29 +177,21 @@ class ReportRepository private constructor(context: Context) {
         return sent
     }
 
-    /** Un POST par mode d'accès (compte / anonyme), puis marquage « envoyé » du lot réussi. */
+    /** Un POST au nom du compte connecté, puis marquage « envoyé » du lot réussi. Sans session : on réessaiera. */
     private suspend fun push(batch: List<ReportEntity>) {
-        val token = cloud.validAccessToken()
-        val signedUserId = store.userId()
-        val (own, anonymous) = batch.partition { token != null && it.userId == signedUserId }
-
-        if (own.isNotEmpty() && token != null) {
-            SupabaseRest.request("POST", "reports", token, body(own), PREFER)
-            dao.markSynced(own.map { it.id }, System.currentTimeMillis())
-        }
-        if (anonymous.isNotEmpty()) {
-            SupabaseHttp.post("reports", body(anonymous), PREFER)
-            dao.markSynced(anonymous.map { it.id }, System.currentTimeMillis())
-        }
+        val token = cloud.validAccessToken() ?: throw IOException("Connexion requise pour envoyer un signalement")
+        val signedUserId = store.userId() ?: throw IOException("Connexion requise pour envoyer un signalement")
+        SupabaseRest.request("POST", "reports", token, body(batch, signedUserId), PREFER)
+        dao.markSynced(batch.map { it.id }, System.currentTimeMillis())
     }
 
-    private fun body(reports: List<ReportEntity>): String {
+    private fun body(reports: List<ReportEntity>, userId: String): String {
         val array = JSONArray()
         reports.forEach { r ->
             array.put(
                 JSONObject()
                     .put("id", r.id)
-                    .put("user_id", r.userId)
+                    .put("user_id", userId)
                     .put("source_type", r.sourceType)
                     .put("source_id", r.sourceId ?: JSONObject.NULL)
                     .put("category", r.category)

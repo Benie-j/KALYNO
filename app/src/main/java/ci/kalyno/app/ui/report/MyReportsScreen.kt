@@ -65,7 +65,6 @@ import java.util.Locale
 fun MyReportsScreen(onBack: () -> Unit, viewModel: MyReportsViewModel = viewModel()) {
     val reports by viewModel.reports.collectAsStateWithLifecycle()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
-    val signedIn = remember { viewModel.isSignedIn() }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
     // Les réponses restent marquées « Nouveau » pendant la visite, puis comptées comme lues en sortant
@@ -85,13 +84,12 @@ fun MyReportsScreen(onBack: () -> Unit, viewModel: MyReportsViewModel = viewMode
             list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = KalynoBlue)
             }
-            list.isEmpty() -> EmptyState(signedIn)
+            list.isEmpty() -> EmptyState()
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (!signedIn) item(key = "guest") { GuestNote() }
                 items(list, key = { it.id }) { ReportCard(it) }
             }
         }
@@ -132,7 +130,7 @@ private fun TopBar(onBack: () -> Unit, refreshing: Boolean, onRefresh: () -> Uni
 }
 
 @Composable
-private fun EmptyState(signedIn: Boolean) {
+private fun EmptyState() {
     Column(
         modifier = Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -147,26 +145,7 @@ private fun EmptyState(signedIn: Boolean) {
             lineHeight = 20.sp,
             textAlign = TextAlign.Center
         )
-        if (!signedIn) {
-            Spacer(Modifier.height(12.dp))
-            GuestNote()
-        }
     }
-}
-
-@Composable
-private fun GuestNote() {
-    Text(
-        text = "Connecte-toi à ton compte pour recevoir les réponses de l'équipe à tes signalements.",
-        color = KalynoAmberDeep,
-        fontSize = 12.sp,
-        lineHeight = 17.sp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(KalynoAmberSoft)
-            .padding(12.dp)
-    )
 }
 
 private data class StatusUi(val label: String, val background: Color, val foreground: Color)
