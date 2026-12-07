@@ -28,6 +28,14 @@ object DojoStagePolicy {
         }
     }
 
+    /**
+     * Niveau après une révision, en tenant compte de l'espacement : une réussite le jour même d'une précédente
+     * révision (nouvel essai de séance, deuxième séance dans la journée) prouve la mémoire à court terme, pas
+     * la mémoire durable : le niveau ne monte pas. Un oubli, lui, fait toujours reculer.
+     */
+    fun nextForReview(stage: Int, rating: ReviewRating, sameDay: Boolean): Int =
+        if (sameDay && rating != ReviewRating.OUBLIE) stage.coerceIn(0, maxStage) else next(stage, rating)
+
     /** Repli pour une progression restaurée du cloud (qui ne stocke pas encore le niveau Dojo). */
     fun fromRepetitions(repetitions: Int): Int = repetitions.coerceIn(0, maxStage)
 }

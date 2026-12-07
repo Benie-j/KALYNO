@@ -23,6 +23,7 @@ import ci.kalyno.app.data.dojo.CalculatorPolicy
 import ci.kalyno.app.data.dojo.DojoStagePolicy
 import ci.kalyno.app.data.dojo.ExerciseKind
 import ci.kalyno.app.data.dojo.Interleaver
+import ci.kalyno.app.data.dojo.SessionRetry
 import ci.kalyno.app.data.dojo.TableAnswers
 import ci.kalyno.app.data.dojo.TableAttempt
 import ci.kalyno.app.data.dojo.TableCodec
@@ -137,6 +138,8 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
     private var sessionId: String? = null
     private var levelId: String? = null
     private var exercises: List<DojoExercise> = emptyList()
+    /** Cartes déjà représentées dans cette séance : un oubli ne revient qu'une fois. */
+    private val retried = mutableSetOf<String>()
     private var shownAt = 0L
 
     private var lastLatencyMs = 0L
@@ -162,6 +165,7 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
         if (sessionId == session.id) return
         sessionId = session.id
         this.levelId = levelId
+        retried.clear()
         _state.value = DojoUiState(title = session.title, total = session.items.size)
         if (session.items.isEmpty()) {
             _state.update { it.copy(finished = true) }
@@ -388,6 +392,14 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun finish(exercise: DojoExercise, verdict: Verdict, ai: GradeResult? = null, tableGrade: TableGrade? = null) {
         val answered = _state.value // ce que l'élève a saisi ou coché, avant que l'état ne change
+        // Oubli : la carte revient quelques cartes plus loin pour se rappeler la correction qu'on vient de voir
+        val retry = SessionRetry.shouldRetry(verdict.rating, exercise.item.cardId in retried)
+        if (retry) {
+            retried += exercise.item.cardId
+            exercises = exercises.toMutableList().also {
+                it.add(SessionRetry.insertionIndex(answered.index, it.size), exercise)
+            }
+        }
         val message = if (verdict.correct) DojoMessages.congrats() else DojoMessages.encourage()
         _state.update {
             it.copy(
@@ -399,6 +411,7 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
                     ai = ai,
                     table = tableGrade
                 ),
+                total = exercises.size,
                 correctCount = it.correctCount + if (verdict.correct) 1 else 0
             )
         }

@@ -53,7 +53,9 @@ object AnswerGrader {
 
     fun gradeChoice(selected: Set<Int>, correct: Set<Int>, ctx: AnswerContext): Verdict {
         if (correct.isEmpty() || selected.isEmpty()) return Verdict(false, ReviewRating.OUBLIE)
-        if (selected == correct) return Verdict(true, goodRating(ctx))
+        // Un QCM se réussit aussi par reconnaissance, ou au hasard : jamais « Trop facile ». Ce serait programmer la
+        // carte à 16 jours après une seule bonne réponse. Seul un vrai rappel (saisie libre) peut mériter cette note.
+        if (selected == correct) return Verdict(true, goodRating(ctx).coerceAtMost(ReviewRating.SU))
         val wrong = selected - correct
         if (wrong.isEmpty()) return Verdict(false, ReviewRating.HESITE, partial = true)
         return Verdict(false, ReviewRating.OUBLIE)

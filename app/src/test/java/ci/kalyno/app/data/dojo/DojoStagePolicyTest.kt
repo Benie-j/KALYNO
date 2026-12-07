@@ -57,4 +57,13 @@ class DojoStagePolicyTest {
         assertFalse(young.requiresFreeInput)
         assertTrue(mature.requiresFreeInput)
     }
+
+    @Test fun reussiteLeJourMemeNeFaitPasMonter() {
+        assertEquals(1, DojoStagePolicy.nextForReview(1, ReviewRating.SU, sameDay = true))
+        assertEquals(1, DojoStagePolicy.nextForReview(1, ReviewRating.TROP_FACILE, sameDay = true))
+        assertEquals(2, DojoStagePolicy.nextForReview(1, ReviewRating.SU, sameDay = false))
+    }
+
+    @Test fun oubliLeJourMemeFaitToujoursReculer() =
+        assertEquals(1, DojoStagePolicy.nextForReview(2, ReviewRating.OUBLIE, sameDay = true))
 }

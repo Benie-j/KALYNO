@@ -377,8 +377,9 @@ class DashboardRepository(context: Context) {
                         .also { srs.initProgress(it) }
 
                 // FSRS replanifie la carte ; la politique Dojo fait évoluer son niveau (QCM -> saisie libre)
+                val sameDay = current.lastReviewedAt?.let { SrsEngine.dateOf(it) == SrsEngine.dateOf(now) } == true
                 val next = SrsEngine.computeNextProgress(current, rating, now, maxIntervalDays = cap)
-                    .let { it.copy(dojoStage = DojoStagePolicy.next(current.dojoStage, rating)) }
+                    .let { it.copy(dojoStage = DojoStagePolicy.nextForReview(current.dojoStage, rating, sameDay)) }
                     // Latence, compteurs, réapprentissage ciblé des notions ratées
                     .let { LearningBehavior.afterReview(current, it, rating, latencyMs, now) }
                 srs.updateProgress(next)

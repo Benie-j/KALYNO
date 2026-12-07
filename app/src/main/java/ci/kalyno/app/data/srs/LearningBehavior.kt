@@ -80,9 +80,14 @@ object LearningBehavior {
         val failed = rating == ReviewRating.OUBLIE
         val lapsed = after.lapses > before.lapses
 
+        // Un succès le jour même de la révision précédente (nouvel essai de séance) ne compte pas comme une étape
+        // de réapprentissage : il faut des succès espacés dans le temps pour que la notion soit durable.
+        val sameDay = before.lastReviewedAt != null &&
+            SrsEngine.dateOf(before.lastReviewedAt, zone) == SrsEngine.dateOf(now, zone)
+
         val relearnLeft = when {
             lapsed || (failed && before.relearnLeft > 0) -> stepsFor(after.lapses)
-            before.relearnLeft > 0 && rating.grade >= ReviewRating.SU.grade -> before.relearnLeft - 1
+            before.relearnLeft > 0 && rating.grade >= ReviewRating.SU.grade && !sameDay -> before.relearnLeft - 1
             else -> before.relearnLeft
         }
 

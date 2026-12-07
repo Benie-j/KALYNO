@@ -35,4 +35,18 @@ class RepetitionCounterTest {
         card = review(card, ReviewRating.HESITE, t0)
         assertEquals(1, card.repetitions)
     }
+
+    @Test fun nouvelEssaiLeJourMemeNeCompteQuePourUneEtapeDeReapprentissage() {
+        var card = CardProgressEntity(studentId = "s", flashcardId = "c", dueDate = t0)
+        repeat(3) { i -> card = review(card, ReviewRating.SU, t0 + i * 3 * day) }
+        // Oubli (J+10) : réapprentissage ciblé, 2 succès exigés
+        card = review(card, ReviewRating.OUBLIE, t0 + 10 * day)
+        assertEquals(2, card.relearnLeft)
+        // Nouvel essai réussi le MÊME jour : ne fait pas avancer le réapprentissage
+        card = review(card, ReviewRating.SU, t0 + 10 * day + 600_000L)
+        assertEquals(2, card.relearnLeft)
+        // Succès le lendemain : une étape de moins
+        card = review(card, ReviewRating.SU, t0 + 11 * day)
+        assertEquals(1, card.relearnLeft)
+    }
 }
