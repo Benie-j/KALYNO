@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import ci.kalyno.app.ui.theme.KalynoLightBlue
 import ci.kalyno.app.ui.theme.KalynoYellow
 
+import ci.kalyno.app.data.LearningSubject
 import ci.kalyno.app.data.SupabaseLearningRepository
 import ci.kalyno.app.ui.explorer.LearningContentCache
 import ci.kalyno.app.ui.explorer.RichText
@@ -55,7 +56,8 @@ private class GeneratedExerciseApi(private val context: Context) {
 
     private class HttpStatusException(
         val status: Int,
-        message: String
+        message: String,
+        val body: String = ""
     ) : Exception(message)
 
     private suspend fun refreshSession(): ci.kalyno.app.data.auth.AuthSession {
@@ -75,7 +77,7 @@ private class GeneratedExerciseApi(private val context: Context) {
         }
     }
 
-    private suspend fun request(body: JSONObject): JSONObject {
+    private suspend fun request(body: JSONObject, readTimeoutMs: Int = 60000): JSONObject {
         var session = authStore.session()
             ?: throw IllegalStateException("Connecte-toi à ton compte pour accéder aux exercices.")
 
@@ -85,19 +87,20 @@ private class GeneratedExerciseApi(private val context: Context) {
         }
 
         try {
-            return requestWithToken(body, session.accessToken)
+            return requestWithToken(body, session.accessToken, readTimeoutMs)
         } catch (e: HttpStatusException) {
             if (e.status != 401) throw e
 
             // Le serveur refuse le jeton : renouvellement puis une seule nouvelle tentative.
             session = refreshSession()
-            return requestWithToken(body, session.accessToken)
+            return requestWithToken(body, session.accessToken, readTimeoutMs)
         }
     }
 
     private suspend fun requestWithToken(
         body: JSONObject,
-        accessToken: String
+        accessToken: String,
+        readTimeoutMs: Int
     ): JSONObject = withContext(Dispatchers.IO) {
         val connection = URL("${SupabaseConfig.BASE_URL}/functions/v1/kalyno-generate")
             .openConnection() as HttpURLConnection
@@ -105,7 +108,7 @@ private class GeneratedExerciseApi(private val context: Context) {
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 20000
-            connection.readTimeout = 60000
+            connection.readTimeout = readTimeoutMs
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json")
             connection.setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
@@ -120,7 +123,7 @@ private class GeneratedExerciseApi(private val context: Context) {
             val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
 
             if (code !in 200..299) {
-                throw HttpStatusException(code, "Erreur serveur ($code) : $response")
+                throw HttpStatusException(code, "Erreur serveur ($code) : $response", response)
             }
 
             JSONObject(response)
@@ -131,6 +134,33 @@ private class GeneratedExerciseApi(private val context: Context) {
 
     suspend fun list(): JSONObject =
         request(JSONObject().put("action", "list"))
+
+    /**
+     * Demande de génération faite par l'élève (seul déclencheur de l'IA).
+     * [requestId] identifie le clic : le rejouer après un échec réseau ne crée jamais de doublon.
+     * La génération peut durer plus d'une minute (plusieurs tentatives côté serveur).
+     */
+    suspend fun generate(
+        requestId: String,
+        subjectId: String,
+        chapterId: String,
+        sessionId: String?
+    ): JSONObject = request(
+        JSONObject()
+            .put("action", "generate")
+            .put("request_id", requestId)
+            .put("subject_id", subjectId)
+            .put("chapter_id", chapterId)
+            .put("session_id", sessionId ?: JSONObject.NULL),
+        readTimeoutMs = 170_000
+    )
+
+    /** Message lisible envoyé par le serveur (limite quotidienne, génération en cours, leçon vide…). */
+    fun serverMessage(e: Throwable): String? {
+        val body = (e as? HttpStatusException)?.body ?: return null
+        return runCatching { JSONObject(body).optJSONObject("error")?.optString("message") }
+            .getOrNull()?.takeIf { it.isNotBlank() }
+    }
 
     suspend fun submit(
         exerciseId: String,
@@ -164,6 +194,16 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
     var filter by remember { mutableStateOf("all") }
     // Disciplines dépliées : tout est plié par défaut ; l'état survit à l'ouverture d'un exercice
     var expandedSubjects by remember { mutableStateOf(setOf<String>()) }
+
+    // Génération IA : uniquement à la demande de l'élève (bouton + choix matière / leçon / séance)
+    var showGenerate by remember { mutableStateOf(false) }
+    var generating by remember { mutableStateOf(false) }
+    var generateError by remember { mutableStateOf<String?>(null) }
+    var generateNotice by remember { mutableStateOf<String?>(null) }
+    var subjects by remember { mutableStateOf<List<LearningSubject>>(emptyList()) }
+    var loadingSubjects by remember { mutableStateOf(false) }
+    // Identifiant du clic : conservé après un échec pour rejouer sans doublon, renouvelé quand le choix change
+    var pendingRequest by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val cache = remember {
         context.getSharedPreferences("generated_exercises_cache", Context.MODE_PRIVATE)
@@ -221,7 +261,10 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
     LaunchedEffect(levelId) {
         val level = levelId ?: return@LaunchedEffect
         val cached = withContext(Dispatchers.IO) { LearningContentCache(context).read(level) }
-        if (!cached.isNullOrEmpty()) catalog = ExerciseCatalog(cached)
+        if (!cached.isNullOrEmpty()) {
+            catalog = ExerciseCatalog(cached)
+            subjects = cached
+        }
     }
 
     LaunchedEffect(levelId, exercises, catalog) {
@@ -231,7 +274,57 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
         val fresh = withContext(Dispatchers.IO) {
             runCatching { SupabaseLearningRepository().loadPublishedContent(level) }.getOrNull()
         }
-        if (!fresh.isNullOrEmpty()) catalog = ExerciseCatalog(fresh)
+        if (!fresh.isNullOrEmpty()) {
+            catalog = ExerciseCatalog(fresh)
+            subjects = fresh
+        }
+    }
+
+    // Ouverture de la feuille de choix : on charge le contenu publié s'il n'est pas déjà en cache
+    LaunchedEffect(showGenerate, levelId) {
+        val level = levelId
+        if (!showGenerate || level == null || subjects.isNotEmpty()) return@LaunchedEffect
+        loadingSubjects = true
+        val fresh = withContext(Dispatchers.IO) {
+            runCatching { SupabaseLearningRepository().loadPublishedContent(level) }.getOrNull()
+        }
+        if (!fresh.isNullOrEmpty()) {
+            subjects = fresh
+            catalog = ExerciseCatalog(fresh)
+        }
+        loadingSubjects = false
+    }
+
+    fun startGeneration(subjectId: String, chapterId: String, sessionId: String?) {
+        if (generating) return
+        val signature = "$subjectId|$chapterId|${sessionId.orEmpty()}"
+        val requestId = pendingRequest?.takeIf { it.second == signature }?.first
+            ?: UUID.randomUUID().toString()
+        pendingRequest = requestId to signature
+        scope.launch {
+            generating = true
+            generateError = null
+            try {
+                val response = api.generate(requestId, subjectId, chapterId, sessionId)
+                val count = response.optInt("generated_count", 0)
+                pendingRequest = null
+                showGenerate = false
+                generateNotice = when {
+                    response.optBoolean("in_progress", false) ->
+                        "Une génération est déjà en cours. Tes exercices arriveront dans un instant."
+                    count <= 0 ->
+                        "Aucun nouvel exercice cette fois : ils ressemblaient trop à ceux que tu as déjà. Essaie une autre séance ou une autre leçon."
+                    count == 1 -> "1 nouvel exercice t'attend."
+                    else -> "$count nouveaux exercices t'attendent."
+                }
+                refresh()
+            } catch (e: Exception) {
+                generateError = api.serverMessage(e)
+                    ?: "La génération n'a pas abouti. Vérifie ta connexion puis réessaie."
+            } finally {
+                generating = false
+            }
+        }
     }
 
     // Retour système : un exercice ouvert se referme et ramène à la liste (au lieu de quitter l'onglet)
@@ -344,6 +437,13 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
             isCompleted = { isCompleted(it) },
             onRefresh = { refresh() },
             onOpen = { openExercise(it) },
+            onGenerate = {
+                generateError = null
+                generateNotice = null
+                showGenerate = true
+            },
+            generating = generating,
+            notice = generateNotice,
             catalog = catalog,
             expandedSubjects = expandedSubjects,
             onToggleSubject = { key ->
@@ -382,6 +482,17 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
                 error = null
             },
             onNext = next?.let { target -> { openExercise(target) } }
+        )
+    }
+
+    if (showGenerate) {
+        GenerateExerciseSheet(
+            subjects = subjects,
+            loadingSubjects = loadingSubjects,
+            generating = generating,
+            error = generateError,
+            onDismiss = { showGenerate = false },
+            onGenerate = { subjectId, chapterId, sessionId -> startGeneration(subjectId, chapterId, sessionId) }
         )
     }
 }

@@ -314,6 +314,9 @@ internal fun ExerciseListContent(
     isCompleted: (JSONObject) -> Boolean,
     onRefresh: () -> Unit,
     onOpen: (JSONObject) -> Unit,
+    onGenerate: () -> Unit = {},
+    generating: Boolean = false,
+    notice: String? = null,
     catalog: ExerciseCatalog = ExerciseCatalog.EMPTY,
     expandedSubjects: Set<String> = emptySet(),
     onToggleSubject: (String) -> Unit = {}
@@ -386,13 +389,13 @@ internal fun ExerciseListContent(
 
         // ----- Carte parcours -----
         val headline = when {
-            exercises.isEmpty() -> "Ton prochain défi se prépare"
+            exercises.isEmpty() -> "Ton labo est vide"
             remaining == 1 -> "1 défi t'attend"
             remaining > 1 -> "$remaining défis t'attendent"
             else -> "Labo vidé : bravo !"
         }
         val subline = when {
-            exercises.isEmpty() -> "L'IA te prépare des exercices sur mesure."
+            exercises.isEmpty() -> "Choisis une matière et une leçon : l'IA te prépare des exercices."
             remaining > 0 -> "$completedCount sur ${exercises.size} relevés. Chaque réponse est analysée."
             else -> "Tu as relevé les ${exercises.size} défis disponibles."
         }
@@ -477,6 +480,30 @@ internal fun ExerciseListContent(
             }
         }
 
+        // ----- Génération à la demande -----
+        KalynoPrimaryButton(
+            label = if (generating) "GÉNÉRATION EN COURS…" else "GÉNÉRER DES EXERCICES",
+            onClick = onGenerate,
+            enabled = !generating,
+            height = 52.dp,
+            modifier = Modifier.fillMaxWidth().entrance(2)
+        )
+
+        if (notice != null) {
+            Text(
+                text = notice,
+                color = KalynoBlue,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(KalynoBlueSoft)
+                    .padding(14.dp)
+            )
+        }
+
         // ----- Filtres -----
         SegmentedFilter(
             selected = filter,
@@ -517,7 +544,8 @@ internal fun ExerciseListContent(
                 noExercises = exercises.isEmpty(),
                 filter = filter,
                 loading = loading,
-                onRefresh = onRefresh
+                onGenerate = onGenerate,
+                generating = generating
             )
 
             else -> GroupedExerciseList(
@@ -737,7 +765,8 @@ private fun EmptyLab(
     noExercises: Boolean,
     filter: String,
     loading: Boolean,
-    onRefresh: () -> Unit
+    onGenerate: () -> Unit,
+    generating: Boolean
 ) {
     Column(
         modifier = Modifier
@@ -748,7 +777,7 @@ private fun EmptyLab(
         AiOrb(diameter = 110.dp)
         Spacer(Modifier.height(14.dp))
         Text(
-            text = if (noExercises) "Ton labo se prépare" else "Tout est à jour !",
+            text = if (noExercises) "Aucun exercice pour l'instant" else "Tout est à jour !",
             color = KalynoText,
             fontSize = 20.sp,
             fontWeight = FontWeight.ExtraBold
@@ -756,7 +785,7 @@ private fun EmptyLab(
         Spacer(Modifier.height(6.dp))
         Text(
             text = when {
-                noExercises -> "Tes exercices apparaîtront ici dès qu'ils seront disponibles."
+                noExercises -> "Demande à l'IA des exercices sur la matière, la leçon et la séance que tu veux réviser."
                 filter == "todo" -> "Tu as terminé tous les exercices disponibles. Bravo !"
                 else -> "Aucun exercice dans cette catégorie pour le moment."
             },
@@ -768,9 +797,9 @@ private fun EmptyLab(
         if (noExercises) {
             Spacer(Modifier.height(16.dp))
             KalynoPrimaryButton(
-                label = "ACTUALISER",
-                onClick = onRefresh,
-                enabled = !loading,
+                label = "GÉNÉRER DES EXERCICES",
+                onClick = onGenerate,
+                enabled = !loading && !generating,
                 height = 48.dp
             )
         }
