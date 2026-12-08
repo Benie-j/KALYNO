@@ -17,6 +17,7 @@ import ci.kalyno.app.data.srs.FlashcardEntity
 import ci.kalyno.app.data.srs.ReviewLogEntity
 import ci.kalyno.app.data.srs.ReviewRating
 import ci.kalyno.app.data.srs.LearningBehavior
+import ci.kalyno.app.data.srs.LoadBalancer
 import ci.kalyno.app.data.srs.SrsEngine
 import ci.kalyno.app.data.srs.SubjectEntity
 import kotlinx.coroutines.CancellationException
@@ -382,6 +383,8 @@ class DashboardRepository(context: Context) {
                     .let { it.copy(dojoStage = DojoStagePolicy.nextForReview(current.dojoStage, rating, sameDay)) }
                     // Latence, compteurs, réapprentissage ciblé des notions ratées
                     .let { LearningBehavior.afterReview(current, it, rating, latencyMs, now) }
+                    // Charge lissée : on choisit le jour le moins chargé autour de l'échéance FSRS
+                    .let { balanceLoad(it, rating, studentId, cardId, now, cap) }
                 srs.updateProgress(next)
                 srs.logReview(
                     ReviewLogEntity(
@@ -400,6 +403,26 @@ class DashboardRepository(context: Context) {
                 next.intervalDays
             }.also { CloudSyncScheduler.request(cloud, studentId) }
         }
+
+    /**
+     * Décale l'échéance d'un jour ou deux vers la date la moins chargée. Jamais pendant un oubli ou un
+     * réapprentissage (la carte doit revenir vite), ni sous [LoadBalancer.MIN_INTERVAL] jours.
+     */
+    private suspend fun balanceLoad(
+        next: CardProgressEntity,
+        rating: ReviewRating,
+        studentId: String,
+        cardId: String,
+        now: Long,
+        cap: Int
+    ): CardProgressEntity {
+        if (rating == ReviewRating.OUBLIE || next.relearnLeft > 0 || next.intervalDays < LoadBalancer.MIN_INTERVAL) return next
+        val from = SrsEngine.startOfDay(now)
+        val to = SrsEngine.dueDateAt(now, LoadBalancer.horizon(next.intervalDays) + 1)
+        val loads = LoadBalancer.loadsByOffset(srs.dueDatesBetween(studentId, cardId, from, to), now)
+        val days = LoadBalancer.pick(next.intervalDays, cap) { loads[it] ?: 0 }
+        return if (days == next.intervalDays) next else next.copy(intervalDays = days, dueDate = SrsEngine.dueDateAt(now, days))
+    }
 
     /** Niveau Dojo d'un élève et référence admin pour chaque carte d'une session (une lecture Room groupée). */
     suspend fun dojoMeta(studentId: String, cardIds: List<String>): Map<String, DojoCardMeta> =

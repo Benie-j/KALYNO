@@ -91,6 +91,9 @@ object SrsEngine {
     private fun dueDateMillis(now: Long, days: Int, zone: ZoneId): Long =
         dateOf(now, zone).plusDays(days.toLong()).atStartOfDay(zone).toInstant().toEpochMilli()
 
+    /** Échéance (début de journée) dans [days] jours : sert à replanifier une carte après répartition de la charge. */
+    fun dueDateAt(now: Long, days: Int, zone: ZoneId = ZoneId.systemDefault()): Long = dueDateMillis(now, days, zone)
+
     /**
      * Plus grand intervalle autorisé aujourd'hui pour qu'une carte revienne avant l'examen.
      *

@@ -105,6 +105,13 @@ interface SrsDao {
     @Query("SELECT flashcardId, dojoStage FROM card_progress WHERE studentId = :studentId AND flashcardId IN (:ids)")
     suspend fun stagesFor(studentId: String, ids: List<String>): List<CardStageRow>
 
+    /** Échéances des autres cartes sur une plage : sert à répartir la charge de révision. */
+    @Query(
+        "SELECT dueDate FROM card_progress WHERE studentId = :studentId AND flashcardId != :excludeCardId " +
+            "AND dueDate >= :fromMs AND dueDate < :toMs"
+    )
+    suspend fun dueDatesBetween(studentId: String, excludeCardId: String, fromMs: Long, toMs: Long): List<Long>
+
     @Query("SELECT * FROM card_progress WHERE studentId = :studentId AND flashcardId = :flashcardId")
     suspend fun getProgress(studentId: String, flashcardId: String): CardProgressEntity?
 
