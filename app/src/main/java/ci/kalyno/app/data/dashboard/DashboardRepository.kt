@@ -11,6 +11,7 @@ import ci.kalyno.app.data.SupabaseLearningRepository
 import ci.kalyno.app.data.cloud.CloudSync
 import ci.kalyno.app.data.cloud.CloudSyncScheduler
 import ci.kalyno.app.data.dojo.DojoStagePolicy
+import ci.kalyno.app.data.dojo.SessionRetry
 import ci.kalyno.app.data.lessons.LessonProgressRepository
 import ci.kalyno.app.data.srs.CardProgressEntity
 import ci.kalyno.app.data.srs.FlashcardEntity
@@ -365,7 +366,8 @@ class DashboardRepository(context: Context) {
         cardId: String,
         rating: ReviewRating,
         levelId: String?,
-        latencyMs: Long = 0L
+        latencyMs: Long = 0L,
+        retryToday: Boolean = false
     ) =
         withContext(Dispatchers.IO) {
             val now = System.currentTimeMillis()
@@ -383,8 +385,15 @@ class DashboardRepository(context: Context) {
                     .let { it.copy(dojoStage = DojoStagePolicy.nextForReview(current.dojoStage, rating, sameDay)) }
                     // Latence, compteurs, réapprentissage ciblé des notions ratées
                     .let { LearningBehavior.afterReview(current, it, rating, latencyMs, now) }
-                    // Charge lissée : on choisit le jour le moins chargé autour de l'échéance FSRS
-                    .let { balanceLoad(it, rating, studentId, cardId, now, cap) }
+                    .let {
+                        if (retryToday) {
+                            // Réponse incorrecte : la carte revient le jour même, quel que soit l'intervalle FSRS
+                            it.copy(dueDate = SessionRetry.dueAfterFailure(now))
+                        } else {
+                            // Charge lissée : on choisit le jour le moins chargé autour de l'échéance FSRS
+                            balanceLoad(it, rating, studentId, cardId, now, cap)
+                        }
+                    }
                 srs.updateProgress(next)
                 srs.logReview(
                     ReviewLogEntity(
@@ -399,8 +408,8 @@ class DashboardRepository(context: Context) {
                     )
                 )
 
-                // Intervalle planifié par FSRS (affiché à l'élève dans la correction)
-                next.intervalDays
+                // Délai affiché à l'élève dans la correction : 0 = la carte revient aujourd'hui
+                if (retryToday) 0 else next.intervalDays
             }.also { CloudSyncScheduler.request(cloud, studentId) }
         }
 

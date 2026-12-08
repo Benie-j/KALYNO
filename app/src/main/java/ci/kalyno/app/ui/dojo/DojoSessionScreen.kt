@@ -461,7 +461,7 @@ private fun DojoFeedback(exercise: DojoExercise, result: DojoResult) {
             else -> null
         },
         meta = result.nextReviewDays?.let { days ->
-            "Prochaine révision : " + if (days <= 1) "demain" else "dans $days jours"
+            if (days <= 0) "Cette carte revient aujourd'hui" else "Prochaine révision : " + if (days == 1) "demain" else "dans $days jours"
         },
         correctAnswer = if (showAnswer) (exercise.acceptedAnswers.firstOrNull() ?: item.answer) else null,
         alsoAccepted = exercise.acceptedAnswers.drop(1),

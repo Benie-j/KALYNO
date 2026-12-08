@@ -138,8 +138,8 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
     private var sessionId: String? = null
     private var levelId: String? = null
     private var exercises: List<DojoExercise> = emptyList()
-    /** Cartes déjà représentées dans cette séance : un oubli ne revient qu'une fois. */
-    private val retried = mutableSetOf<String>()
+    /** Nombre de retours déjà faits par carte dans cette séance (voir [SessionRetry.MAX_RETRIES]). */
+    private val retries = mutableMapOf<String, Int>()
     private var shownAt = 0L
 
     private var lastLatencyMs = 0L
@@ -165,7 +165,7 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
         if (sessionId == session.id) return
         sessionId = session.id
         this.levelId = levelId
-        retried.clear()
+        retries.clear()
         _state.value = DojoUiState(title = session.title, total = session.items.size)
         if (session.items.isEmpty()) {
             _state.update { it.copy(finished = true) }
@@ -393,9 +393,9 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
     private fun finish(exercise: DojoExercise, verdict: Verdict, ai: GradeResult? = null, tableGrade: TableGrade? = null) {
         val answered = _state.value // ce que l'élève a saisi ou coché, avant que l'état ne change
         // Oubli : la carte revient quelques cartes plus loin pour se rappeler la correction qu'on vient de voir
-        val retry = SessionRetry.shouldRetry(verdict.rating, exercise.item.cardId in retried)
+        val retry = SessionRetry.shouldRetry(verdict.correct, retries[exercise.item.cardId] ?: 0)
         if (retry) {
-            retried += exercise.item.cardId
+            retries[exercise.item.cardId] = (retries[exercise.item.cardId] ?: 0) + 1
             exercises = exercises.toMutableList().also {
                 it.add(SessionRetry.insertionIndex(answered.index, it.size), exercise)
             }
@@ -415,7 +415,7 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
                 correctCount = it.correctCount + if (verdict.correct) 1 else 0
             )
         }
-        persist(exercise.item.cardId, verdict.rating, attemptFor(exercise, answered, verdict, tableGrade))
+        persist(exercise.item.cardId, verdict.rating, attemptFor(exercise, answered, verdict, tableGrade), retryToday = !verdict.correct)
     }
 
     /** Copie ce que l'élève a vu et répondu (question, réponse saisie, réponse attendue, leçon, discipline) pour l'historique. */
@@ -468,7 +468,7 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** SrsEngine (FSRS) recalcule stabilité, difficulté et échéance ; le résultat est écrit dans Room. */
-    private fun persist(cardId: String, rating: ReviewRating, attempt: DojoAttemptEntity? = null) {
+    private fun persist(cardId: String, rating: ReviewRating, attempt: DojoAttemptEntity? = null, retryToday: Boolean = false) {
         lastWrite = viewModelScope.launch {
             writeLock.withLock {
                 // Historique de « Ma progression » : une panne ici ne doit jamais empêcher la note FSRS
@@ -480,7 +480,7 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
                     Log.e("KalynoDojo", "Échec d'enregistrement local d'une tentative Dojo", e)
                 }
                 try {
-                    val days = repository.rate(studentId, cardId, rating, levelId, latencyMs = lastLatencyMs)
+                    val days = repository.rate(studentId, cardId, rating, levelId, latencyMs = lastLatencyMs, retryToday = retryToday)
                     _state.update { st ->
                         val current = st.result
                         if (current != null && st.exercise?.item?.cardId == cardId) {
