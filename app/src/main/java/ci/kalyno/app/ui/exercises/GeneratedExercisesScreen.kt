@@ -204,6 +204,8 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
     var loadingSubjects by remember { mutableStateOf(false) }
     // Identifiant du clic : conservé après un échec pour rejouer sans doublon, renouvelé quand le choix change
     var pendingRequest by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // Lot qui vient d'être généré : le « défi suivant » reste dans cette leçon avant de piocher ailleurs
+    var batchIds by remember { mutableStateOf<List<String>>(emptyList()) }
 
     val cache = remember {
         context.getSharedPreferences("generated_exercises_cache", Context.MODE_PRIVATE)
@@ -295,38 +297,6 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
         loadingSubjects = false
     }
 
-    fun startGeneration(subjectId: String, chapterId: String, sessionId: String?) {
-        if (generating) return
-        val signature = "$subjectId|$chapterId|${sessionId.orEmpty()}"
-        val requestId = pendingRequest?.takeIf { it.second == signature }?.first
-            ?: UUID.randomUUID().toString()
-        pendingRequest = requestId to signature
-        scope.launch {
-            generating = true
-            generateError = null
-            try {
-                val response = api.generate(requestId, subjectId, chapterId, sessionId)
-                val count = response.optInt("generated_count", 0)
-                pendingRequest = null
-                showGenerate = false
-                generateNotice = when {
-                    response.optBoolean("in_progress", false) ->
-                        "Une génération est déjà en cours. Tes exercices arriveront dans un instant."
-                    count <= 0 ->
-                        "Aucun nouvel exercice cette fois : ils ressemblaient trop à ceux que tu as déjà. Essaie une autre séance ou une autre leçon."
-                    count == 1 -> "1 nouvel exercice t'attend."
-                    else -> "$count nouveaux exercices t'attendent."
-                }
-                refresh()
-            } catch (e: Exception) {
-                generateError = api.serverMessage(e)
-                    ?: "La génération n'a pas abouti. Vérifie ta connexion puis réessaie."
-            } finally {
-                generating = false
-            }
-        }
-    }
-
     // Retour système : un exercice ouvert se referme et ramène à la liste (au lieu de quitter l'onglet)
     BackHandler(enabled = selected != null) {
         selected = null
@@ -342,6 +312,53 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
         reasoningAnswer = ""
         tableAnswers = emptyMap()
         error = null
+    }
+
+    fun startGeneration(subjectId: String, chapterId: String, sessionId: String?) {
+        if (generating) return
+        val signature = "$subjectId|$chapterId|${sessionId.orEmpty()}"
+        val requestId = pendingRequest?.takeIf { it.second == signature }?.first
+            ?: UUID.randomUUID().toString()
+        pendingRequest = requestId to signature
+        scope.launch {
+            generating = true
+            generateError = null
+            try {
+                val knownIds = exercises.map { it.optString("id") }.toSet()
+                val response = api.generate(requestId, subjectId, chapterId, sessionId)
+                pendingRequest = null
+                showGenerate = false
+
+                // Liste à jour : les nouveaux exercices sont ceux qu'on ne connaissait pas encore
+                val array = api.list().optJSONArray("exercises") ?: JSONArray()
+                val items = (0 until array.length()).map { array.getJSONObject(it) }
+                exercises = items
+                saveCache(items)
+                val fresh = items.filter { it.optString("id") !in knownIds }
+
+                if (fresh.isNotEmpty()) {
+                    // Rendre les exercices visibles : matière dépliée, filtre « Tout », file de travail = ce lot
+                    filter = "all"
+                    expandedSubjects = expandedSubjects +
+                        fresh.mapNotNull { it.optString("subject_id").takeIf { id -> id.isNotBlank() } }
+                    batchIds = fresh.map { it.optString("id") }
+                    generateNotice = if (fresh.size == 1) "1 nouvel exercice est prêt." else "${fresh.size} nouveaux exercices sont prêts."
+                    openExercise(fresh.first())
+                } else {
+                    generateNotice = when {
+                        response.optBoolean("in_progress", false) ->
+                            "Une génération est déjà en cours. Tes exercices arriveront dans un instant : actualise dans un moment."
+                        else ->
+                            "Aucun nouvel exercice cette fois : ils ressemblaient trop à ceux que tu as déjà. Essaie une autre séance ou une autre leçon."
+                    }
+                }
+            } catch (e: Exception) {
+                generateError = api.serverMessage(e)
+                    ?: "La génération n'a pas abouti. Vérifie ta connexion puis réessaie."
+            } finally {
+                generating = false
+            }
+        }
     }
 
     fun sendAnswer() {
@@ -454,7 +471,9 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
     } else {
         val currentId = current.optString("id")
         val position = (exercises.indexOfFirst { it.optString("id") == currentId } + 1).coerceAtLeast(1)
-        val next = exercises.firstOrNull { !isCompleted(it) && it.optString("id") != currentId }
+        val next = exercises.firstOrNull {
+            it.optString("id") in batchIds && !isCompleted(it) && it.optString("id") != currentId
+        } ?: exercises.firstOrNull { !isCompleted(it) && it.optString("id") != currentId }
 
         ExerciseSolveContent(
             exercise = current,
