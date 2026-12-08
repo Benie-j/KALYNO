@@ -26,6 +26,7 @@ object FigureImageLoader {
 
     private const val SIGN_TTL_SECONDS = 3600
     private const val MAX_DECODE_WIDTH = 1600
+    private const val PUBLIC_FIGURES_BUCKET = "kalyno-documents"
 
     private val memory = object : LruCache<String, Bitmap>(
         (Runtime.getRuntime().maxMemory() / 1024 / 8).toInt()
@@ -68,7 +69,7 @@ object FigureImageLoader {
     }
 
     private fun download(figure: LearningFigure, target: File) {
-        val connection = URL(signedUrl(figure)).openConnection() as HttpURLConnection
+        val connection = URL(objectUrl(figure)).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 10_000
             connection.readTimeout = 20_000
@@ -86,12 +87,22 @@ object FigureImageLoader {
         }
     }
 
-    /** URL signée temporaire pour lire une image du bucket privé. */
-    private fun signedUrl(figure: LearningFigure): String {
+    /** URL de lecture adaptée au modèle d'accès réel du bucket. */
+    private fun objectUrl(figure: LearningFigure): String {
         val path = figure.storagePath.split('/')
             .joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+        // Un bucket public se lit via /object/public. L'endpoint /object/sign peut échouer
+        // lorsque l'application n'a pas de session utilisateur.
+        if (figure.bucket == PUBLIC_FIGURES_BUCKET) {
+            return "${SupabaseConfig.BASE_URL}/storage/v1/object/public/${figure.bucket}/$path"
+        }
+        return signedUrl(figure.bucket, path)
+    }
+
+    /** URL signée temporaire pour les buckets privés. */
+    private fun signedUrl(bucket: String, encodedPath: String): String {
         val connection = URL(
-            "${SupabaseConfig.BASE_URL}/storage/v1/object/sign/${figure.bucket}/$path"
+            "${SupabaseConfig.BASE_URL}/storage/v1/object/sign/$bucket/$encodedPath"
         ).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
