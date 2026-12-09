@@ -183,6 +183,9 @@ fun ExplorerScreen(
                         discipline = discipline,
                         themes = ui.themesOf(discipline.id),
                         lessons = ui.lessonsOf(discipline.id),
+                        progress = remember(ui.chapters, ui.completedLessonIds, ui.completedSessionIds) {
+                            disciplineProgressOf(ui.chapters, ui.completedLessonIds, ui.completedSessionIds)[discipline.id]?.fraction ?: 0f
+                        },
                         onBack = { viewModel.onBack() },
                         onOpenLesson = { viewModel.onLessonClick(it) }
                     )

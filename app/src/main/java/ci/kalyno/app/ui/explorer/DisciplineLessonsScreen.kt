@@ -35,18 +35,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ci.kalyno.app.ui.components.KalynoCard
+import ci.kalyno.app.ui.components.KalynoPill
+import ci.kalyno.app.ui.components.KalynoRing
 import ci.kalyno.app.ui.components.KalynoIconEmptyState
 import ci.kalyno.app.ui.components.KalynoProgressBar
 import ci.kalyno.app.ui.icons.KalynoSvgIcon
 import ci.kalyno.app.ui.icons.iconAssetFor
 import ci.kalyno.app.ui.theme.KalynoBlue
 import ci.kalyno.app.ui.theme.KalynoBlueSoft
+import ci.kalyno.app.ui.theme.KalynoLightBlue
 import ci.kalyno.app.ui.theme.KalynoMuted
 import ci.kalyno.app.ui.theme.KalynoOutline
 import ci.kalyno.app.ui.theme.KalynoText
 
 private val NODE_SIZE = 40.dp
 private val NODE_TOP = 14.dp
+
 
 /** Une leçon est terminée quand toutes ses cartes ont été découvertes. */
 private fun ExplorerChapter.isDone(): Boolean = questionCount > 0 && discovered >= questionCount
@@ -69,6 +73,7 @@ fun DisciplineLessonsScreen(
     discipline: Discipline,
     themes: List<ExplorerTheme>,
     lessons: List<ExplorerChapter>,
+    progress: Float = 0f,
     onBack: () -> Unit,
     onOpenLesson: (ExplorerChapter) -> Unit
 ) {
@@ -110,21 +115,32 @@ fun DisciplineLessonsScreen(
                 KalynoSvgIcon(name = iconAssetFor(discipline.iconKey), size = 26.dp, tint = KalynoBlue)
             }
             Spacer(Modifier.width(14.dp))
-            Text(
-                text = discipline.name,
-                color = KalynoText,
-                fontSize = 28.sp,
-                lineHeight = 34.sp,
-                fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.weight(1f)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = discipline.name,
+                    color = KalynoText,
+                    fontSize = 28.sp,
+                    lineHeight = 34.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = summaryLine(themeCount = sections.count { it.theme != null }, lessonCount = lessons.size),
+                    color = KalynoMuted,
+                    fontSize = 14.sp
+                )
+            }
+            if (lessons.isNotEmpty()) {
+                Spacer(Modifier.width(12.dp))
+                KalynoRing(progress = progress, diameter = 56.dp, strokeWidth = 6.dp) {
+                    Text(
+                        text = "${(progress.coerceIn(0f, 1f) * 100).toInt()}%",
+                        color = KalynoText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
         }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = summaryLine(themeCount = sections.count { it.theme != null }, lessonCount = lessons.size),
-            color = KalynoMuted,
-            fontSize = 14.sp
-        )
         Spacer(Modifier.height(22.dp))
 
         if (lessons.isEmpty()) {
@@ -140,7 +156,7 @@ fun DisciplineLessonsScreen(
             if (hasThemes) {
                 ThemeHeader(
                     overline = section.theme?.let { "THÈME ${themes.indexOfFirst { t -> t.id == it.id } + 1}" },
-                    title = section.theme?.title ?: "Autres leçons",
+                    title = section.theme?.title?.let { prettyTitle(it) } ?: "Autres leçons",
                     lessons = section.lessons
                 )
                 Spacer(Modifier.height(14.dp))
@@ -150,7 +166,6 @@ fun DisciplineLessonsScreen(
                 val globalIndex = position++
                 RevealOnAppear(id = lesson.id, index = globalIndex, revealed = revealed, bottomSpace = 0.dp) {
                     RoadmapStep(
-                        number = index + 1,
                         lesson = lesson,
                         isCurrent = lesson.id == currentId,
                         isFirst = index == 0,
@@ -214,7 +229,12 @@ private fun ThemeHeader(overline: String?, title: String, lessons: List<Explorer
                 )
             }
             Spacer(Modifier.width(10.dp))
-            KalynoSvgIcon(name = "layers", size = 22.dp, tint = KalynoBlue)
+            KalynoPill(
+                text = "$done/${lessons.size} " + if (lessons.size > 1) "leçons" else "leçon",
+                container = KalynoSurface,
+                content = KalynoText,
+                fontSize = 12
+            )
         }
         Spacer(Modifier.height(10.dp))
         KalynoProgressBar(
@@ -222,20 +242,12 @@ private fun ThemeHeader(overline: String?, title: String, lessons: List<Explorer
             color = KalynoBlue,
             track = KalynoSurface
         )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = "$done sur ${lessons.size} terminée${if (done > 1) "s" else ""}",
-            color = KalynoMuted,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium
-        )
     }
 }
 
 /** Une étape du parcours : rail vertical (pastille + trait) à gauche, carte de la leçon à droite. */
 @Composable
 private fun RoadmapStep(
-    number: Int,
     lesson: ExplorerChapter,
     isCurrent: Boolean,
     isFirst: Boolean,
@@ -287,30 +299,28 @@ private fun RoadmapStep(
                     KalynoSvgIcon(name = "check", size = 20.dp, tint = Color.White)
                 }
 
+                // Prochaine leçon : pastille « soleil », comme le bouton de la mission du jour
                 isCurrent -> Box(
+                    modifier = nodeModifier.background(KalynoLightBlue),
+                    contentAlignment = Alignment.Center
+                ) {
+                    KalynoSvgIcon(name = "play", size = 18.dp, tint = HeroInk, contentDescription = "Prochaine leçon")
+                }
+
+                lesson.discovered > 0 -> Box(
                     modifier = nodeModifier
                         .background(KalynoSurface)
                         .border(3.dp, KalynoBlue, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = number.toString(),
-                        color = KalynoBlue,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                    KalynoSvgIcon(name = "play", size = 16.dp, tint = KalynoBlue)
                 }
 
                 else -> Box(
                     modifier = nodeModifier.background(KalynoBlueSoft),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = number.toString(),
-                        color = KalynoMuted,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                    KalynoSvgIcon(name = "play", size = 16.dp, tint = KalynoMuted)
                 }
             }
         }
@@ -334,12 +344,8 @@ private fun LessonStepCard(lesson: ExplorerChapter, onClick: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                if (!lesson.tag.isNullOrBlank()) {
-                    SmartTagPill(lesson.tag)
-                    Spacer(Modifier.height(8.dp))
-                }
                 Text(
-                    text = lesson.title,
+                    text = prettyTitle(lesson.title),
                     color = KalynoText,
                     fontSize = 15.sp,
                     lineHeight = 20.sp,
@@ -350,9 +356,9 @@ private fun LessonStepCard(lesson: ExplorerChapter, onClick: () -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 val meta = buildList {
                     if (lesson.minutes > 0) add("${lesson.minutes} min")
-                    if (lesson.sessions.isNotEmpty()) add("${lesson.sessions.size} séances")
-                    else if (lesson.capsules.isNotEmpty()) add("${lesson.capsules.size} blocs")
-                    if (lesson.questionCount > 0) add("${lesson.questionCount} questions")
+                    if (lesson.sessions.isNotEmpty()) add(countOf(lesson.sessions.size, "séance", "séances"))
+                    else if (lesson.capsules.isNotEmpty()) add(countOf(lesson.capsules.size, "bloc", "blocs"))
+                    if (lesson.questionCount > 0) add(countOf(lesson.questionCount, "question", "questions"))
                 }
                 if (meta.isNotEmpty()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -370,9 +376,12 @@ private fun LessonStepCard(lesson: ExplorerChapter, onClick: () -> Unit) {
             KalynoSvgIcon(name = "chevron-right", size = 20.dp, tint = KalynoMuted)
         }
 
-        if (lesson.questionCount > 0) {
+        // La barre n'apparaît que pour une leçon commencée
+        if (lesson.questionCount > 0 && lesson.discovered > 0) {
             Spacer(Modifier.height(8.dp))
             KalynoProgressBar(progress = lesson.progress, height = 6.dp)
         }
     }
 }
+
+private fun countOf(count: Int, one: String, many: String): String = if (count == 1) "1 $one" else "$count $many"

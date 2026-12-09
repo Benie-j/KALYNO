@@ -130,7 +130,7 @@ internal fun ExplorerTopBar(onOpenLeaderboard: () -> Unit, modifier: Modifier = 
                 },
             contentAlignment = Alignment.Center
         ) {
-            KalynoSvgIcon(name = "trophy", size = 22.dp, tint = KalynoAmberDeep)
+            KalynoSvgIcon(name = "trophy", size = 22.dp, tint = KalynoAmberDeep, contentDescription = "Classement")
         }
     }
 }
@@ -164,6 +164,7 @@ internal fun DailyMissionHero(
     val headline: String
     val sub: String
     val detail: String?
+    val detailMeta: String?
     val action: String?
     val onAction: (() -> Unit)?
     when {
@@ -172,13 +173,15 @@ internal fun DailyMissionHero(
             sub = "Quelques minutes maintenant, et ça reste gravé pour de bon."
             detail = topPick.chapter.subjectName.takeIf { it.isNotBlank() }
                 ?.let { "$it · ${prettyTitle(topPick.chapter.title)}" }
+            detailMeta = null
             action = "RÉVISER MAINTENANT"
             onAction = { onReview(topPick) }
         }
         continueChapter != null -> {
             headline = "Reprends où tu t'es arrêté"
             sub = prettyTitle(continueChapter.title)
-            detail = "${continueChapter.subjectName} · ${continueChapter.discovered}/${continueChapter.questionCount} cartes découvertes"
+            detail = continueChapter.subjectName
+            detailMeta = "${continueChapter.discovered}/${continueChapter.questionCount} cartes découvertes"
             action = "CONTINUER"
             onAction = { onContinue(continueChapter) }
         }
@@ -186,6 +189,7 @@ internal fun DailyMissionHero(
             headline = if (progress <= 0f) "Prêt à démarrer ?" else "Tout est à jour"
             sub = "Choisis une matière plus bas et lance un nouveau parcours."
             detail = null
+            detailMeta = null
             action = null
             onAction = null
         }
@@ -280,7 +284,18 @@ internal fun DailyMissionHero(
                             color = KalynoLightBlue,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (detailMeta != null) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = detailMeta,
+                            color = Color.White.copy(alpha = 0.92f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -301,8 +316,14 @@ internal fun DailyMissionHero(
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            text = "maîtrisé",
-                            color = Color.White.copy(alpha = 0.75f),
+                            text = "découvert",
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "au total",
+                            color = Color.White.copy(alpha = 0.85f),
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -342,7 +363,7 @@ internal fun DailyMissionHero(
 }
 
 /** Encre de la marque, fixe : texte du bouton « soleil » du héros, lisible en clair comme en sombre. */
-private val HeroInk = Color(0xFF14213D)
+internal val HeroInk = Color(0xFF14213D)
 
 // ---------------------------------------------------------------------------
 // Titre de section
@@ -403,51 +424,37 @@ internal fun DisciplineList(
         ExplorerSectionTitle(
             title = "Disciplines",
             subtitle = "Touche une matière pour ouvrir son parcours",
-            modifier = Modifier.padding(horizontal = 16.dp),
-            trailing = if (loading) null else plural(disciplines.size, "matière", "matières")
+            modifier = Modifier.padding(horizontal = 16.dp)
         )
         Column(
             modifier = Modifier.padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (loading) {
-                repeat(2) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        repeat(2) {
-                            ShimmerBlock(
-                                modifier = Modifier.weight(1f).height(TILE_HEIGHT),
-                                shape = RoundedCornerShape(24.dp)
-                            )
-                        }
-                    }
+                repeat(3) {
+                    ShimmerBlock(
+                        modifier = Modifier.fillMaxWidth().height(ROW_HEIGHT),
+                        shape = RoundedCornerShape(22.dp)
+                    )
                 }
             } else {
-                // Deux tuiles par ligne ; une dernière tuile seule garde la largeur d'une tuile
-                disciplines.chunked(2).forEachIndexed { rowIndex, pair ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        pair.forEachIndexed { col, discipline ->
-                            val index = rowIndex * 2 + col
-                            DisciplineTile(
-                                discipline = discipline,
-                                progress = progressById[discipline.id] ?: 0f,
-                                accentIndex = index,
-                                selected = discipline.id == pressedId,
-                                onClick = { onClick(discipline.id) },
-                                modifier = Modifier.weight(1f).entrance(index = index, stepMillis = 50)
-                            )
-                        }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
-                    }
+                // Les matières sans leçon passent en dernier (tri stable : l'ordre admin est conservé pour le reste)
+                disciplines.withIndex().sortedBy { it.value.lessonCount == 0 }.forEach { (index, discipline) ->
+                    DisciplineRow(
+                        discipline = discipline,
+                        progress = progressById[discipline.id] ?: 0f,
+                        accentIndex = index,
+                        selected = discipline.id == pressedId,
+                        onClick = { onClick(discipline.id) },
+                        modifier = Modifier.fillMaxWidth().entrance(index = index, stepMillis = 50)
+                    )
                 }
             }
         }
     }
 }
 
-private val TILE_HEIGHT = 176.dp
+private val ROW_HEIGHT = 92.dp
 
 /** Couleur d'accent d'une matière (fond doux, teinte forte) : soleil, encre, vert, prune, en alternance. */
 private fun disciplineAccent(index: Int): Pair<Color, Color> = when (index % 4) {
@@ -458,11 +465,11 @@ private fun disciplineAccent(index: Int): Pair<Color, Color> = when (index % 4) 
 }
 
 /**
- * Tuile d'une matière : icône, anneau de progression, nom, nombre de leçons et un statut clair
+ * Ligne d'une matière : icône, nom, leçons, progression (leçons terminées) et un statut clair
  * (Commencer / À reprendre / Terminé / Bientôt). Une matière sans leçon est estompée.
  */
 @Composable
-private fun DisciplineTile(
+private fun DisciplineRow(
     discipline: Discipline,
     progress: Float,
     accentIndex: Int,
@@ -497,81 +504,77 @@ private fun DisciplineTile(
     }
 
     KalynoCard(
-        modifier = modifier.height(TILE_HEIGHT).graphicsLayer { alpha = if (soon) 0.65f else 1f },
+        modifier = modifier.graphicsLayer { alpha = if (soon) 0.8f else 1f },
         onClick = {
             haptic()
             onClick()
         },
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(22.dp),
         background = container,
         borderColor = border,
         contentPadding = 14.dp
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().height(TILE_HEIGHT - 28.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(if (selected) Color.White.copy(alpha = 0.2f) else accentSoft),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(if (selected) Color.White.copy(alpha = 0.2f) else accentSoft),
-                    contentAlignment = Alignment.Center
-                ) {
-                    KalynoSvgIcon(
-                        name = iconAssetFor(discipline.iconKey),
-                        size = 24.dp,
-                        tint = if (selected) Color.White else accent
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                KalynoRing(
-                    progress = progress,
-                    diameter = 46.dp,
-                    strokeWidth = 5.dp,
-                    color = if (selected) Color.White else accent,
-                    track = if (selected) Color.White.copy(alpha = 0.25f) else accentSoft
-                ) {
-                    Text(
-                        text = "$percent%",
-                        color = title,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
+                KalynoSvgIcon(
+                    name = if (soon) "lock" else iconAssetFor(discipline.iconKey),
+                    size = 24.dp,
+                    tint = if (selected) Color.White else accent
+                )
             }
-            Column {
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = discipline.name,
                     color = title,
-                    fontSize = 16.sp,
-                    lineHeight = 20.sp,
+                    fontSize = 17.sp,
+                    lineHeight = 21.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = if (soon) "Pas encore de leçon" else plural(discipline.lessonCount, "leçon", "leçons"),
+                    text = when {
+                        soon -> "Pas encore de leçon"
+                        else -> "${plural(discipline.lessonCount, "leçon", "leçons")} · $percent % terminé"
+                    },
                     color = meta,
-                    fontSize = 12.sp,
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.Medium,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+                if (!soon) {
+                    Spacer(Modifier.height(8.dp))
+                    KalynoProgressBar(
+                        progress = progress,
+                        height = 6.dp,
+                        color = if (selected) Color.White else accent,
+                        track = if (selected) Color.White.copy(alpha = 0.25f) else accentSoft
+                    )
+                }
             }
+            Spacer(Modifier.width(10.dp))
             Text(
                 text = chipText,
                 color = if (selected) Color.White else chipFg,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(if (selected) Color.White.copy(alpha = 0.2f) else chipBg)
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                    .padding(horizontal = 11.dp, vertical = 6.dp)
             )
         }
     }
@@ -592,25 +595,37 @@ internal fun InProgressRail(
         ExplorerSectionTitle(
             title = "En cours",
             subtitle = "Reprends une leçon déjà commencée",
-            modifier = Modifier.padding(horizontal = 16.dp),
-            trailing = chapters.size.toString()
+            modifier = Modifier.padding(horizontal = 16.dp)
         )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(chapters, key = { it.id }) { chapter ->
-                InProgressCard(chapter = chapter, onClick = { onOpen(chapter) })
+        if (chapters.size == 1) {
+            val only = chapters.first()
+            InProgressCard(
+                chapter = only,
+                onClick = { onOpen(only) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+            )
+        } else {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(chapters, key = { it.id }) { chapter ->
+                    InProgressCard(chapter = chapter, onClick = { onOpen(chapter) })
+                }
             }
         }
     }
 }
 
 @Composable
-private fun InProgressCard(chapter: ExplorerChapter, onClick: () -> Unit) {
+private fun InProgressCard(
+    chapter: ExplorerChapter,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier.width(236.dp)
+) {
     val haptic = rememberHaptic()
     KalynoCard(
-        modifier = Modifier.width(236.dp),
+        modifier = modifier,
         onClick = {
             haptic()
             onClick()
@@ -660,7 +675,7 @@ private fun InProgressCard(chapter: ExplorerChapter, onClick: () -> Unit) {
                 )
                 Spacer(Modifier.height(5.dp))
                 Text(
-                    text = "${chapter.discovered}/${chapter.questionCount} cartes",
+                    text = "${chapter.discovered}/${chapter.questionCount} cartes découvertes",
                     color = KalynoMuted,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Medium
@@ -710,7 +725,6 @@ internal fun ChallengeCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
-                    SmartTagPill(chapter.tag)
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(
