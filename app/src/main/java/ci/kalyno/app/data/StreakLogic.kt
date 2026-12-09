@@ -32,6 +32,50 @@ object StreakLogic {
         return StreakState(updated, today)
     }
 
+    /** Un bouclier de série : gagné tous les 7 jours de série, il sauve UN jour manqué. */
+    const val SHIELD_EVERY_DAYS = 7
+    const val MAX_SHIELDS = 2
+
+    /** Série + boucliers restants après une session, et si un bouclier vient d'être utilisé ou gagné. */
+    data class ShieldResult(
+        val state: StreakState,
+        val shields: Int,
+        val shieldUsed: Boolean,
+        val shieldEarned: Boolean
+    )
+
+    /**
+     * Comme [recordCompletion], mais un seul jour manqué (dernier jour = avant-hier) est pardonné
+     * si l'élève a un bouclier : la série continue et le bouclier est consommé.
+     * Un bouclier est offert chaque fois que la série atteint un multiple de [SHIELD_EVERY_DAYS]
+     * (plafonné à [MAX_SHIELDS]). Deux jours manqués ou plus : la série repart à 1, bouclier ou non.
+     */
+    fun recordCompletionWithShield(state: StreakState, shields: Int, today: Long): ShieldResult {
+        val have = shields.coerceIn(0, MAX_SHIELDS)
+        val last = if (state.streak <= 0) -1L else state.lastDay
+        var left = have
+        var used = false
+        val streak = when {
+            last == today -> maxOf(state.streak, 1)
+            last == today - 1 -> state.streak + 1
+            last == today - 2 && have > 0 -> {
+                left = have - 1
+                used = true
+                state.streak + 1
+            }
+            else -> 1
+        }
+        val grew = last != today && streak > 1 && streak % SHIELD_EVERY_DAYS == 0
+        val earned = grew && left < MAX_SHIELDS
+        if (earned) left += 1
+        return ShieldResult(StreakState(streak, today), left, used, earned)
+    }
+
+    /** Série affichée en tenant compte d'un bouclier : un seul jour manqué ne remet pas l'affichage à 0. */
+    fun currentWithShield(state: StreakState, shields: Int, today: Long): Int =
+        if (!state.isEmpty && state.lastDay == today - 2 && shields > 0) state.streak
+        else current(state, today)
+
     /** Série affichée : 0 si elle est interrompue (dernier jour antérieur à hier). */
     fun current(state: StreakState, today: Long): Int =
         if (!state.isEmpty && state.lastDay >= today - 1) state.streak else 0

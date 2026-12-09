@@ -25,6 +25,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import ci.kalyno.app.R
 import ci.kalyno.app.data.AppPrefs
+import ci.kalyno.app.data.StreakLogic
+import ci.kalyno.app.data.StreakStore
 import ci.kalyno.app.data.dashboard.DashboardRepository
 import ci.kalyno.app.data.dashboard.MissionStatus
 import ci.kalyno.app.data.dashboard.StudentId
@@ -54,15 +56,17 @@ object StudyReminders {
 
     internal const val CHANNEL_URGENT = "kalyno_urgent_reviews"
     internal const val CHANNEL_DOJO = "kalyno_dojo_new_cards"
+    internal const val CHANNEL_STREAK = "kalyno_streak_alert"
     internal const val ID_URGENT = 4101
     internal const val ID_DOJO = 4102
+    internal const val ID_STREAK = 4103
 
     /** Heures de silence : de 21 h à 7 h (heure du téléphone), rien n'est envoyé. */
     internal const val QUIET_FROM_HOUR = 21
     internal const val QUIET_UNTIL_HOUR = 7
 
     /** Heures d'envoi (heure du téléphone) : pause de midi et sortie des cours. Modifiable ici. */
-    internal val SLOTS = listOf(LocalTime.of(12, 30), LocalTime.of(17, 30))
+    internal val SLOTS = listOf(LocalTime.of(12, 30), LocalTime.of(17, 30), LocalTime.of(19, 30))
 
     private const val OLD_WORK_NAME = "kalyno-study-reminders"
     internal const val TAG = "KalynoReminders"
@@ -107,6 +111,11 @@ object StudyReminders {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_DOJO, "Nouvelles cartes du Dojo", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "Alerte quand de nouvelles cartes t'attendent dans le Dojo."
+            }
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_STREAK, "Série en danger", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Rappel du soir quand ta série risque de s'arrêter."
             }
         )
     }
@@ -188,6 +197,33 @@ class StudyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
             return Result.success()
         }
 
+        // ----- Série en danger (rappel du soir, indépendant du réseau) -----
+        val streakStore = StreakStore(context)
+        val dayNumber = StreakLogic.dayOf(System.currentTimeMillis())
+        val streakNow = streakStore.current()
+        val streakDone = streakStore.doneToday()
+        if (streakDone) {
+            NotificationManagerCompat.from(context).cancel(StudyReminders.ID_STREAK)
+        } else if (StreakReminder.shouldRemind(
+                streak = streakNow,
+                doneToday = false,
+                hour = LocalTime.now().hour,
+                lastSentDay = state.getLong(KEY_STREAK_DAY, -1L),
+                today = dayNumber
+            )
+        ) {
+            StudyReminders.createChannels(context)
+            val streakSent = StudyReminders.post(
+                context = context,
+                id = StudyReminders.ID_STREAK,
+                channel = StudyReminders.CHANNEL_STREAK,
+                title = "Ta série est en danger",
+                text = StreakReminder.message(streakNow, streakStore.shields(), dayNumber)
+            )
+            if (streakSent) state.edit().putLong(KEY_STREAK_DAY, dayNumber).apply()
+            Log.i(StudyReminders.TAG, "Série en danger : $streakNow jours, envoyée = $streakSent")
+        }
+
         val snapshot = try {
             DashboardRepository(context).load(levelId, StudentId.get(context))
         } catch (e: CancellationException) {
@@ -253,5 +289,6 @@ class StudyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         const val KEY_URGENT_DAY = "urgent_day"
         const val KEY_NEW_DAY = "new_cards_day"
         const val KEY_NEW_SIGNATURE = "new_cards_signature"
+        const val KEY_STREAK_DAY = "streak_alert_day"
     }
 }

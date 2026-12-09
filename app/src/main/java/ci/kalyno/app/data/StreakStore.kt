@@ -31,6 +31,13 @@ class StreakStore(context: Context) {
             .apply()
     }
 
+    private fun readShields(owner: String): Int =
+        prefs.getInt(k(owner, KEY_SHIELDS), 0).coerceIn(0, StreakLogic.MAX_SHIELDS)
+
+    private fun writeShields(owner: String, value: Int) {
+        prefs.edit().putInt(k(owner, KEY_SHIELDS), value).apply()
+    }
+
     /** À appeler (sous verrou) avant toute lecture : reprend l'ancien format et la série invité. */
     private fun migrate(owner: String) {
         if (!prefs.getBoolean(KEY_LEGACY_DONE, false)) {
@@ -65,17 +72,29 @@ class StreakStore(context: Context) {
     fun recordCompletion(): Int = synchronized(LOCK) {
         val owner = owner()
         migrate(owner)
-        val updated = StreakLogic.recordCompletion(read(owner), StreakLogic.dayOf(System.currentTimeMillis()))
-        write(owner, updated)
+        val result = StreakLogic.recordCompletionWithShield(
+            read(owner), readShields(owner), StreakLogic.dayOf(System.currentTimeMillis())
+        )
+        write(owner, result.state)
+        writeShields(owner, result.shields)
         if (owner != GUEST) setPending(owner, true)
-        updated.streak
+        result.state.streak
+    }
+
+    /** Boucliers de série restants (gagnés tous les 7 jours, ils sauvent un jour manqué). Local à ce téléphone. */
+    fun shields(): Int = synchronized(LOCK) {
+        val owner = owner()
+        migrate(owner)
+        readShields(owner)
     }
 
     /** Série en cours, sans rien modifier (0 si elle est interrompue). */
     fun current(): Int = synchronized(LOCK) {
         val owner = owner()
         migrate(owner)
-        StreakLogic.current(read(owner), StreakLogic.dayOf(System.currentTimeMillis()))
+        StreakLogic.currentWithShield(
+            read(owner), readShields(owner), StreakLogic.dayOf(System.currentTimeMillis())
+        )
     }
 
     /** Vrai si une session a déjà été terminée aujourd'hui (sans rien modifier). */
@@ -90,7 +109,9 @@ class StreakStore(context: Context) {
     fun projectedAfterCompletion(): Int = synchronized(LOCK) {
         val owner = owner()
         migrate(owner)
-        StreakLogic.recordCompletion(read(owner), StreakLogic.dayOf(System.currentTimeMillis())).streak
+        StreakLogic.recordCompletionWithShield(
+            read(owner), readShields(owner), StreakLogic.dayOf(System.currentTimeMillis())
+        ).state.streak
     }
 
     // ---- Synchronisation cloud (propriétaire explicite : pas de mélange si le compte change en cours de route)
@@ -118,6 +139,7 @@ class StreakStore(context: Context) {
         const val KEY_LAST_DAY = "last_day"
         const val KEY_STREAK = "streak"
         const val KEY_PENDING = "pending"
+        const val KEY_SHIELDS = "shields"
         const val LEGACY_LAST_DAY = "last_day"
         const val LEGACY_STREAK = "streak"
         const val KEY_LEGACY_DONE = "legacy_migrated"
