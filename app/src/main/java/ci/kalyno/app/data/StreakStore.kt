@@ -77,8 +77,23 @@ class StreakStore(context: Context) {
         )
         write(owner, result.state)
         writeShields(owner, result.shields)
+        ShieldEvent.of(result.shieldUsed, result.shieldEarned)?.let { event ->
+            prefs.edit().putString(k(owner, KEY_SHIELD_EVENT), event.name).apply()
+        }
         if (owner != GUEST) setPending(owner, true)
         result.state.streak
+    }
+
+    /** Annonce de bouclier en attente (gagné ou utilisé), sans la retirer. */
+    fun peekShieldEvent(): ShieldEvent? = synchronized(LOCK) {
+        val owner = owner()
+        migrate(owner)
+        ShieldEvent.parse(prefs.getString(k(owner, KEY_SHIELD_EVENT), null))
+    }
+
+    /** Retire l'annonce une fois montrée à l'élève. */
+    fun consumeShieldEvent() = synchronized(LOCK) {
+        prefs.edit().remove(k(owner(), KEY_SHIELD_EVENT)).apply()
     }
 
     /** Boucliers de série restants (gagnés tous les 7 jours, ils sauvent un jour manqué). Local à ce téléphone. */
@@ -140,6 +155,7 @@ class StreakStore(context: Context) {
         const val KEY_STREAK = "streak"
         const val KEY_PENDING = "pending"
         const val KEY_SHIELDS = "shields"
+        const val KEY_SHIELD_EVENT = "shield_event"
         const val LEGACY_LAST_DAY = "last_day"
         const val LEGACY_STREAK = "streak"
         const val KEY_LEGACY_DONE = "legacy_migrated"

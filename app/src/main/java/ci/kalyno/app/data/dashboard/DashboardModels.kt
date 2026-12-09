@@ -136,6 +136,8 @@ data class DashboardUiState(
     val streakDoneToday: Boolean = false,
     /** Boucliers de série en réserve (un jour manqué pardonné chacun). */
     val streakShields: Int = 0,
+    /** Annonce de bouclier à montrer une fois sur l'Accueil (gagné ou utilisé), puis retirée. */
+    val shieldEvent: ci.kalyno.app.data.ShieldEvent? = null,
     val mission: MissionUi? = null,
     val missionStatus: MissionStatus = MissionStatus.EMPTY,
     val urgentTotal: Int = 0,

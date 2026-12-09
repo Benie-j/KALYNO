@@ -226,7 +226,8 @@ fun MainScreen(
                         onOpenExplorer = { selectTab(3) },
                         onShuffleQuote = viewModel::shuffleQuote,
                         onToggleFavoriteQuote = viewModel::toggleFavorite,
-                        onOpenProgress = { progressOpen = true }
+                        onOpenProgress = { progressOpen = true },
+                        onShieldEventSeen = viewModel::consumeShieldEvent
                     )
                     1 -> DojoScreen(
                         levelId = levelId,

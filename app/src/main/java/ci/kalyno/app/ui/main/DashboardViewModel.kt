@@ -49,7 +49,8 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         DashboardUiState(
             streak = streakStore.current(),
             streakDoneToday = streakStore.doneToday(),
-            streakShields = streakStore.shields()
+            streakShields = streakStore.shields(),
+            shieldEvent = streakStore.peekShieldEvent()
         )
     )
     val state: StateFlow<DashboardUiState> = _state.asStateFlow()
@@ -96,6 +97,12 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         refreshHomeMessage(levelId)
     }
 
+    /** L'élève a vu l'annonce de bouclier : on la retire pour ne plus la remontrer. */
+    fun consumeShieldEvent() {
+        streakStore.consumeShieldEvent()
+        _state.update { it.copy(shieldEvent = null) }
+    }
+
     fun retry() {
         loadedLevel?.let {
             refresh(it)
@@ -138,7 +145,8 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                         error = null,
                         streak = streakStore.current(),
                         streakDoneToday = streakStore.doneToday(),
-                        streakShields = streakStore.shields()
+                        streakShields = streakStore.shields(),
+                        shieldEvent = streakStore.peekShieldEvent()
                     )
                 }
             }
@@ -154,6 +162,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                         streak = streakStore.current(),
                         streakDoneToday = streakStore.doneToday(),
                         streakShields = streakStore.shields(),
+                        shieldEvent = streakStore.peekShieldEvent(),
                         mission = snapshot.mission,
                         missionStatus = snapshot.missionStatus,
                         urgentTotal = snapshot.urgentTotal,

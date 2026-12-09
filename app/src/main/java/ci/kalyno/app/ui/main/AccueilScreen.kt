@@ -155,8 +155,37 @@ fun AccueilScreen(
     onToggleFavoriteQuote: (DailyQuote) -> Unit = {},
     onOpenProgress: () -> Unit = {},
     nickname: String = "",
-    onOpenExplorer: () -> Unit = {}
+    onOpenExplorer: () -> Unit = {},
+    onShieldEventSeen: () -> Unit = {}
 ) {
+    // Annonce unique quand un bouclier vient d'être gagné ou utilisé
+    state.shieldEvent?.let { event ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = onShieldEventSeen,
+            containerColor = KalynoSurface,
+            title = {
+                Text(
+                    text = ci.kalyno.app.data.ShieldMessages.title(event),
+                    color = KalynoText,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            },
+            text = {
+                Text(
+                    text = ci.kalyno.app.data.ShieldMessages.body(
+                        event, state.streak, StreakLogic.dayOf(System.currentTimeMillis())
+                    ),
+                    color = KalynoText
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = onShieldEventSeen) {
+                    Text(text = "C'est noté", color = KalynoAmberDeep, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        )
+    }
+
     // Détail de la série : s'ouvre en touchant la flamme à côté de la salutation
     var showStreak by rememberSaveable { mutableStateOf(false) }
     if (showStreak) {

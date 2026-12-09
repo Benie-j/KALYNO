@@ -91,4 +91,32 @@ class StreakShieldTest {
     @Test fun texteSansSerie() {
         assertTrue(StreakLogic.shieldHint(0, 0).contains("tous les 7 jours"))
     }
+
+    @Test fun evenementBouclierSelonLesResultats() {
+        assertEquals(null, ShieldEvent.of(false, false))
+        assertEquals(ShieldEvent.USED, ShieldEvent.of(true, false))
+        assertEquals(ShieldEvent.EARNED, ShieldEvent.of(false, true))
+        assertEquals(ShieldEvent.USED_AND_EARNED, ShieldEvent.of(true, true))
+    }
+
+    @Test fun evenementSeRelitDepuisSonNom() {
+        ShieldEvent.entries.forEach { assertEquals(it, ShieldEvent.parse(it.name)) }
+        assertEquals(null, ShieldEvent.parse("inconnu"))
+        assertEquals(null, ShieldEvent.parse(null))
+    }
+
+    @Test fun messagesBouclierMentionnentLaSerieSansEmoji() {
+        ShieldEvent.entries.forEach { e ->
+            (0L..1L).forEach { seed ->
+                val text = ShieldMessages.body(e, 7, seed)
+                assertTrue(text.contains("7 jours"))
+                assertTrue(text.none { it.code > 0x2FFF && !it.isLetter() })
+            }
+            assertTrue(ShieldMessages.title(e).isNotBlank())
+        }
+    }
+
+    @Test fun messagesBouclierVarientSelonLeJour() {
+        assertTrue(ShieldMessages.body(ShieldEvent.EARNED, 7, 0) != ShieldMessages.body(ShieldEvent.EARNED, 7, 1))
+    }
 }
