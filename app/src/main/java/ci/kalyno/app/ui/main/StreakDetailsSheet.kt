@@ -154,9 +154,9 @@ internal fun StreakDetailsSheet(
     val flame = rememberPulse(min = 1f, max = 1.14f, durationMillis = 800)
 
     val statusLine = when {
-        streak <= 0 -> "Termine une session aujourd'hui pour lancer ta série."
+        streak <= 0 -> "Termine une session ou une leçon aujourd'hui pour lancer ta série."
         doneToday -> "Série de $streak validée aujourd'hui."
-        else -> "Une session aujourd'hui et ta série passe à ${streak + 1}."
+        else -> "Une session ou une leçon aujourd'hui et ta série passe à ${streak + 1}."
     }
 
     ModalBottomSheet(

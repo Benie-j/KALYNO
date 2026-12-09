@@ -201,7 +201,8 @@ fun ExplorerScreen(
                             isCompleted = ui.isCompleted(lesson.id),
                             onComplete = { viewModel.onLessonCompleted(lesson.id) },
                             onBack = { viewModel.onBack() },
-                            onStartQuestions = { start(lesson) }
+                            onStartQuestions = { start(lesson) },
+                            onReviewed = { viewModel.recordStudyDay() }
                         )
                         // Une séance : ses blocs seuls, son propre « Terminer »
                         openSession != null -> {
@@ -213,7 +214,8 @@ fun ExplorerScreen(
                                 onBack = { viewModel.onBack() },
                                 onStartQuestions = { onStartChapter(lesson.title, sessionItems) },
                                 sessionId = openSession.id,
-                                questionCount = sessionItems.size
+                                questionCount = sessionItems.size,
+                                onReviewed = { viewModel.recordStudyDay() }
                             )
                         }
                         // Liste des séances publiées de la leçon

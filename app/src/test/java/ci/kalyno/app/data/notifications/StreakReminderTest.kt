@@ -56,4 +56,8 @@ class StreakReminderTest {
             assertTrue(t.none { it.code > 0x2FFF && !it.isLetter() })
         }
     }
+
+    @Test fun leRappelProposeAussiUneLecon() {
+        (0L..2L).forEach { d -> assertTrue(StreakReminder.message(4, 0, today + d).contains("leçon")) }
+    }
 }

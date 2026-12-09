@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -79,7 +80,9 @@ fun LessonScreen(
     onStartQuestions: () -> Unit,
     /** Non nul : affiche UNE séance (ses blocs seuls) ; `isCompleted` / `onComplete` concernent alors cette séance. */
     sessionId: String? = null,
-    questionCount: Int = chapter.questionCount
+    questionCount: Int = chapter.questionCount,
+    /** Appelé quand l'élève arrive en bas d'une leçon / séance déjà terminée : la relecture compte pour la série. */
+    onReviewed: () -> Unit = {}
 ) {
     val listState = rememberLazyListState()
     val report = rememberReportLayerState()
@@ -234,7 +237,7 @@ fun LessonScreen(
                 if (rows.isNotEmpty() || hasComplement) {
                     item(key = "finish") {
                         RevealOnAppear(id = "finish", index = rows.size + 2, revealed = revealed, bottomSpace = 12.dp) {
-                            LessonFinishBar(isCompleted = isCompleted, onComplete = onComplete, unitLabel = if (sessionId == null) "leçon" else "séance")
+                            LessonFinishBar(isCompleted = isCompleted, onComplete = onComplete, onReviewed = onReviewed, unitLabel = if (sessionId == null) "leçon" else "séance")
                         }
                     }
                 }
@@ -261,9 +264,11 @@ fun LessonScreen(
  * La validation est volontaire (aucune détection de scroll) et irréversible côté élève.
  */
 @Composable
-private fun LessonFinishBar(isCompleted: Boolean, onComplete: () -> Unit, unitLabel: String = "leçon") {
+private fun LessonFinishBar(isCompleted: Boolean, onComplete: () -> Unit, onReviewed: () -> Unit = {}, unitLabel: String = "leçon") {
     val isSession = unitLabel == "séance"
     if (isCompleted) {
+        // Cet élément du LazyColumn n'est composé que lorsque l'élève atteint le bas du cours : relecture faite
+        LaunchedEffect(Unit) { onReviewed() }
         Row(
             modifier = Modifier
                 .fillMaxWidth()

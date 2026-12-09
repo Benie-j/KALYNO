@@ -21,9 +21,9 @@ object StreakReminder {
     fun message(streak: Int, shields: Int, today: Long): String {
         val jours = if (streak == 1) "1 jour" else "$streak jours"
         val base = when (Math.floorMod(today, 3L).toInt()) {
-            0 -> "Ta série de $jours est en jeu ce soir. Deux minutes dans le Dojo et c'est réglé !"
-            1 -> "Ne laisse pas tes $jours de série tomber. Une petite session et tu es tranquille."
-            else -> "Ça fait $jours que tu tiens bon, on ne lâche pas ce soir. Viens faire ta session !"
+            0 -> "Ta série de $jours est en jeu ce soir. Une leçon à relire ou quelques cartes du Dojo, et c'est réglé !"
+            1 -> "Ne laisse pas tes $jours de série tomber. Une petite session ou une leçon relue et tu es tranquille."
+            else -> "Ça fait $jours que tu tiens bon, on ne lâche pas ce soir. Viens relire une leçon ou faire ta session !"
         }
         return if (shields > 0) "$base Tu as encore un bouclier en réserve, mais autant ne pas t'en servir." else base
     }

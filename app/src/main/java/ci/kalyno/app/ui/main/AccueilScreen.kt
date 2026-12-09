@@ -328,7 +328,7 @@ private fun SunHeader(
         }
         streak > 0 -> {
             headline = "Garde ta flamme allumée"
-            sub = "Une session et ta série passe à ${streak + 1}."
+            sub = "Une session ou une leçon et ta série passe à ${streak + 1}."
         }
         else -> {
             headline = "Lève ton soleil"

@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ci.kalyno.app.data.AppPrefs
 import ci.kalyno.app.data.ContentGate
+import ci.kalyno.app.data.StreakStore
+import ci.kalyno.app.data.cloud.StreakRecorder
 import ci.kalyno.app.data.ExplorerBanner
 import ci.kalyno.app.data.LearningCapsule
 import ci.kalyno.app.data.LearningCard
@@ -205,6 +207,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     private val studentId = StudentId.get(app)
     private val lessonProgress = LessonProgressRepository.get(app)
     private val sessionProgress = SessionProgressRepository.get(app)
+    private val streakStore = StreakStore(app)
     private var sessionCompletionJob: Job? = null
 
     private val _state = MutableStateFlow(ExplorerUiState())
@@ -267,12 +270,22 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 lessonProgress.markCompleted(studentId, lessonId)
+                recordStudyDay()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // Écriture perdue : le bouton reste actif, l'élève peut réessayer
             }
         }
+    }
+
+    /**
+     * Une leçon ou une séance terminée, ou relue jusqu'au bout, valide la journée comme une session du Dojo :
+     * réviser un cours compte pour la série. Sans effet si la journée est déjà validée (pas de synchro inutile).
+     */
+    fun recordStudyDay() {
+        if (streakStore.doneToday()) return
+        StreakRecorder.complete(getApplication<Application>(), studentId)
     }
 
     /** Séances terminées lues dans Room : les boutons et les exercices se mettent à jour seuls. */
@@ -296,6 +309,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 sessionProgress.markCompleted(studentId, sessionId)
+                recordStudyDay()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
