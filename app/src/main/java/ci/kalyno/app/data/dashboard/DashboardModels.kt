@@ -134,6 +134,8 @@ data class DashboardUiState(
     val streak: Int = 0,
     /** Vrai si l'élève a déjà terminé une session aujourd'hui (la série du jour est validée). */
     val streakDoneToday: Boolean = false,
+    /** Boucliers de série en réserve (un jour manqué pardonné chacun). */
+    val streakShields: Int = 0,
     val mission: MissionUi? = null,
     val missionStatus: MissionStatus = MissionStatus.EMPTY,
     val urgentTotal: Int = 0,

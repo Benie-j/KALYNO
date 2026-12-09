@@ -140,6 +140,7 @@ internal fun StreakDetailsSheet(
     streak: Int,
     doneToday: Boolean,
     goals: List<StreakGoalState>,
+    shields: Int = 0,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -209,6 +210,15 @@ internal fun StreakDetailsSheet(
                 color = KalynoText,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = StreakLogic.shieldHint(streak, shields),
+                color = if (shields > 0) KalynoAmberDeep else KalynoMuted,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                fontWeight = if (shields > 0) FontWeight.Bold else FontWeight.Normal,
                 textAlign = TextAlign.Center
             )
 

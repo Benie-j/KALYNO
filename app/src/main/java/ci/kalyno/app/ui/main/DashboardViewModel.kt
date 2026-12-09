@@ -46,7 +46,11 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     private val favoritesDao = KalynoDatabase.get(app).quoteFavoriteDao()
 
     private val _state = MutableStateFlow(
-        DashboardUiState(streak = streakStore.current(), streakDoneToday = streakStore.doneToday())
+        DashboardUiState(
+            streak = streakStore.current(),
+            streakDoneToday = streakStore.doneToday(),
+            streakShields = streakStore.shields()
+        )
     )
     val state: StateFlow<DashboardUiState> = _state.asStateFlow()
 
@@ -133,7 +137,8 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                         loading = true,
                         error = null,
                         streak = streakStore.current(),
-                        streakDoneToday = streakStore.doneToday()
+                        streakDoneToday = streakStore.doneToday(),
+                        streakShields = streakStore.shields()
                     )
                 }
             }
@@ -148,6 +153,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                         error = null,
                         streak = streakStore.current(),
                         streakDoneToday = streakStore.doneToday(),
+                        streakShields = streakStore.shields(),
                         mission = snapshot.mission,
                         missionStatus = snapshot.missionStatus,
                         urgentTotal = snapshot.urgentTotal,

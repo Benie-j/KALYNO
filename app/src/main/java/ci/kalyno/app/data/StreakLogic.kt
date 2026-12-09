@@ -71,6 +71,21 @@ object StreakLogic {
         return ShieldResult(StreakState(streak, today), left, used, earned)
     }
 
+    /** Phrase affichée dans le détail de la série : boucliers en réserve, ou jours restants avant le prochain. */
+    fun shieldHint(streak: Int, shields: Int): String = when {
+        shields > 0 -> {
+            val n = if (shields == 1) "1 bouclier" else "$shields boucliers"
+            val one = if (shields == 1) "Il sauve" else "Chacun sauve"
+            "$n en réserve. $one un jour manqué sans casser ta série."
+        }
+        streak <= 0 -> "Un bouclier s'offre tous les $SHIELD_EVERY_DAYS jours de série. Il sauve un jour manqué."
+        else -> {
+            val left = SHIELD_EVERY_DAYS - streak % SHIELD_EVERY_DAYS
+            val jours = if (left == 1) "1 jour" else "$left jours"
+            "Prochain bouclier dans $jours de série."
+        }
+    }
+
     /** Série affichée en tenant compte d'un bouclier : un seul jour manqué ne remet pas l'affichage à 0. */
     fun currentWithShield(state: StreakState, shields: Int, today: Long): Int =
         if (!state.isEmpty && state.lastDay == today - 2 && shields > 0) state.streak

@@ -76,4 +76,19 @@ class StreakShieldTest {
     @Test fun ancienneRegleInchangee() {
         assertEquals(StreakState(1, today), StreakLogic.recordCompletion(StreakState(9, today - 2), today))
     }
+
+    @Test fun texteBouclierEnReserve() {
+        assertEquals("1 bouclier en réserve. Il sauve un jour manqué sans casser ta série.", StreakLogic.shieldHint(9, 1))
+        assertEquals("2 boucliers en réserve. Chacun sauve un jour manqué sans casser ta série.", StreakLogic.shieldHint(9, 2))
+    }
+
+    @Test fun texteProchainBouclier() {
+        assertEquals("Prochain bouclier dans 4 jours de série.", StreakLogic.shieldHint(3, 0))
+        assertEquals("Prochain bouclier dans 1 jour de série.", StreakLogic.shieldHint(6, 0))
+        assertEquals("Prochain bouclier dans 7 jours de série.", StreakLogic.shieldHint(7, 0))
+    }
+
+    @Test fun texteSansSerie() {
+        assertTrue(StreakLogic.shieldHint(0, 0).contains("tous les 7 jours"))
+    }
 }

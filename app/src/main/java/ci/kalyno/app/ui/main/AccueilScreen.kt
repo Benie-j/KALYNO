@@ -164,6 +164,7 @@ fun AccueilScreen(
             streak = state.streak,
             doneToday = state.streakDoneToday,
             goals = state.streakGoals,
+            shields = state.streakShields,
             onDismiss = { showStreak = false }
         )
     }
