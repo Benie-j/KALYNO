@@ -23,6 +23,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import ci.kalyno.app.R
 import ci.kalyno.app.data.AppPrefs
 import ci.kalyno.app.data.StreakLogic
@@ -58,9 +59,13 @@ object StudyReminders {
     internal const val CHANNEL_URGENT = "kalyno_urgent_reviews"
     internal const val CHANNEL_DOJO = "kalyno_dojo_new_cards"
     internal const val CHANNEL_STREAK = "kalyno_streak_alert"
+    internal const val CHANNEL_HABIT = "kalyno_habit_hour"
     internal const val ID_URGENT = 4101
     internal const val ID_DOJO = 4102
     internal const val ID_STREAK = 4103
+    internal const val ID_HABIT = 4104
+    internal const val KEY_HABIT = "habit"
+    private const val HABIT_WORK = "kalyno-reminder-habit"
 
     /** Heures de silence : de 21 h à 7 h (heure du téléphone), rien n'est envoyé. */
     internal const val QUIET_FROM_HOUR = 21
@@ -92,6 +97,34 @@ object StudyReminders {
                 request
             )
         }
+        scheduleHabit(app)
+    }
+
+    /**
+     * Programme (ou déplace, ou retire) le rappel à l'heure habituelle de révision de l'élève.
+     * Sans effet si l'heure n'a pas changé depuis la dernière programmation.
+     */
+    fun scheduleHabit(context: Context) {
+        try {
+            val app = context.applicationContext
+            val store = StudyHabitStore(app)
+            val wanted = store.reminderTime(SLOTS)
+            if (wanted?.toString() == store.scheduledAt) return
+            val manager = WorkManager.getInstance(app)
+            manager.cancelUniqueWork(HABIT_WORK)
+            if (wanted != null) {
+                val request = PeriodicWorkRequestBuilder<StudyReminderWorker>(24, TimeUnit.HOURS)
+                    .setInitialDelay(delayUntil(wanted), TimeUnit.MILLISECONDS)
+                    .setInputData(workDataOf(KEY_HABIT to true))
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
+                    .build()
+                manager.enqueueUniquePeriodicWork(HABIT_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+            }
+            store.scheduledAt = wanted?.toString()
+            Log.i(TAG, "Rappel à l'heure habituelle : ${wanted ?: "aucun"}")
+        } catch (e: Exception) {
+            Log.w(TAG, "Rappel à l'heure habituelle non programmé : ${e.message}")
+        }
     }
 
     /** Millisecondes jusqu'à la prochaine occurrence de [slot] (aujourd'hui si pas encore passée, sinon demain). */
@@ -117,6 +150,11 @@ object StudyReminders {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_STREAK, "Série en danger", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "Rappel du soir quand ta série risque de s'arrêter."
+            }
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_HABIT, "Ton heure de révision", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Un rappel à l'heure où tu révises d'habitude."
             }
         )
     }
@@ -197,6 +235,9 @@ class StudyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
             Log.w(StudyReminders.TAG, "Ignoré : notifications non autorisées pour KALYNO")
             return Result.success()
         }
+
+        // Rappel à l'heure habituelle de révision : une seule notification, rien d'autre ce passage-là
+        if (inputData.getBoolean(StudyReminders.KEY_HABIT, false)) return runHabit(context)
 
         // ----- Série en danger (rappel du soir, indépendant du réseau) -----
         val streakStore = StreakStore(context)
@@ -286,11 +327,33 @@ class StudyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         return Result.success()
     }
 
+    private fun runHabit(context: Context): Result {
+        val store = StreakStore(context)
+        val today = StreakLogic.dayOf(System.currentTimeMillis())
+        if (store.doneToday()) {
+            NotificationManagerCompat.from(context).cancel(StudyReminders.ID_HABIT)
+            return Result.success() // déjà révisé aujourd'hui : on ne dérange pas
+        }
+        if (state.getLong(KEY_HABIT_DAY, -1L) == today) return Result.success()
+        StudyReminders.createChannels(context)
+        val sent = StudyReminders.post(
+            context = context,
+            id = StudyReminders.ID_HABIT,
+            channel = StudyReminders.CHANNEL_HABIT,
+            title = StudyHabit.title(),
+            text = StudyHabit.message(store.current(), today)
+        )
+        if (sent) state.edit().putLong(KEY_HABIT_DAY, today).apply()
+        Log.i(StudyReminders.TAG, "Rappel à l'heure habituelle : envoyé = $sent")
+        return Result.success()
+    }
+
     private companion object {
         const val MAX_ATTEMPTS = 2
         const val KEY_URGENT_DAY = "urgent_day"
         const val KEY_NEW_DAY = "new_cards_day"
         const val KEY_NEW_SIGNATURE = "new_cards_signature"
         const val KEY_STREAK_DAY = "streak_alert_day"
+        const val KEY_HABIT_DAY = "habit_alert_day"
     }
 }

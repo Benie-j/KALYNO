@@ -2,7 +2,10 @@ package ci.kalyno.app.data.cloud
 
 import android.content.Context
 import android.util.Log
+import ci.kalyno.app.data.StreakLogic
 import ci.kalyno.app.data.StreakStore
+import ci.kalyno.app.data.notifications.StudyHabitStore
+import ci.kalyno.app.data.notifications.StudyReminders
 import ci.kalyno.app.data.widget.KalynoWidget
 
 /**
@@ -14,6 +17,12 @@ object StreakRecorder {
         val app = context.applicationContext
         val streak = StreakStore(app).recordCompletion()
         KalynoWidget.refresh(app)
+        try {
+            StudyHabitStore(app).recordStudy(java.time.LocalTime.now().hour, StreakLogic.dayOf(System.currentTimeMillis()))
+            StudyReminders.scheduleHabit(app)
+        } catch (e: Exception) {
+            Log.w("KalynoCloud", "Heure d'étude non enregistrée : ${e.message}")
+        }
         try {
             CloudSyncScheduler.request(CloudSync(app), studentId)
         } catch (e: Exception) {
