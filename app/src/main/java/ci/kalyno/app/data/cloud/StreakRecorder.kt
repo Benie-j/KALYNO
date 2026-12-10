@@ -3,6 +3,7 @@ package ci.kalyno.app.data.cloud
 import android.content.Context
 import android.util.Log
 import ci.kalyno.app.data.StreakStore
+import ci.kalyno.app.data.widget.KalynoWidget
 
 /**
  * Point d'entrée commun quand une session ou un défi est terminé : enregistre la série sur le
@@ -12,6 +13,7 @@ object StreakRecorder {
     fun complete(context: Context, studentId: String): Int {
         val app = context.applicationContext
         val streak = StreakStore(app).recordCompletion()
+        KalynoWidget.refresh(app)
         try {
             CloudSyncScheduler.request(CloudSync(app), studentId)
         } catch (e: Exception) {

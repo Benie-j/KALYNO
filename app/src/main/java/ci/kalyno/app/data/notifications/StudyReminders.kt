@@ -27,6 +27,7 @@ import ci.kalyno.app.R
 import ci.kalyno.app.data.AppPrefs
 import ci.kalyno.app.data.StreakLogic
 import ci.kalyno.app.data.StreakStore
+import ci.kalyno.app.data.widget.KalynoWidget
 import ci.kalyno.app.data.dashboard.DashboardRepository
 import ci.kalyno.app.data.dashboard.MissionStatus
 import ci.kalyno.app.data.dashboard.StudentId
@@ -238,6 +239,7 @@ class StudyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
 
         // ----- Révisions urgentes (cartes dues selon FSRS) -----
         val urgent = snapshot.urgentTotal
+        KalynoWidget.saveUrgent(context, urgent)
         if (urgent <= 0) {
             manager.cancel(StudyReminders.ID_URGENT) // plus rien d'urgent : on retire l'alerte périmée
         } else if (state.getLong(KEY_URGENT_DAY, -1L) != today) {

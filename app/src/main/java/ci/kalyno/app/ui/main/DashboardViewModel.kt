@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ci.kalyno.app.data.StreakStore
+import ci.kalyno.app.data.widget.KalynoWidget
 import ci.kalyno.app.data.cloud.StreakRecorder
 import ci.kalyno.app.data.badges.BadgesRepository
 import ci.kalyno.app.data.dashboard.DashboardRepository
@@ -152,6 +153,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
             }
             try {
                 val snapshot = repository.load(levelId, studentId)
+                KalynoWidget.saveUrgent(getApplication<Application>(), snapshot.urgentTotal)
                 val goals = runCatching { badges.streakGoalStates(studentId, streakStore.current()) }
                     .getOrDefault(emptyList())
                 _state.update {
