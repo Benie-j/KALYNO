@@ -60,9 +60,10 @@ object KalynoWidget {
             val today = StreakLogic.dayOf(System.currentTimeMillis())
             // Un compteur d'hier n'est plus fiable : on l'ignore plutôt que d'afficher un chiffre faux
             val urgent = if (prefs.getLong(KEY_URGENT_DAY, -1L) == today) prefs.getInt(KEY_URGENT, 0) else 0
+            val doneToday = store.doneToday()
             val content = WidgetText.compute(
                 streak = store.current(),
-                doneToday = store.doneToday(),
+                doneToday = doneToday,
                 urgent = urgent,
                 hour = LocalTime.now().hour
             )
@@ -74,6 +75,10 @@ object KalynoWidget {
             )
             ids.forEach { id ->
                 val views = RemoteViews(context.packageName, R.layout.widget_kalyno).apply {
+                    setTextViewText(R.id.widget_badge, content.badge)
+                    // Pastille pleine : journée validée. Pastille creuse : série encore à sauver ou à lancer
+                    setInt(R.id.widget_badge, "setBackgroundResource", if (doneToday) R.drawable.widget_badge_done else R.drawable.widget_badge_pending)
+                    setTextColor(R.id.widget_badge, if (doneToday) 0xFF14213D.toInt() else 0xFFFFC24D.toInt())
                     setTextViewText(R.id.widget_title, content.title)
                     setTextViewText(R.id.widget_subtitle, content.subtitle)
                     setOnClickPendingIntent(R.id.widget_root, open)

@@ -38,15 +38,23 @@ class WidgetTextTest {
     }
 
     @Test fun ilSeFaitTardNeJoueQueSiLaSerieEstEnDanger() {
-        assertEquals("Lève ton soleil", WidgetText.compute(0, false, 0, 20).title)
+        assertEquals("Aucune série en cours", WidgetText.compute(0, false, 0, 20).title)
         assertEquals("Série de 4 jours", WidgetText.compute(4, true, 0, 20).title)
     }
 
     @Test fun sansSerieOnInviteACommencer() {
         val c = WidgetText.compute(streak = 0, doneToday = false, urgent = 5, hour = 8)
-        assertEquals("Lève ton soleil", c.title)
+        assertEquals("Aucune série en cours", c.title)
         assertEquals("5 cartes à revoir", c.subtitle)
-        assertEquals("Commence une leçon aujourd'hui", WidgetText.compute(0, false, 0, 8).subtitle)
+        assertEquals("Une leçon aujourd'hui et ta série démarre", WidgetText.compute(0, false, 0, 8).subtitle)
+    }
+
+    @Test fun pastilleMontreLaSerie() {
+        assertEquals("0", WidgetText.compute(0, false, 0, 8).badge)
+        assertEquals("7", WidgetText.compute(7, true, 0, 8).badge)
+        assertEquals("99", WidgetText.compute(99, false, 0, 8).badge)
+        assertEquals("99+", WidgetText.compute(100, false, 0, 8).badge)
+        assertEquals("0", WidgetText.compute(-3, false, 0, 8).badge)
     }
 
     @Test fun aucunEmojiNiTexteVide() {
