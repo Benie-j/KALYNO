@@ -24,7 +24,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:maxLines="2"
-        android:text="Ouvre l'appli pour réviser"
+        android:text="Ouvre KALYNO pour réviser"
         android:textColor="#FFD9A0"
         android:textSize="13sp" />
 </LinearLayout>
