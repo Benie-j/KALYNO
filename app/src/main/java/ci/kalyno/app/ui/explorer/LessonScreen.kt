@@ -1,5 +1,8 @@
 package ci.kalyno.app.ui.explorer
 
+import android.net.Uri
+import android.widget.MediaController
+import android.widget.VideoView
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -36,7 +40,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,20 +97,25 @@ fun LessonScreen(
     val rows = remember(chapter, sessionId) { if (sessionId == null) buildLessonRows(chapter) else buildSessionRows(chapter, sessionId) }
     val hasComplement = sessionId == null && !chapter.complement.isNullOrBlank()
     val revealed = remember(chapter.id) { HashSet<String>() }
+    // Vidéo pédagogique : uniquement dans la vue complète (pas dans une séance isolée).
+    val videoUrl = remember(chapter, sessionId) {
+        if (sessionId == null) chapter.capsules.firstNotNullOfOrNull { it.videoUrl?.takeIf { url -> url.isNotBlank() } } else null
+    }
+    val videoOffset = if (videoUrl != null) 1 else 0
 
     // Index 0 = hero ; chaque ligne occupe index (i + 1) ; cette correspondance doit rester
     // synchronisée avec l'ordre des `item { }` du LazyColumn plus bas.
     // Avec des séances : une puce par séance. Sans séance : une puce par bloc titré (comportement historique).
-    val jumpTargets = remember(rows) {
+    val jumpTargets = remember(rows, videoOffset) {
         val hasSessions = sessionId == null && rows.any { it is LessonRow.Header }
         buildList {
             add(JumpTarget(0, "Début"))
             rows.forEachIndexed { i, row ->
                 when {
-                    row is LessonRow.Header -> add(JumpTarget(i + 1, "Séance ${row.group.number}"))
+                    row is LessonRow.Header -> add(JumpTarget(i + 1 + videoOffset, "Séance ${row.group.number}"))
                     row is LessonRow.Block && !hasSessions -> {
                         val label = row.block.title?.trim()
-                        if (!label.isNullOrEmpty()) add(JumpTarget(i + 1, label))
+                        if (!label.isNullOrEmpty()) add(JumpTarget(i + 1 + videoOffset, label))
                     }
                 }
             }
@@ -199,6 +210,14 @@ fun LessonScreen(
                 item(key = "hero") {
                     RevealOnAppear(id = "hero", index = 0, revealed = revealed, bottomSpace = 20.dp) {
                         LessonHero(chapter)
+                    }
+                }
+
+                if (videoUrl != null) {
+                    item(key = "video") {
+                        RevealOnAppear(id = "video", index = 1, revealed = revealed, bottomSpace = 20.dp) {
+                            LessonVideoPlayer(url = videoUrl)
+                        }
                     }
                 }
 
@@ -396,4 +415,33 @@ private fun LessonHero(chapter: ExplorerChapter) {
             }
         }
     }
+}
+
+
+/** Lecteur de la vidéo pédagogique (VideoView + MediaController) ; la lecture est arrêtée à la fermeture de l'écran. */
+@Composable
+private fun LessonVideoPlayer(url: String) {
+    val context = LocalContext.current
+    val videoView = remember(url) { VideoView(context) }
+    DisposableEffect(videoView) {
+        onDispose {
+            videoView.stopPlayback()
+        }
+    }
+    AndroidView(
+        factory = {
+            videoView.apply {
+                val controller = MediaController(context)
+                controller.setAnchorView(this)
+                setMediaController(controller)
+                setVideoURI(Uri.parse(url))
+                setOnPreparedListener { seekTo(1) }
+            }
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(220.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.Black)
+    )
 }
