@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ci.kalyno.app.data.LearningCapsule
+import ci.kalyno.app.data.LearningCard
 import ci.kalyno.app.data.LearningFigure
 import ci.kalyno.app.ui.components.rememberHaptic
 import ci.kalyno.app.ui.theme.KalynoAmberDeep
@@ -79,7 +80,9 @@ data class LessonBlock(
     /** Paragraphes déjà découpés (séparés par une ligne vide dans le back-end). */
     val paragraphs: List<String>,
     /** Figures du bloc : à l'endroit des repères [[figure:id]] du texte, sinon sous le texte (vide par défaut). */
-    val figures: List<LearningFigure> = emptyList()
+    val figures: List<LearningFigure> = emptyList(),
+    /** Questions « Teste-toi » affichées à la fin du bloc (QCM du bloc ; vide s'il n'y en a pas). */
+    val checkCards: List<LearningCard> = emptyList()
 ) {
     /** Texte et figures dans l'ordre d'affichage (voir [layoutBodyWithFigures]). */
     val layout: BodyLayout = layoutBodyWithFigures(paragraphs, figures)
@@ -123,7 +126,8 @@ fun LearningCapsule.toLessonBlock(): LessonBlock {
         } else {
             body.split(Regex("\\n\\s*\\n")).map { it.trim() }.filter { it.isNotEmpty() }
         },
-        figures = figures
+        figures = figures,
+        checkCards = miniCheckCards()
     )
 }
 

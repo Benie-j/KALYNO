@@ -258,6 +258,10 @@ fun LessonScreen(
                                 RevealOnAppear(id = page.key, index = 0, revealed = revealed, bottomSpace = 0.dp) {
                                     LessonBlockView(page.block)
                                 }
+                                if (page.block.checkCards.isNotEmpty()) {
+                                    Spacer(Modifier.height(16.dp))
+                                    BlockMiniCheck(page.block.checkCards)
+                                }
                             }
                             LessonPage.Complement -> RevealOnAppear(id = page.key, index = 0, revealed = revealed, bottomSpace = 0.dp) {
                                 LessonComplementCard(complement = chapter.complement.orEmpty())

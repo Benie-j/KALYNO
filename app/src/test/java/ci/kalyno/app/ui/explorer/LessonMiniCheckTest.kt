@@ -1,0 +1,61 @@
+package ci.kalyno.app.ui.explorer
+
+import ci.kalyno.app.data.LearningCapsule
+import ci.kalyno.app.data.LearningCard
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LessonMiniCheckTest {
+
+    private fun card(
+        id: String,
+        kind: String = "qcm",
+        choices: List<String> = listOf("a", "b", "c"),
+        correct: Int? = 1
+    ) = LearningCard(
+        id = id, capsuleId = "cap", kind = kind, front = "Question $id", back = null,
+        choices = choices, correctIndex = correct, explanation = null
+    )
+
+    private fun capsule(vararg cards: LearningCard) =
+        LearningCapsule(id = "cap", title = "Bloc", body = "<p>Texte</p>", minutes = 1, cards = cards.toList())
+
+    @Test fun garde_les_qcm_exploitables() {
+        val result = capsule(card("1"), card("2")).miniCheckCards()
+        assertEquals(listOf("1", "2"), result.map { it.id })
+    }
+
+    @Test fun limite_a_deux_questions() {
+        val result = capsule(card("1"), card("2"), card("3")).miniCheckCards()
+        assertEquals(listOf("1", "2"), result.map { it.id })
+    }
+
+    @Test fun ignore_les_cartes_qui_ne_sont_pas_des_qcm() {
+        val result = capsule(card("1", kind = "cloze"), card("2", kind = "flashcard"), card("3")).miniCheckCards()
+        assertEquals(listOf("3"), result.map { it.id })
+    }
+
+    @Test fun ignore_les_qcm_sans_bonne_reponse_valide() {
+        val result = capsule(
+            card("1", correct = null),
+            card("2", correct = 5),
+            card("3", choices = listOf("seul")),
+            card("4")
+        ).miniCheckCards()
+        assertEquals(listOf("4"), result.map { it.id })
+    }
+
+    @Test fun type_qcm_reconnu_quelle_que_soit_la_casse() {
+        assertEquals(1, capsule(card("1", kind = " QCM ")).miniCheckCards().size)
+    }
+
+    @Test fun bloc_sans_carte_n_a_pas_de_verification() {
+        assertTrue(capsule().miniCheckCards().isEmpty())
+        assertTrue(capsule().toLessonBlock().checkCards.isEmpty())
+    }
+
+    @Test fun le_bloc_porte_ses_questions() {
+        assertEquals(2, capsule(card("1"), card("2"), card("3")).toLessonBlock().checkCards.size)
+    }
+}
