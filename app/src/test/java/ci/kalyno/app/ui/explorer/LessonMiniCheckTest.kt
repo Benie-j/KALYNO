@@ -18,8 +18,8 @@ class LessonMiniCheckTest {
         choices = choices, correctIndex = correct, explanation = null
     )
 
-    private fun capsule(vararg cards: LearningCard) =
-        LearningCapsule(id = "cap", title = "Bloc", body = "<p>Texte</p>", minutes = 1, cards = cards.toList())
+    private fun capsule(vararg cards: LearningCard, kind: String = "text") =
+        LearningCapsule(id = "cap", title = "Bloc", body = "<p>Texte</p>", minutes = 1, cards = cards.toList(), kind = kind)
 
     @Test fun garde_les_qcm_exploitables() {
         val result = capsule(card("1"), card("2")).miniCheckCards()
@@ -57,5 +57,28 @@ class LessonMiniCheckTest {
 
     @Test fun le_bloc_porte_ses_questions() {
         assertEquals(2, capsule(card("1"), card("2"), card("3")).toLessonBlock().checkCards.size)
+    }
+
+    @Test fun l_introduction_n_affiche_pas_de_teste_toi_au_debut() {
+        val intro = capsule(card("1"), card("2"), kind = "intro").toLessonBlock()
+        assertTrue(intro.checkCards.isEmpty())
+        assertEquals(listOf("1", "2"), intro.reviewCards.map { it.id })
+    }
+
+    @Test fun un_bloc_de_cours_n_a_pas_de_questions_de_revision() {
+        val bloc = capsule(card("1"), card("2")).toLessonBlock()
+        assertEquals(2, bloc.checkCards.size)
+        assertTrue(bloc.reviewCards.isEmpty())
+    }
+
+    @Test fun la_revision_est_repartie_sur_toute_la_liste() {
+        val cards = (1..12).map { card(it.toString()) }.toTypedArray()
+        val result = capsule(*cards, kind = "intro").reviewCards()
+        assertEquals(listOf("1", "6", "12"), result.map { it.id })
+    }
+
+    @Test fun la_revision_garde_tout_quand_il_y_a_peu_de_questions() {
+        assertEquals(listOf("1", "2"), capsule(card("1"), card("2"), kind = "intro").reviewCards().map { it.id })
+        assertTrue(capsule(kind = "intro").reviewCards().isEmpty())
     }
 }

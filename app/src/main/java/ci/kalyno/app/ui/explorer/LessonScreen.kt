@@ -154,6 +154,10 @@ fun LessonScreen(
     var textScale by remember { mutableStateOf(textSizeStore.scale) }
     val baseDensity = LocalDensity.current
     val lessonDensity = remember(baseDensity, textScale) { Density(baseDensity.density, baseDensity.fontScale * textScale) }
+    // Questions qui portent sur toute la leçon (rattachées à l'introduction) : proposées à la fin, une fois le cours lu.
+    val reviewCards = remember(pages) {
+        pages.filterIsInstance<LessonPage.Block>().flatMap { it.block.reviewCards }.take(REVIEW_MAX_QUESTIONS)
+    }
     val pagerState = rememberPagerState(initialPage = startPage, pageCount = { pages.size })
     val completedNow by rememberUpdatedState(isCompleted)
     LaunchedEffect(pagerState, pages, lessonKey) {
@@ -301,6 +305,10 @@ fun LessonScreen(
 
                         // Validation explicite après le dernier bloc : tant que l'élève n'appuie pas, la leçon reste non terminée
                         if (isLast && page !is LessonPage.Empty) {
+                            if (reviewCards.isNotEmpty()) {
+                                Spacer(Modifier.height(24.dp))
+                                BlockMiniCheck(reviewCards, title = "TESTE-TOI · RÉVISION", scope = "pour réviser toute la leçon")
+                            }
                             Spacer(Modifier.height(24.dp))
                             LessonFinishBar(
                                 isCompleted = isCompleted,

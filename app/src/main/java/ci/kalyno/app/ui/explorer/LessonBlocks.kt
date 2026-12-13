@@ -81,8 +81,13 @@ data class LessonBlock(
     val paragraphs: List<String>,
     /** Figures du bloc : à l'endroit des repères [[figure:id]] du texte, sinon sous le texte (vide par défaut). */
     val figures: List<LearningFigure> = emptyList(),
-    /** Questions « Teste-toi » affichées à la fin du bloc (QCM du bloc ; vide s'il n'y en a pas). */
-    val checkCards: List<LearningCard> = emptyList()
+    /** Questions « Teste-toi » affichées à la fin du bloc (QCM du bloc ; vide s'il n'y en a pas, et toujours vide pour l'introduction). */
+    val checkCards: List<LearningCard> = emptyList(),
+    /**
+     * Questions portant sur toute la leçon, rattachées au bloc d'introduction : elles ne s'affichent pas sous
+     * l'introduction (l'élève n'a encore rien lu) mais à la fin de la leçon.
+     */
+    val reviewCards: List<LearningCard> = emptyList()
 ) {
     /** Texte et figures dans l'ordre d'affichage (voir [layoutBodyWithFigures]). */
     val layout: BodyLayout = layoutBodyWithFigures(paragraphs, figures)
@@ -127,7 +132,8 @@ fun LearningCapsule.toLessonBlock(): LessonBlock {
             body.split(Regex("\\n\\s*\\n")).map { it.trim() }.filter { it.isNotEmpty() }
         },
         figures = figures,
-        checkCards = miniCheckCards()
+        checkCards = if (type == LessonBlockType.INTRO) emptyList() else miniCheckCards(),
+        reviewCards = if (type == LessonBlockType.INTRO) reviewCards() else emptyList()
     )
 }
 

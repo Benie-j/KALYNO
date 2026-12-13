@@ -42,13 +42,28 @@ const val MINI_CHECK_MAX_QUESTIONS = 2
  * Cartes d'un bloc utilisables pour la mini-vérification : des QCM à une seule bonne réponse, avec au moins deux choix
  * et une bonne réponse qui existe. Les autres types de cartes (cloze, flashcard) restent réservés au Dojo.
  */
-fun LearningCapsule.miniCheckCards(max: Int = MINI_CHECK_MAX_QUESTIONS): List<LearningCard> =
-    cards.filter { card ->
-        val answer = card.correctIndex
-        card.kind.trim().equals("qcm", ignoreCase = true) &&
-            card.choices.size >= 2 &&
-            answer != null && answer in card.choices.indices
-    }.take(max)
+fun LearningCapsule.miniCheckCards(max: Int = MINI_CHECK_MAX_QUESTIONS): List<LearningCard> = eligibleQcm().take(max)
+
+private fun LearningCapsule.eligibleQcm(): List<LearningCard> = cards.filter { card ->
+    val answer = card.correctIndex
+    card.kind.trim().equals("qcm", ignoreCase = true) &&
+        card.choices.size >= 2 &&
+        answer != null && answer in card.choices.indices
+}
+
+/** Nombre de questions de révision proposées en fin de leçon. */
+const val REVIEW_MAX_QUESTIONS = 3
+
+/**
+ * Questions de révision de toute la leçon : les QCM rattachés au bloc d'introduction (« Résumé du cours »). Elles
+ * portent sur l'ensemble du cours, donc on les propose à la fin, une fois la leçon lue, et non au début. On les
+ * prend réparties sur toute la liste plutôt que les premières, pour couvrir des parties différentes du cours.
+ */
+fun LearningCapsule.reviewCards(max: Int = REVIEW_MAX_QUESTIONS): List<LearningCard> {
+    val all = eligibleQcm()
+    if (max <= 1 || all.size <= max) return all.take(max)
+    return (0 until max).map { all[it * (all.size - 1) / (max - 1)] }.distinct()
+}
 
 /**
  * « Teste-toi » : une ou deux questions du bloc qui vient d'être lu, repliées par défaut pour ne pas allonger la page.
@@ -56,7 +71,12 @@ fun LearningCapsule.miniCheckCards(max: Int = MINI_CHECK_MAX_QUESTIONS): List<Le
  * répétition espacée du Dojo.
  */
 @Composable
-fun BlockMiniCheck(cards: List<LearningCard>, modifier: Modifier = Modifier) {
+fun BlockMiniCheck(
+    cards: List<LearningCard>,
+    modifier: Modifier = Modifier,
+    title: String = "TESTE-TOI",
+    scope: String = "sur ce bloc"
+) {
     if (cards.isEmpty()) return
     val haptic = rememberHaptic()
     var open by rememberSaveable(cards.first().id) { mutableStateOf(false) }
@@ -80,9 +100,9 @@ fun BlockMiniCheck(cards: List<LearningCard>, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(text = "TESTE-TOI", color = KalynoBlue, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                Text(text = title, color = KalynoBlue, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
                 Text(
-                    text = if (cards.size == 1) "1 question sur ce bloc" else "${cards.size} questions sur ce bloc",
+                    text = if (cards.size == 1) "1 question $scope" else "${cards.size} questions $scope",
                     color = KalynoText,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
