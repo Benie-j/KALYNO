@@ -14,6 +14,8 @@ import ci.kalyno.app.data.dojo.DojoStagePolicy
 import ci.kalyno.app.data.dojo.SessionRetry
 import ci.kalyno.app.data.lessons.LessonProgressRepository
 import ci.kalyno.app.data.srs.CardProgressEntity
+import ci.kalyno.app.data.srs.ExamReadiness
+import ci.kalyno.app.data.srs.ExamReadinessReport
 import ci.kalyno.app.data.srs.FlashcardEntity
 import ci.kalyno.app.data.srs.ReviewLogEntity
 import ci.kalyno.app.data.srs.ReviewRating
@@ -61,7 +63,9 @@ class DashboardRepository(context: Context) {
         /** Probabilite moyenne de retention (courbe de l'oubli FSRS), null si aucune carte revisee. */
         val retentionScore: Float?,
         /** Derniere lecon ouverte dans l'Explorer ("Reprendre l'aventure"), null si aucune encore. */
-        val lastLesson: LastLessonUi?
+        val lastLesson: LastLessonUi?,
+        /** Score de préparation à l'examen (null tant qu'aucune date d'examen n'est publiée). */
+        val readiness: ExamReadinessReport? = null
     )
 
     // ----- Synchronisation en arrière-plan -----
@@ -270,6 +274,14 @@ class DashboardRepository(context: Context) {
         val masteredCards = MasteryCalculator.cards(masteredRows, now)
         val masteredCount = masteredNotions.size
 
+        // ----- Score de préparation : la probabilité de se souvenir de chaque carte le jour de l'examen -----
+        val examDaysLeft = examLookup.await()
+            ?.let { SrsEngine.daysUntil(now, it) }
+            ?.takeIf { it >= 0 }
+        val readiness = examDaysLeft?.let { left ->
+            ExamReadiness.report(srs.readinessRows(studentId).map { it.toCard() }, now, left)
+        }
+
         Snapshot(
             mission = when (status) {
                 MissionStatus.READY -> mission
@@ -287,14 +299,13 @@ class DashboardRepository(context: Context) {
             urgentTotal = urgentItems.size,
             urgentTopics = topics,
             urgentItems = urgentItems.take(SrsConfig.SESSION_SIZE),
-            examDaysLeft = examLookup.await()
-                ?.let { SrsEngine.daysUntil(now, it) }
-                ?.takeIf { it >= 0 },
+            examDaysLeft = examDaysLeft,
             masteredCount = masteredCount,
             masteredNotions = masteredNotions,
             masteredCards = masteredCards,
             retentionScore = retentionScore,
-            lastLesson = lastLessonOf(studentId, subjectNames, introduced, sessionLabels)
+            lastLesson = lastLessonOf(studentId, subjectNames, introduced, sessionLabels),
+            readiness = readiness
         )
     }
 

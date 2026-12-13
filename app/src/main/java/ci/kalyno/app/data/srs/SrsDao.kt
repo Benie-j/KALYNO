@@ -101,6 +101,26 @@ interface SrsDao {
     )
     suspend fun getDueCards(studentId: String, nowMillis: Long): List<CardWithContext>
 
+    /** Toutes les cartes du programme de l'élève avec leur mémoire FSRS : sert au score de préparation à l'examen. */
+    @Query(
+        """
+        SELECT
+            f.subjectId AS subjectId,
+            s.name AS subjectName,
+            s.coefficient AS coefficient,
+            f.chapitre AS chapter,
+            p.stability AS stability,
+            p.lastReviewedAt AS lastReviewedAt,
+            p.repetitions AS repetitions,
+            p.intervalDays AS intervalDays
+        FROM card_progress p
+        INNER JOIN flashcards f ON f.id = p.flashcardId
+        INNER JOIN subjects s ON s.id = f.subjectId
+        WHERE p.studentId = :studentId
+        """
+    )
+    suspend fun readinessRows(studentId: String): List<ReadinessRow>
+
     /** Niveau Dojo de plusieurs cartes d'un coup (cartes jamais révisées : absentes du résultat = niveau 0). */
     @Query("SELECT flashcardId, dojoStage FROM card_progress WHERE studentId = :studentId AND flashcardId IN (:ids)")
     suspend fun stagesFor(studentId: String, ids: List<String>): List<CardStageRow>
@@ -189,6 +209,20 @@ data class MasteredCardRow(
     /** Séance de la carte (null = carte sans séance). */
     val sessionId: String? = null
 )
+
+/** Carte du programme pour le calcul du score de préparation à l'examen. */
+data class ReadinessRow(
+    val subjectId: String,
+    val subjectName: String,
+    val coefficient: Float,
+    val chapter: String,
+    val stability: Double,
+    val lastReviewedAt: Long?,
+    val repetitions: Int,
+    val intervalDays: Int
+) {
+    fun toCard() = ReadinessCard(subjectId, subjectName, coefficient, chapter, stability, lastReviewedAt, repetitions, intervalDays)
+}
 
 /** Ligne minimale pour le calcul de la grille KPI (notions maitrisees, retention). */
 data class MasteryRow(

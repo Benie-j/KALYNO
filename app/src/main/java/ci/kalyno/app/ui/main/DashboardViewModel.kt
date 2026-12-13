@@ -176,7 +176,8 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                         masteredNotions = snapshot.masteredNotions,
                         masteredCards = snapshot.masteredCards,
                         retentionScore = snapshot.retentionScore,
-                        lastLesson = snapshot.lastLesson
+                        lastLesson = snapshot.lastLesson,
+                        readiness = snapshot.readiness
                     )
                 }
             } catch (e: CancellationException) {

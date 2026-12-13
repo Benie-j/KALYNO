@@ -160,6 +160,8 @@ data class DashboardUiState(
     val lastLesson: LastLessonUi? = null,
     /** Intitulé de l'examen publié par l'admin (compte à rebours de l'Accueil). */
     val examLabel: String? = null,
+    /** Score de préparation à l'examen (probabilité de se souvenir le jour J) ; null sans date d'examen. */
+    val readiness: ci.kalyno.app.data.srs.ExamReadinessReport? = null,
     /** Citation du jour publiée par l'admin ; null tant qu'aucune n'est disponible. */
     val dailyQuote: DailyQuote? = null,
     /** Faux tant que la citation n'a pas fini de se charger (affiche un squelette). */

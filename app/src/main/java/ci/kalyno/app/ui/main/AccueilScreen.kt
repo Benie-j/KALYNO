@@ -253,6 +253,8 @@ fun AccueilScreen(
                     }
                 }
 
+                state.readiness?.let { ExamReadinessCard(report = it, modifier = Modifier.entrance(2)) }
+
                 if (state.examDaysLeft == null) {
                     state.heroMessage?.takeIf { it.isNotBlank() }?.let {
                         CoachNote(text = it, modifier = Modifier.entrance(2))
