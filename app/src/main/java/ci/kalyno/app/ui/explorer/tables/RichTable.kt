@@ -3,6 +3,8 @@ package ci.kalyno.app.ui.explorer.tables
 import ci.kalyno.app.ui.theme.adaptContentText
 import ci.kalyno.app.ui.theme.adaptContentBackground
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +20,7 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -29,6 +32,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import ci.kalyno.app.ui.explorer.RichText
+import ci.kalyno.app.ui.theme.KalynoBlue
 
 /**
  * Contenu contenant des tableaux : le HTML est découpé en morceaux. Les morceaux sans tableau repartent
@@ -77,7 +81,13 @@ internal fun RichTable(raw: String, color: Color, fontSize: TextUnit, lineHeight
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val availablePx = constraints.maxWidth
-            Box(Modifier.horizontalScroll(rememberScrollState())) {
+            val frame = RoundedCornerShape(12.dp)
+            Box(
+                Modifier
+                    .clip(frame)
+                    .border(1.dp, color.copy(alpha = 0.25f), frame)
+                    .horizontalScroll(rememberScrollState())
+            ) {
                 TableGrid(table, availablePx) {
                     for (p in table.placed) TableCellView(p, table, color, cellSize, cellLine)
                 }
@@ -90,12 +100,14 @@ internal fun RichTable(raw: String, color: Color, fontSize: TextUnit, lineHeight
 private fun TableCellView(p: PlacedCell, table: HtmlTable, color: Color, fontSize: TextUnit, lineHeight: TextUnit) {
     val cell = p.cell
     val density = LocalDensity.current
-    val lineColorDefault = table.borderColor?.let { adaptContentBackground(Color(it)) } ?: color.copy(alpha = 0.85f)
+    val lineColorDefault = table.borderColor?.let { adaptContentBackground(Color(it)) } ?: color.copy(alpha = 0.3f)
     val tableLinePx = with(density) { table.borderDp.dp.toPx() }
     val cellLinePx = cell.borderDp?.let { with(density) { it.dp.toPx() } }
     val cellLineColor = cell.borderColor?.let { adaptContentBackground(Color(it)) }
     val bg = cell.background?.let { adaptContentBackground(Color(it)) }
-        ?: if (cell.header) color.copy(alpha = 0.07f) else table.background?.let { adaptContentBackground(Color(it)) } ?: Color.Transparent
+        ?: if (cell.header) KalynoBlue.copy(alpha = 0.14f)
+        else table.background?.let { adaptContentBackground(Color(it)) }
+            ?: if (p.row > 0 && p.row % 2 == 0) color.copy(alpha = 0.04f) else Color.Transparent
     val textColor = cell.textColor?.let { adaptContentText(Color(it)) } ?: color
     val h = when (cell.align ?: if (cell.header) CellAlign.CENTER else CellAlign.START) {
         CellAlign.START -> -1f
@@ -112,7 +124,7 @@ private fun TableCellView(p: PlacedCell, table: HtmlTable, color: Color, fontSiz
         h > 0f -> TextAlign.End
         else -> TextAlign.Center
     }
-    val pad = (cell.paddingDp ?: 6f).dp
+    val pad = (cell.paddingDp ?: 9f).dp
     // Cellule vide (&nbsp; de l'éditeur) : rien à afficher. Texte brut : on décode les entités, comme un paragraphe.
     val shown = when {
         cell.isBlank -> ""
