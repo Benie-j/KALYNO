@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,12 +37,14 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -131,7 +134,19 @@ fun LessonScreen(
             if (isEmpty()) add(LessonPage.Empty)
         }
     }
-    val pagerState = rememberPagerState(pageCount = { pages.size })
+    // Reprise : on rouvre la leçon au dernier bloc lu. Une leçon déjà terminée se relit depuis le début.
+    val context = LocalContext.current
+    val positionStore = remember { LessonPositionStore(context) }
+    val lessonKey = remember(chapter.id, sessionId) { LessonPositionStore.keyFor(chapter.id, sessionId) }
+    val startPage = remember {
+        if (isCompleted) 0 else positionStore.lastPageKey(lessonKey)?.let { saved -> pages.indexOfFirst { it.key == saved } }?.coerceAtLeast(0) ?: 0
+    }
+    val pagerState = rememberPagerState(initialPage = startPage, pageCount = { pages.size })
+    LaunchedEffect(pagerState, pages, lessonKey) {
+        snapshotFlow { pagerState.currentPage }.collect { index ->
+            pages.getOrNull(index)?.let { positionStore.save(lessonKey, it.key) }
+        }
+    }
 
     // Raccourcis : une puce par séance, ou (sans séance) une puce par bloc titré ; la page 0 est « Début ».
     val jumpTargets = remember(pages) {
@@ -177,11 +192,13 @@ fun LessonScreen(
             KalynoSvgIcon(name = iconAssetFor(chapter.subjectIconKey), size = 18.dp, tint = KalynoBlue)
             Spacer(Modifier.width(8.dp))
             Text(
-                text = chapter.subjectName,
+                // Le grand bandeau n'est que sur la première page : ensuite, le titre de la leçon en petit le remplace.
+                text = if (pagerState.currentPage == 0) chapter.subjectName else chapter.title,
                 color = KalynoBlue,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
             ReportFlagButton(
