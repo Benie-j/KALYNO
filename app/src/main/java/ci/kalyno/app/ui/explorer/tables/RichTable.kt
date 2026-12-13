@@ -167,8 +167,9 @@ private fun TableGrid(table: HtmlTable, availablePx: Int, content: @Composable (
         val rows = table.rowCount
         if (placed.isEmpty() || measurables.size != placed.size || n == 0) return@Layout layout(0, 0) {}
 
-        // 1) largeur naturelle de chaque cellule (sans retour à la ligne)
-        val natW = IntArray(placed.size) { measurables[it].measure(Constraints()).width }
+        // 1) largeur naturelle de chaque cellule (sans retour à la ligne). Compose interdit de mesurer deux fois le
+        // même enfant (« measure() may not be called multiple times ») : on interroge ses dimensions intrinsèques.
+        val natW = IntArray(placed.size) { measurables[it].maxIntrinsicWidth(Constraints.Infinity) }
 
         // 2) largeur naturelle de chaque colonne
         val natural = IntArray(n)
@@ -223,7 +224,7 @@ private fun TableGrid(table: HtmlTable, availablePx: Int, content: @Composable (
 
         // 4) hauteur des lignes
         val cellW = IntArray(placed.size) { i -> (placed[i].col until placed[i].col + placed[i].colSpan).sumOf { widths[it] } }
-        val needH = IntArray(placed.size) { i -> measurables[i].measure(Constraints(minWidth = cellW[i], maxWidth = cellW[i])).height }
+        val needH = IntArray(placed.size) { i -> measurables[i].minIntrinsicHeight(cellW[i]) }
         val rowH = IntArray(rows)
         placed.forEachIndexed { i, p -> if (p.rowSpan == 1) rowH[p.row] = maxOf(rowH[p.row], needH[i]) }
         val spans = placed.indices.filter { placed[it].rowSpan > 1 }.sortedBy { placed[it].rowSpan }
