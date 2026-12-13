@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -216,6 +217,14 @@ private fun parseRich(html: String): List<RBlock> {
     val stack = ArrayList<Boolean>()
     val ordered = ArrayList<Boolean>()
     val counters = ArrayList<Int>()
+    // Profondeur de <blockquote> : tout paragraphe d'une remarque reste dans la remarque (et pas seulement son titre).
+    var quoteDepth = 0
+
+    fun baseKind(): RKind = when {
+        activeBoxBorder != null -> RKind.BOX
+        quoteDepth > 0 -> RKind.QUOTE
+        else -> RKind.P
+    }
 
     fun flush() {
         if (!empty) blocks.add(RBlock(kind, builder.toAnnotatedString(), blockFracs, blockMaths, activeBoxBorder, activeBoxBackground))
@@ -288,7 +297,7 @@ private fun parseRich(html: String): List<RBlock> {
 
     fun openTag(name: String, raw: String) {
         when (name) {
-            "p" -> { flush(); kind = if (activeBoxBorder != null) RKind.BOX else RKind.P }
+            "p" -> { flush(); kind = baseKind() }
             "div" -> {
                 val border = BORDER_RE.find(raw)?.let { hexColor(it.groupValues[1]) }?.let { adaptContentBackground(it) }
                 val background = BG_RE.find(raw)?.let { hexColor(it.groupValues[1]) }?.let { adaptContentBackground(it) }
@@ -303,7 +312,7 @@ private fun parseRich(html: String): List<RBlock> {
                 }
             }
             "h1", "h2", "h3" -> { flush(); kind = RKind.H }
-            "blockquote" -> { flush(); kind = RKind.QUOTE }
+            "blockquote" -> { flush(); quoteDepth++; kind = RKind.QUOTE }
             "ul" -> { ordered.add(false); counters.add(0) }
             "ol" -> { ordered.add(true); counters.add(0) }
             "li" -> {
@@ -336,7 +345,8 @@ private fun parseRich(html: String): List<RBlock> {
 
     fun closeTag(name: String) {
         when (name) {
-            "p", "h1", "h2", "h3", "blockquote", "li" -> { flush(); kind = if (activeBoxBorder != null) RKind.BOX else RKind.P }
+            "p", "h1", "h2", "h3", "li" -> { flush(); kind = baseKind() }
+            "blockquote" -> { flush(); if (quoteDepth > 0) quoteDepth--; kind = baseKind() }
             "div" -> { flush(); activeBoxBorder = null; activeBoxBackground = null; kind = RKind.P }
             "ul", "ol" -> {
                 if (ordered.isNotEmpty()) ordered.removeAt(ordered.lastIndex)
@@ -509,12 +519,45 @@ fun RichText(
     }
     val blocks = remember(renderedHtml) { parseRich(renderedHtml) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (block in blocks) RichBlockView(block, color, fontSize, lineHeight, fontWeight, fontStyle, textAlign)
+        var i = 0
+        while (i < blocks.size) {
+            if (blocks[i].kind == RKind.QUOTE) {
+                // Les paragraphes consécutifs d'une même remarque forment UN encadré.
+                var j = i
+                while (j < blocks.size && blocks[j].kind == RKind.QUOTE) j++
+                RichQuoteGroup(blocks.subList(i, j), color, fontSize, lineHeight, fontWeight, fontStyle, textAlign)
+                i = j
+            } else {
+                RichBlockView(blocks[i], color, fontSize, lineHeight, fontWeight, fontStyle, textAlign)
+                i++
+            }
+        }
+    }
+}
+
+/** Remarque (« Distinction importante », « À distinguer »…) : un seul encadré teinté, barre d'accent à gauche. */
+@Composable
+private fun RichQuoteGroup(blocks: List<RBlock>, color: Color, fontSize: TextUnit, lineHeight: TextUnit, fontWeight: FontWeight, fontStyle: FontStyle, textAlign: TextAlign) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .clip(shape)
+            .background(KalynoBlue.copy(alpha = 0.08f))
+    ) {
+        Box(Modifier.width(4.dp).fillMaxHeight().background(KalynoBlue))
+        Column(
+            Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            for (block in blocks) RichBlockView(block, color, fontSize, lineHeight, fontWeight, fontStyle, textAlign, plainQuote = true)
+        }
     }
 }
 
 @Composable
-private fun RichBlockView(block: RBlock, color: Color, fontSize: TextUnit, lineHeight: TextUnit, fontWeight: FontWeight, fontStyle: FontStyle, textAlign: TextAlign) {
+private fun RichBlockView(block: RBlock, color: Color, fontSize: TextUnit, lineHeight: TextUnit, fontWeight: FontWeight, fontStyle: FontStyle, textAlign: TextAlign, plainQuote: Boolean = false) {
     val density = LocalDensity.current
     val inline = remember(block, color, fontSize, density) { buildInline(block, color, fontSize, density) }
     val heading = block.kind == RKind.H
@@ -532,7 +575,8 @@ private fun RichBlockView(block: RBlock, color: Color, fontSize: TextUnit, lineH
             textAlign = textAlign
         )
     }
-    when (block.kind) {
+    // Dans un encadré de remarque, le paragraphe se dessine seul : l'encadré porte déjà la barre d'accent.
+    when (if (plainQuote && block.kind == RKind.QUOTE) RKind.P else block.kind) {
         RKind.QUOTE -> Row(Modifier.height(IntrinsicSize.Min)) {
             Box(Modifier.width(3.dp).fillMaxHeight().background(KalynoBlue))
             Box(Modifier.padding(start = 10.dp)) { body() }
