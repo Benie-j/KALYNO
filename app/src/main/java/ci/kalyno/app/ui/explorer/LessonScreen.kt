@@ -32,9 +32,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -45,9 +48,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ci.kalyno.app.ui.components.KalynoIconEmptyState
@@ -142,6 +149,11 @@ fun LessonScreen(
     val startPage = remember {
         if (isCompleted) 0 else positionStore.lastPageKey(lessonKey)?.let { saved -> pages.indexOfFirst { it.key == saved } }?.coerceAtLeast(0) ?: 0
     }
+    // Taille du texte choisie par l'élève : elle s'applique à tout le contenu de la leçon (pas à l'en-tête).
+    val textSizeStore = remember { LessonTextSizeStore(context) }
+    var textScale by remember { mutableStateOf(textSizeStore.scale) }
+    val baseDensity = LocalDensity.current
+    val lessonDensity = remember(baseDensity, textScale) { Density(baseDensity.density, baseDensity.fontScale * textScale) }
     val pagerState = rememberPagerState(initialPage = startPage, pageCount = { pages.size })
     val completedNow by rememberUpdatedState(isCompleted)
     LaunchedEffect(pagerState, pages, lessonKey) {
@@ -204,6 +216,14 @@ fun LessonScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            TextSizeButton(
+                scale = textScale,
+                onClick = {
+                    textScale = LessonTextSize.next(textScale)
+                    textSizeStore.scale = textScale
+                }
+            )
+            Spacer(Modifier.width(8.dp))
             ReportFlagButton(
                 onClick = {
                     report.open(
@@ -236,6 +256,7 @@ fun LessonScreen(
         }
 
         // ----- Un bloc par page -----
+        CompositionLocalProvider(LocalDensity provides lessonDensity) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Column(modifier = Modifier.fillMaxSize()) {
                 HorizontalPager(
@@ -309,6 +330,35 @@ fun LessonScreen(
                 }
             }
             ReportLayer(report)
+        }
+        }
+    }
+}
+
+/** Bouton « Aa » de l'en-tête : change la taille du texte de la leçon (Petit, Normal, Grand, Très grand). */
+@Composable
+private fun TextSizeButton(scale: Float, onClick: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    val shape = RoundedCornerShape(50)
+    val label = LessonTextSize.label(scale)
+    Row(
+        modifier = Modifier
+            .height(44.dp)
+            .clip(shape)
+            .background(KalynoSurface)
+            .border(1.dp, KalynoOutline, shape)
+            .clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onClick()
+            }
+            .semantics { contentDescription = "Taille du texte : $label" }
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = "Aa", color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        if (scale != LessonTextSize.DEFAULT) {
+            Spacer(Modifier.width(6.dp))
+            Text(text = label, color = KalynoBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
