@@ -37,6 +37,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -142,11 +143,13 @@ fun LessonScreen(
         if (isCompleted) 0 else positionStore.lastPageKey(lessonKey)?.let { saved -> pages.indexOfFirst { it.key == saved } }?.coerceAtLeast(0) ?: 0
     }
     val pagerState = rememberPagerState(initialPage = startPage, pageCount = { pages.size })
+    val completedNow by rememberUpdatedState(isCompleted)
     LaunchedEffect(pagerState, pages, lessonKey) {
         snapshotFlow { pagerState.currentPage }.collect { index ->
-            pages.getOrNull(index)?.let { positionStore.save(lessonKey, it.key) }
+            if (!completedNow) pages.getOrNull(index)?.let { positionStore.save(lessonKey, it.key) }
         }
     }
+    LaunchedEffect(isCompleted, lessonKey) { if (isCompleted) positionStore.clear(lessonKey) }
 
     // Raccourcis : une puce par séance, ou (sans séance) une puce par bloc titré ; la page 0 est « Début ».
     val jumpTargets = remember(pages) {

@@ -336,6 +336,11 @@ private fun RoadmapStep(
 
 @Composable
 private fun LessonStepCard(lesson: ExplorerChapter, onClick: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // Une leçon à séances se reprend depuis la liste de ses séances ; ici, seulement les leçons sans séance.
+    val resume = remember(lesson.id) {
+        if (lesson.sessions.isEmpty() && !lesson.isDone()) LessonPositionStore(context).resumeLabel(lesson) else null
+    }
     KalynoCard(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
@@ -374,6 +379,11 @@ private fun LessonStepCard(lesson: ExplorerChapter, onClick: () -> Unit) {
             }
             Spacer(Modifier.width(8.dp))
             KalynoSvgIcon(name = "chevron-right", size = 20.dp, tint = KalynoMuted)
+        }
+
+        resume?.let {
+            Spacer(Modifier.height(6.dp))
+            Text(text = it, color = KalynoBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
 
         // La barre n'apparaît que pour une leçon commencée

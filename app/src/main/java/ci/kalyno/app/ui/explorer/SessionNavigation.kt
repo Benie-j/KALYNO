@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +57,8 @@ fun LessonSessionListScreen(
     onBack: () -> Unit
 ) {
     val doneCount = sessions.count { it.id in completedIds }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val positionStore = remember { LessonPositionStore(context) }
     Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
@@ -97,11 +100,15 @@ fun LessonSessionListScreen(
                 }
             }
             itemsIndexed(sessions, key = { _, s -> s.id }) { index, session ->
+                val resume = remember(chapter.id, session.id) {
+                    if (session.id in completedIds) null else positionStore.resumeLabel(chapter, session.id)
+                }
                 SessionListCard(
                     number = index + 1,
                     session = session,
                     blockCount = chapter.capsules.count { it.sessionId == session.id },
                     completed = session.id in completedIds,
+                    resume = resume,
                     onClick = { onOpenSession(session.id) }
                 )
             }
@@ -120,6 +127,7 @@ private fun SessionListCard(
     session: LearningSession,
     blockCount: Int,
     completed: Boolean,
+    resume: String?,
     onClick: () -> Unit
 ) {
     KalynoCard(
@@ -162,6 +170,9 @@ private fun SessionListCard(
                     )
                 }
                 Text(text = "$blockCount bloc(s)", color = KalynoMuted, fontSize = 12.sp)
+                resume?.let {
+                    Text(text = it, color = KalynoBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
             }
             KalynoSvgIcon(name = "chevron-right", size = 18.dp, tint = KalynoMuted)
         }
