@@ -1,6 +1,14 @@
 package ci.kalyno.app.ui.explorer
 
 import ci.kalyno.app.ui.theme.KalynoSurface
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,10 +25,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -59,16 +65,33 @@ import ci.kalyno.app.ui.report.ReportLayer
 import ci.kalyno.app.ui.report.ReportTarget
 import ci.kalyno.app.ui.report.rememberReportLayerState
 
-/** Une cible de la barre de navigation rapide : un libellé et l'index de l'item visé dans le LazyColumn. */
+/** Une cible de la barre de navigation rapide : un libellé et l'index de la page visée dans le lecteur. */
 private data class JumpTarget(val index: Int, val label: String)
 
+/** Une page du lecteur : un bloc (précédé de l'en-tête de sa séance s'il ouvre une séance), le complément, ou le vide. */
+private sealed interface LessonPage {
+    val key: String
+
+    data class Block(val block: LessonBlock, val header: SessionGroup?) : LessonPage {
+        override val key: String get() = block.id
+    }
+
+    data object Complement : LessonPage {
+        override val key: String get() = "complement"
+    }
+
+    data object Empty : LessonPage {
+        override val key: String get() = "empty"
+    }
+}
+
 /**
- * Écran de leçon dynamique.
+ * Écran de leçon dynamique, lu un bloc à la fois.
  *
- * Le contenu n'est pas figé : chaque capsule configurée par l'admin devient un bloc empilé
- * (introduction, texte, règle d'or, astuce, piège). Les blocs apparaissent en cascade avec un
- * fondu + glissement vers le haut ([RevealOnAppear]). Une barre de raccourcis horizontale
- * ([LessonJumpBar]) permet de sauter directement à un bloc titré sans défiler manuellement.
+ * Chaque capsule configurée par l'admin (introduction, texte, règle d'or, astuce, piège) occupe une page :
+ * l'élève passe au bloc suivant avec le bouton « Suivant » ou en glissant le doigt, et revient en arrière de la
+ * même façon. Un bloc plus haut que l'écran défile à l'intérieur de sa page. La barre de raccourcis
+ * ([LessonJumpBar]) saute directement à une séance ou à un bloc titré.
  */
 @Composable
 fun LessonScreen(
@@ -81,10 +104,9 @@ fun LessonScreen(
     /** Non nul : affiche UNE séance (ses blocs seuls) ; `isCompleted` / `onComplete` concernent alors cette séance. */
     sessionId: String? = null,
     questionCount: Int = chapter.questionCount,
-    /** Appelé quand l'élève arrive en bas d'une leçon / séance déjà terminée : la relecture compte pour la série. */
+    /** Appelé quand l'élève arrive au dernier bloc d'une leçon / séance déjà terminée : la relecture compte pour la série. */
     onReviewed: () -> Unit = {}
 ) {
-    val listState = rememberLazyListState()
     val report = rememberReportLayerState()
     val scope = rememberCoroutineScope()
     // Séances chronologiques (Séance 1, 2…) puis leurs blocs ; les anciennes leçons restent une simple pile de blocs.
@@ -92,46 +114,52 @@ fun LessonScreen(
     val hasComplement = sessionId == null && !chapter.complement.isNullOrBlank()
     val revealed = remember(chapter.id) { HashSet<String>() }
 
-    // Index 0 = hero ; chaque ligne occupe index (i + 1) ; cette correspondance doit rester
-    // synchronisée avec l'ordre des `item { }` du LazyColumn plus bas.
-    // Avec des séances : une puce par séance. Sans séance : une puce par bloc titré (comportement historique).
-    val jumpTargets = remember(rows) {
-        val hasSessions = sessionId == null && rows.any { it is LessonRow.Header }
+    // Une page par bloc ; l'en-tête d'une séance est affiché au-dessus de son premier bloc.
+    val pages = remember(rows, hasComplement) {
+        buildList<LessonPage> {
+            var pendingHeader: SessionGroup? = null
+            for (row in rows) {
+                when (row) {
+                    is LessonRow.Header -> pendingHeader = row.group
+                    is LessonRow.Block -> {
+                        add(LessonPage.Block(row.block, pendingHeader))
+                        pendingHeader = null
+                    }
+                }
+            }
+            if (hasComplement) add(LessonPage.Complement)
+            if (isEmpty()) add(LessonPage.Empty)
+        }
+    }
+    val pagerState = rememberPagerState(pageCount = { pages.size })
+
+    // Raccourcis : une puce par séance, ou (sans séance) une puce par bloc titré ; la page 0 est « Début ».
+    val jumpTargets = remember(pages) {
+        val hasSessions = sessionId == null && pages.any { it is LessonPage.Block && it.header != null }
         buildList {
             add(JumpTarget(0, "Début"))
-            rows.forEachIndexed { i, row ->
-                when {
-                    row is LessonRow.Header -> add(JumpTarget(i + 1, "Séance ${row.group.number}"))
-                    row is LessonRow.Block && !hasSessions -> {
-                        val label = row.block.title?.trim()
-                        if (!label.isNullOrEmpty()) add(JumpTarget(i + 1, label))
-                    }
+            pages.forEachIndexed { i, page ->
+                if (i == 0 || page !is LessonPage.Block) return@forEachIndexed
+                if (hasSessions) {
+                    page.header?.let { add(JumpTarget(i, "Séance ${it.number}")) }
+                } else {
+                    val label = page.block.title?.trim()
+                    if (!label.isNullOrEmpty()) add(JumpTarget(i, label))
                 }
             }
         }
     }
 
-    // Progression de lecture (fine barre sous l'en-tête), dérivée du LazyListState.
-    val readProgress by remember {
-        derivedStateOf {
-            val info = listState.layoutInfo
-            val total = info.totalItemsCount
-            if (total <= 1) {
-                0f
-            } else {
-                val index = listState.firstVisibleItemIndex
-                val visible = info.visibleItemsInfo.firstOrNull { it.index == index }
-                val within = visible?.let { (-it.offset).toFloat() / it.size.coerceAtLeast(1) }
-                    ?.coerceIn(0f, 1f) ?: 0f
-                ((index + within) / (total - 1)).coerceIn(0f, 1f)
-            }
-        }
-    }
+    // Progression de lecture (fine barre sous l'en-tête) : page courante sur nombre de pages.
+    val readProgress by animateFloatAsState(
+        targetValue = (pagerState.currentPage + 1f) / pages.size.coerceAtLeast(1),
+        label = "lessonProgress"
+    )
 
-    // Puce active : la dernière cible dont l'index est déjà atteint ou dépassé par le scroll.
+    // Puce active : la dernière cible dont la page est déjà atteinte ou dépassée.
     val activeTargetIndex by remember(jumpTargets) {
         derivedStateOf {
-            val current = listState.firstVisibleItemIndex
+            val current = pagerState.currentPage
             jumpTargets.indexOfLast { it.index <= current }.coerceAtLeast(0)
         }
     }
@@ -182,80 +210,148 @@ fun LessonScreen(
                 targets = jumpTargets,
                 activeIndex = activeTargetIndex,
                 onSelect = { targetIndex ->
-                    scope.launch { listState.animateScrollToItem(targetIndex) }
+                    scope.launch { pagerState.animateScrollToPage(targetIndex) }
                 }
             )
         }
 
-        // ----- Blocs empilés -----
+        // ----- Un bloc par page -----
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    start = 20.dp, end = 20.dp, top = 20.dp, bottom = 32.dp
-                )
-            ) {
-                item(key = "hero") {
-                    RevealOnAppear(id = "hero", index = 0, revealed = revealed, bottomSpace = 20.dp) {
-                        LessonHero(chapter)
-                    }
-                }
-
-                itemsIndexed(rows, key = { _, row -> row.key }) { i, row ->
-                    when (row) {
-                        is LessonRow.Header -> RevealOnAppear(id = row.key, index = i + 1, revealed = revealed, bottomSpace = 10.dp) {
-                            SessionHeader(row.group)
+            Column(modifier = Modifier.fillMaxSize()) {
+                HorizontalPager(
+                    state = pagerState,
+                    key = { index -> pages[index].key },
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                ) { index ->
+                    val page = pages[index]
+                    val isLast = index == pages.lastIndex
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 24.dp)
+                    ) {
+                        if (index == 0) {
+                            LessonHero(chapter)
+                            Spacer(Modifier.height(20.dp))
                         }
-                        is LessonRow.Block -> RevealOnAppear(id = row.key, index = i + 1, revealed = revealed) {
-                            LessonBlockView(row.block)
+                        when (page) {
+                            is LessonPage.Block -> {
+                                page.header?.let { SessionHeader(it, modifier = Modifier.padding(bottom = 10.dp)) }
+                                RevealOnAppear(id = page.key, index = 0, revealed = revealed, bottomSpace = 0.dp) {
+                                    LessonBlockView(page.block)
+                                }
+                            }
+                            LessonPage.Complement -> RevealOnAppear(id = page.key, index = 0, revealed = revealed, bottomSpace = 0.dp) {
+                                LessonComplementCard(complement = chapter.complement.orEmpty())
+                            }
+                            LessonPage.Empty -> RevealOnAppear(id = page.key, index = 0, revealed = revealed, bottomSpace = 0.dp) {
+                                KalynoIconEmptyState(
+                                    icon = "pen-line",
+                                    title = "Leçon en préparation",
+                                    text = "Le contenu de cette leçon apparaîtra ici dès sa publication."
+                                )
+                            }
                         }
-                    }
-                }
 
-                if (rows.isEmpty()) {
-                    item(key = "empty") {
-                        RevealOnAppear(id = "empty", index = 1, revealed = revealed) {
-                            KalynoIconEmptyState(
-                                icon = "pen-line",
-                                title = "Leçon en préparation",
-                                text = "Le contenu de cette leçon apparaîtra ici dès sa publication."
+                        // Validation explicite après le dernier bloc : tant que l'élève n'appuie pas, la leçon reste non terminée
+                        if (isLast && page !is LessonPage.Empty) {
+                            Spacer(Modifier.height(24.dp))
+                            LessonFinishBar(
+                                isCompleted = isCompleted,
+                                onComplete = onComplete,
+                                onReviewed = onReviewed,
+                                unitLabel = if (sessionId == null) "leçon" else "séance"
                             )
+                            // Les questions ne se débloquent qu'une fois la leçon terminée
+                            if (questionCount > 0 && isCompleted) {
+                                Spacer(Modifier.height(16.dp))
+                                KalynoPrimaryButton(
+                                    label = "DÉMARRER LES $questionCount QUESTIONS",
+                                    onClick = onStartQuestions
+                                )
+                            }
                         }
                     }
                 }
 
-                if (hasComplement) {
-                    item(key = "complement") {
-                        RevealOnAppear(id = "complement", index = rows.size + 1, revealed = revealed) {
-                            LessonComplementCard(complement = chapter.complement.orEmpty())
-                        }
-                    }
-                }
-
-                // Validation explicite en fin de lecture : tant que l'élève n'appuie pas, la leçon reste non terminée
-                if (rows.isNotEmpty() || hasComplement) {
-                    item(key = "finish") {
-                        RevealOnAppear(id = "finish", index = rows.size + 2, revealed = revealed, bottomSpace = 12.dp) {
-                            LessonFinishBar(isCompleted = isCompleted, onComplete = onComplete, onReviewed = onReviewed, unitLabel = if (sessionId == null) "leçon" else "séance")
-                        }
-                    }
-                }
-
-                // Les questions ne se débloquent qu'une fois la leçon terminée
-                if (questionCount > 0 && isCompleted) {
-                    item(key = "cta") {
-                        RevealOnAppear(id = "cta", index = rows.size + 3, revealed = revealed, bottomSpace = 0.dp) {
-                            KalynoPrimaryButton(
-                                label = "DÉMARRER LES $questionCount QUESTIONS",
-                                onClick = onStartQuestions
-                            )
-                        }
-                    }
+                if (pages.size > 1) {
+                    LessonPagerBar(
+                        current = pagerState.currentPage,
+                        total = pages.size,
+                        onPrevious = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
+                        onNext = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } }
+                    )
                 }
             }
             ReportLayer(report)
         }
+    }
+}
+
+/** Barre du bas : « Précédent », position « 3 / 8 » et « Suivant » (masqué au dernier bloc, où l'on termine la leçon). */
+@Composable
+private fun LessonPagerBar(current: Int, total: Int, onPrevious: () -> Unit, onNext: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    val hasPrevious = current > 0
+    val hasNext = current < total - 1
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(KalynoBackground)
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        PagerButton(
+            label = "← Précédent",
+            enabled = hasPrevious,
+            filled = false,
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onPrevious()
+            }
+        )
+        Text(
+            text = "${current + 1} / $total",
+            color = KalynoMuted,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f)
+        )
+        PagerButton(
+            label = "Suivant →",
+            enabled = hasNext,
+            filled = true,
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onNext()
+            }
+        )
+    }
+}
+
+@Composable
+private fun PagerButton(label: String, enabled: Boolean, filled: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier = Modifier
+            .alpha(if (enabled) 1f else 0.35f)
+            .clip(shape)
+            .background(if (filled) KalynoBlue else KalynoSurface)
+            .run { if (!filled) border(1.dp, KalynoOutline, shape) else this }
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = if (filled) Color.White else KalynoText,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
     }
 }
 
@@ -267,7 +363,7 @@ fun LessonScreen(
 private fun LessonFinishBar(isCompleted: Boolean, onComplete: () -> Unit, onReviewed: () -> Unit = {}, unitLabel: String = "leçon") {
     val isSession = unitLabel == "séance"
     if (isCompleted) {
-        // Cet élément du LazyColumn n'est composé que lorsque l'élève atteint le bas du cours : relecture faite
+        // Composé seulement quand l'élève atteint le dernier bloc du cours : relecture faite
         LaunchedEffect(Unit) { onReviewed() }
         Row(
             modifier = Modifier
@@ -303,7 +399,7 @@ private fun LessonFinishBar(isCompleted: Boolean, onComplete: () -> Unit, onRevi
 
 /**
  * Barre de navigation rapide horizontale : une puce par section titrée de la leçon.
- * Un clic fait défiler le [LazyColumn] jusqu'au bloc visé et donne un micro-retour haptique.
+ * Un clic affiche la page du bloc visé et donne un micro-retour haptique.
  */
 @Composable
 private fun LessonJumpBar(
@@ -320,7 +416,7 @@ private fun LessonJumpBar(
             .padding(horizontal = 20.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        itemsIndexed(targets, key = { _, target -> target.index }) { i, target ->
+        itemsIndexed(targets, key = { i, _ -> i }) { i, target ->
             val active = i == activeIndex
             val shape = RoundedCornerShape(50)
             Box(
