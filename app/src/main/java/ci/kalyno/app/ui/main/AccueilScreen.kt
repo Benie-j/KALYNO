@@ -255,6 +255,16 @@ fun AccueilScreen(
 
                 state.readiness?.let { ExamReadinessCard(report = it, modifier = Modifier.entrance(2)) }
 
+                state.weekly?.takeIf { it.reviews > 0 }?.let {
+                    WeeklyReportCard(
+                        report = it,
+                        nickname = state.nickname,
+                        streak = state.streak,
+                        readinessPercent = state.readiness?.percent,
+                        modifier = Modifier.entrance(2)
+                    )
+                }
+
                 if (state.examDaysLeft == null) {
                     state.heroMessage?.takeIf { it.isNotBlank() }?.let {
                         CoachNote(text = it, modifier = Modifier.entrance(2))

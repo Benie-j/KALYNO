@@ -15,6 +15,8 @@ import ci.kalyno.app.data.dojo.SessionRetry
 import ci.kalyno.app.data.lessons.LessonProgressRepository
 import ci.kalyno.app.data.srs.CardProgressEntity
 import ci.kalyno.app.data.srs.ExamReadiness
+import ci.kalyno.app.data.srs.WeeklyReport
+import ci.kalyno.app.data.srs.WeeklyReports
 import ci.kalyno.app.data.srs.ExamReadinessReport
 import ci.kalyno.app.data.srs.FlashcardEntity
 import ci.kalyno.app.data.srs.ReviewLogEntity
@@ -65,7 +67,9 @@ class DashboardRepository(context: Context) {
         /** Derniere lecon ouverte dans l'Explorer ("Reprendre l'aventure"), null si aucune encore. */
         val lastLesson: LastLessonUi?,
         /** Score de préparation à l'examen (null tant qu'aucune date d'examen n'est publiée). */
-        val readiness: ExamReadinessReport? = null
+        val readiness: ExamReadinessReport? = null,
+        /** Bilan des 7 derniers jours (jours étudiés, révisions, réussite). */
+        val weekly: WeeklyReport? = null
     )
 
     // ----- Synchronisation en arrière-plan -----
@@ -282,6 +286,12 @@ class DashboardRepository(context: Context) {
             ExamReadiness.report(srs.readinessRows(studentId).map { it.toCard() }, now, left)
         }
 
+        // ----- Bilan de la semaine : 7 jours glissants, aujourd'hui inclus -----
+        val weekly = WeeklyReports.compute(
+            srs.weeklyReviewRows(studentId, SrsEngine.startOfDay(now) - 6 * DAY_MS),
+            now
+        )
+
         Snapshot(
             mission = when (status) {
                 MissionStatus.READY -> mission
@@ -305,7 +315,8 @@ class DashboardRepository(context: Context) {
             masteredCards = masteredCards,
             retentionScore = retentionScore,
             lastLesson = lastLessonOf(studentId, subjectNames, introduced, sessionLabels),
-            readiness = readiness
+            readiness = readiness,
+            weekly = weekly
         )
     }
 

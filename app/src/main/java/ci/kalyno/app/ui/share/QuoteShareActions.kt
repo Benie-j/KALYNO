@@ -28,10 +28,10 @@ object QuoteShareActions {
     }
 
     /** Écrit le PNG dans le cache de l'appli (dossier "share/", ancien contenu supprimé). */
-    fun writeCache(context: Context, bitmap: Bitmap): File {
+    fun writeCache(context: Context, bitmap: Bitmap, prefix: String = "kalyno_citation"): File {
         val dir = File(context.cacheDir, "share").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
-        val file = File(dir, "kalyno_citation_${System.currentTimeMillis()}.png")
+        val file = File(dir, "${prefix}_${System.currentTimeMillis()}.png")
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         return file
     }
@@ -46,19 +46,19 @@ object QuoteShareActions {
     fun defaultSmsPackage(context: Context): String? =
         runCatching { Telephony.Sms.getDefaultSmsPackage(context) }.getOrNull()
 
-    private fun imageIntent(uri: Uri): Intent = Intent(Intent.ACTION_SEND).apply {
+    private fun imageIntent(uri: Uri, caption: String = CAPTION): Intent = Intent(Intent.ACTION_SEND).apply {
         type = "image/png"
         putExtra(Intent.EXTRA_STREAM, uri)
-        putExtra(Intent.EXTRA_TEXT, CAPTION)
+        putExtra(Intent.EXTRA_TEXT, caption)
         clipData = ClipData.newRawUri("Carte KALYNO", uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
     /** Envoie l'image à la première application installée de [packages]. Faux si aucune n'a répondu. */
-    fun shareImage(context: Context, uri: Uri, packages: List<String>): Boolean {
+    fun shareImage(context: Context, uri: Uri, packages: List<String>, caption: String = CAPTION): Boolean {
         for (pkg in packages) {
             try {
-                context.startActivity(imageIntent(uri).setPackage(pkg))
+                context.startActivity(imageIntent(uri, caption).setPackage(pkg))
                 return true
             } catch (_: Exception) {
                 // application absente ou refus : on essaie la suivante
@@ -68,8 +68,8 @@ object QuoteShareActions {
     }
 
     /** Sélecteur Android classique (toutes les applications qui acceptent une image). */
-    fun chooser(context: Context, uri: Uri): Boolean = try {
-        context.startActivity(Intent.createChooser(imageIntent(uri), "Partager la citation"))
+    fun chooser(context: Context, uri: Uri, title: String = "Partager la citation", caption: String = CAPTION): Boolean = try {
+        context.startActivity(Intent.createChooser(imageIntent(uri, caption), title))
         true
     } catch (_: Exception) {
         false

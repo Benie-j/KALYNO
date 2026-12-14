@@ -121,6 +121,18 @@ interface SrsDao {
     )
     suspend fun readinessRows(studentId: String): List<ReadinessRow>
 
+    /** Révisions depuis [sinceMs] avec la matière de la carte : bilan de la semaine. */
+    @Query(
+        """
+        SELECT l.reviewedAt AS reviewedAt, l.rating AS rating, s.name AS subjectName
+        FROM review_log l
+        INNER JOIN flashcards f ON f.id = l.flashcardId
+        INNER JOIN subjects s ON s.id = f.subjectId
+        WHERE l.studentId = :studentId AND l.reviewedAt >= :sinceMs
+        """
+    )
+    suspend fun weeklyReviewRows(studentId: String, sinceMs: Long): List<WeeklyReviewRow>
+
     /** Niveau Dojo de plusieurs cartes d'un coup (cartes jamais révisées : absentes du résultat = niveau 0). */
     @Query("SELECT flashcardId, dojoStage FROM card_progress WHERE studentId = :studentId AND flashcardId IN (:ids)")
     suspend fun stagesFor(studentId: String, ids: List<String>): List<CardStageRow>

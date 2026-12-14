@@ -162,6 +162,8 @@ data class DashboardUiState(
     val examLabel: String? = null,
     /** Score de préparation à l'examen (probabilité de se souvenir le jour J) ; null sans date d'examen. */
     val readiness: ci.kalyno.app.data.srs.ExamReadinessReport? = null,
+    /** Bilan des 7 derniers jours ; null avant le premier chargement. */
+    val weekly: ci.kalyno.app.data.srs.WeeklyReport? = null,
     /** Citation du jour publiée par l'admin ; null tant qu'aucune n'est disponible. */
     val dailyQuote: DailyQuote? = null,
     /** Faux tant que la citation n'a pas fini de se charger (affiche un squelette). */
