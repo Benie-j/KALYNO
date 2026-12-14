@@ -36,6 +36,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -117,6 +118,46 @@ fun LessonScreen(
     questionCount: Int = chapter.questionCount,
     /** Appelé quand l'élève arrive au dernier bloc d'une leçon / séance déjà terminée : la relecture compte pour la série. */
     onReviewed: () -> Unit = {}
+) {
+    // Le quiz « Teste-toi » s'ouvre par-dessus tout l'écran : la leçon est entièrement cachée pendant qu'on répond.
+    var quiz by remember { mutableStateOf<QuizRequest?>(null) }
+    val quizScores = remember { mutableStateMapOf<String, Int>() }
+    Box(modifier = Modifier.fillMaxSize()) {
+        LessonReader(
+            chapter = chapter,
+            isCompleted = isCompleted,
+            onComplete = onComplete,
+            onBack = onBack,
+            onStartQuestions = onStartQuestions,
+            sessionId = sessionId,
+            questionCount = questionCount,
+            onReviewed = onReviewed,
+            quizScores = quizScores,
+            onStartQuiz = { quiz = it }
+        )
+        quiz?.let { request ->
+            LessonQuizScreen(
+                request = request,
+                onResult = { quizScores[request.key] = it },
+                onClose = { quiz = null }
+            )
+        }
+    }
+}
+
+/** Lecteur de leçon : les blocs, page par page, avec leur en-tête et leur navigation. */
+@Composable
+private fun LessonReader(
+    chapter: ExplorerChapter,
+    isCompleted: Boolean,
+    onComplete: () -> Unit,
+    onBack: () -> Unit,
+    onStartQuestions: () -> Unit,
+    sessionId: String?,
+    questionCount: Int,
+    onReviewed: () -> Unit,
+    quizScores: Map<String, Int>,
+    onStartQuiz: (QuizRequest) -> Unit
 ) {
     val report = rememberReportLayerState()
     val scope = rememberCoroutineScope()
@@ -288,7 +329,12 @@ fun LessonScreen(
                                 }
                                 if (page.block.checkCards.isNotEmpty()) {
                                     Spacer(Modifier.height(16.dp))
-                                    BlockMiniCheck(page.block.checkCards)
+                                    val request = QuizRequest(page.block.checkCards.first().id, "TESTE-TOI", page.block.checkCards)
+                                    MiniCheckCard(
+                                        cards = request.cards,
+                                        lastScore = quizScores[request.key],
+                                        onStart = { onStartQuiz(request) }
+                                    )
                                 }
                             }
                             LessonPage.Complement -> RevealOnAppear(id = page.key, index = 0, revealed = revealed, bottomSpace = 0.dp) {
@@ -307,7 +353,14 @@ fun LessonScreen(
                         if (isLast && page !is LessonPage.Empty) {
                             if (reviewCards.isNotEmpty()) {
                                 Spacer(Modifier.height(24.dp))
-                                BlockMiniCheck(reviewCards, title = "TESTE-TOI · RÉVISION", scope = "pour réviser toute la leçon")
+                                val request = QuizRequest(reviewCards.first().id, "TESTE-TOI · RÉVISION", reviewCards)
+                                MiniCheckCard(
+                                    cards = request.cards,
+                                    title = request.title,
+                                    scope = "pour réviser toute la leçon",
+                                    lastScore = quizScores[request.key],
+                                    onStart = { onStartQuiz(request) }
+                                )
                             }
                             Spacer(Modifier.height(24.dp))
                             LessonFinishBar(

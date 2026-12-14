@@ -81,4 +81,29 @@ class LessonMiniCheckTest {
         assertEquals(listOf("1", "2"), capsule(card("1"), card("2"), kind = "intro").reviewCards().map { it.id })
         assertTrue(capsule(kind = "intro").reviewCards().isEmpty())
     }
+
+    @Test fun l_ordre_des_choix_est_une_permutation() {
+        val order = quizChoiceOrder("carte-42", 4)
+        assertEquals(listOf(0, 1, 2, 3), order.sorted())
+    }
+
+    @Test fun l_ordre_des_choix_est_stable_pour_une_meme_carte() {
+        assertEquals(quizChoiceOrder("carte-42", 4), quizChoiceOrder("carte-42", 4))
+    }
+
+    @Test fun la_bonne_reponse_ne_reste_pas_toujours_a_la_meme_place() {
+        val positions = (1..100).map { quizChoiceOrder("carte-$it", 4).indexOf(0) }.toSet()
+        assertEquals(setOf(0, 1, 2, 3), positions)
+    }
+
+    @Test fun deux_choix_restent_deux_choix() {
+        assertEquals(listOf(0, 1), quizChoiceOrder("carte-7", 2).sorted())
+    }
+
+    @Test fun message_selon_le_score() {
+        assertEquals("Parfait ! Tu maîtrises ce passage.", quizMessage(2, 2))
+        assertEquals("Bien joué. Relis les points manqués pour consolider.", quizMessage(1, 2))
+        assertEquals("Pas encore. Reprends le cours, puis réessaie.", quizMessage(0, 3))
+        assertEquals("Pas encore. Reprends le cours, puis réessaie.", quizMessage(0, 0))
+    }
 }
