@@ -77,6 +77,14 @@ class TableExerciseTest {
         assertEquals(ExerciseKind.MULTIPLE_CHOICE, ExerciseKind.resolve("qcm", listOf("a", "b", "c"), listOf(0, 1)))
     }
 
+    @Test fun qcuExplicitResteUnChoixUnique() {
+        assertEquals(ExerciseKind.SINGLE_CHOICE, ExerciseKind.resolve("qcu", listOf("a", "b", "c"), listOf(1)))
+        assertEquals(ExerciseKind.SINGLE_CHOICE, ExerciseKind.resolve("single_choice", listOf("a", "b"), listOf(0)))
+    }
+
+    @Test fun qcmMultipleExplicite() =
+        assertEquals(ExerciseKind.MULTIPLE_CHOICE, ExerciseKind.resolve("qcm_multiple", listOf("a", "b", "c"), listOf(0, 2)))
+
     // ---- correction
 
     @Test fun toutesBonnes() {
@@ -110,7 +118,8 @@ class TableExerciseTest {
         assertEquals(CellResult.EMPTY, g.cells["r2c2"])
         assertEquals(CellResult.EMPTY, g.cells["r3c1"]) // jamais saisie
         assertEquals(1, g.correct)
-        assertEquals(2, g.empty)
+        // r2c2 saisie vide + r3c1 et r3c2 jamais saisies : trois cellules vides sur les quatre à remplir
+        assertEquals(3, g.empty)
         assertEquals(TableOutcome.PARTIAL, g.outcome)
     }
 

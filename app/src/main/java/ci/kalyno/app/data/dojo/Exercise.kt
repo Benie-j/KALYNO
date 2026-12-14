@@ -10,7 +10,9 @@ enum class ExerciseKind {
     TABLE;
 
     companion object {
-        private val SINGLE_NAMES = setOf("SINGLE_CHOICE", "SINGLE", "QCU", "QCM", "MCQ", "CHOICE")
+        // « QCM », « MCQ » et « CHOICE » sont génériques (une ou plusieurs bonnes réponses) : ce sont les données qui
+        // décident. Seuls les noms explicitement « à réponse unique » forcent le choix unique.
+        private val SINGLE_NAMES = setOf("SINGLE_CHOICE", "SINGLE", "QCU")
         private val MULTIPLE_NAMES = setOf(
             "MULTIPLE_CHOICE", "MULTIPLE", "MULTI_CHOICE", "QCM_MULTIPLE", "MCQ_MULTIPLE", "QCM_MULTI"
         )
