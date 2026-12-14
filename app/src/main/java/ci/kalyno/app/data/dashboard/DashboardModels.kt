@@ -130,6 +130,8 @@ data class ReviewSession(
 data class DashboardUiState(
     val loading: Boolean = true,
     val error: String? = null,
+    /** Durée de session choisie par l'élève (5, 10 ou 20 minutes). */
+    val sessionMinutes: Int = SessionBudget.DEFAULT_MINUTES,
     val nickname: String = "",
     val streak: Int = 0,
     /** Vrai si l'élève a déjà terminé une session aujourd'hui (la série du jour est validée). */

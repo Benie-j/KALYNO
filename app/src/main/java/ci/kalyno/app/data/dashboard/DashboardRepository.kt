@@ -308,7 +308,7 @@ class DashboardRepository(context: Context) {
             missionStatus = status,
             urgentTotal = urgentItems.size,
             urgentTopics = topics,
-            urgentItems = urgentItems.take(SrsConfig.SESSION_SIZE),
+            urgentItems = urgentItems.take(SessionBudget.MAX_CARDS),
             examDaysLeft = examDaysLeft,
             masteredCount = masteredCount,
             masteredNotions = masteredNotions,

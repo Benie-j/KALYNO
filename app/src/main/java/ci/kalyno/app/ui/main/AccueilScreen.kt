@@ -153,6 +153,7 @@ fun AccueilScreen(
     onResumeLastLesson: (LastLessonUi) -> Unit,
     onShuffleQuote: () -> Unit = {},
     onToggleFavoriteQuote: (DailyQuote) -> Unit = {},
+    onSessionMinutes: (Int) -> Unit = {},
     onOpenProgress: () -> Unit = {},
     nickname: String = "",
     onOpenExplorer: () -> Unit = {},
@@ -234,6 +235,7 @@ fun AccueilScreen(
                 SessionHero(
                     state = state,
                     onReviewUrgent = onReviewUrgent,
+                    onSessionMinutes = onSessionMinutes,
                     onResume = onResumeLastLesson,
                     onExplore = onOpenExplorer,
                     modifier = Modifier.entrance(1)
@@ -526,6 +528,7 @@ private fun SunHeader(
 private fun SessionHero(
     state: DashboardUiState,
     onReviewUrgent: () -> Unit,
+    onSessionMinutes: (Int) -> Unit,
     onResume: (LastLessonUi) -> Unit,
     onExplore: () -> Unit,
     modifier: Modifier = Modifier
@@ -541,7 +544,16 @@ private fun SessionHero(
     when {
         urgent > 0 -> {
             title = if (urgent == 1) "1 notion t'attend" else "$shownUrgent notions t'attendent"
-            subtitle = "Une session courte pour les ancrer durablement en mémoire."
+            // Retard important : on le découpe en sessions de la durée choisie plutôt que de le montrer d'un bloc
+            val catchUp = ci.kalyno.app.data.dashboard.CatchUp.plan(
+                urgent, ci.kalyno.app.data.dashboard.SessionBudget.cardsFor(state.sessionMinutes)
+            )
+            subtitle = if (catchUp != null) {
+                "Rattrapage : ${catchUp.perDay} cartes par jour, et tu es à jour dans ${catchUp.days} " +
+                    (if (catchUp.days > 1) "jours." else "jour.")
+            } else {
+                "Une session courte pour les ancrer durablement en mémoire."
+            }
             cta = "Réviser maintenant"
             action = onReviewUrgent
         }
@@ -616,6 +628,17 @@ private fun SessionHero(
             if (urgent <= 0 && lastLesson != null) {
                 Spacer(Modifier.height(14.dp))
                 NextStepBlock(lesson = lastLesson)
+            }
+            if (urgent > 0) {
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = "Combien de temps as-tu ?",
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(6.dp))
+                SessionLengthPicker(selected = state.sessionMinutes, onSelect = onSessionMinutes, onDark = true)
             }
             Spacer(Modifier.height(18.dp))
             KalynoPrimaryButton(

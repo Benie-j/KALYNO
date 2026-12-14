@@ -10,6 +10,7 @@ import ci.kalyno.app.data.badges.BadgesRepository
 import ci.kalyno.app.data.dashboard.DashboardRepository
 import ci.kalyno.app.data.dashboard.DashboardUiState
 import ci.kalyno.app.data.dashboard.ReviewItem
+import ci.kalyno.app.data.dashboard.SessionBudget
 import ci.kalyno.app.data.dashboard.ReviewSession
 import ci.kalyno.app.data.dashboard.StudentId
 import ci.kalyno.app.data.srs.ReviewRating
@@ -48,6 +49,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _state = MutableStateFlow(
         DashboardUiState(
+            sessionMinutes = ci.kalyno.app.data.AppPrefs(app).sessionMinutes,
             streak = streakStore.current(),
             streakDoneToday = streakStore.doneToday(),
             streakShields = streakStore.shields(),
@@ -233,15 +235,23 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Change la durée des sessions (5, 10 ou 20 minutes) : elle est gardée sur le téléphone. */
+    fun setSessionMinutes(minutes: Int) {
+        val value = SessionBudget.normalize(minutes)
+        ci.kalyno.app.data.AppPrefs(getApplication<Application>()).sessionMinutes = value
+        _state.update { it.copy(sessionMinutes = value) }
+    }
+
     fun startMission() {
         val mission = _state.value.mission ?: return
         if (mission.items.isEmpty()) return
+        val cards = SessionBudget.cardsFor(_state.value.sessionMinutes)
         _state.update {
             it.copy(
                 session = ReviewSession(
                     id = UUID.randomUUID().toString(),
                     title = "${mission.subjectEmoji} ${mission.chapterTitle}".trim(),
-                    items = mission.items
+                    items = mission.items.take(cards)
                 )
             )
         }
@@ -256,7 +266,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun startUrgentReview() {
-        val items = _state.value.urgentItems
+        val items = _state.value.urgentItems.take(SessionBudget.cardsFor(_state.value.sessionMinutes))
         if (items.isEmpty()) return
         _state.update {
             it.copy(session = ReviewSession(id = UUID.randomUUID().toString(), title = null, items = items))

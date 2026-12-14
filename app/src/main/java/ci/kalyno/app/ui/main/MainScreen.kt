@@ -226,6 +226,7 @@ fun MainScreen(
                         onOpenExplorer = { selectTab(3) },
                         onShuffleQuote = viewModel::shuffleQuote,
                         onToggleFavoriteQuote = viewModel::toggleFavorite,
+                        onSessionMinutes = viewModel::setSessionMinutes,
                         onOpenProgress = { progressOpen = true },
                         onShieldEventSeen = viewModel::consumeShieldEvent
                     )
@@ -234,7 +235,8 @@ fun MainScreen(
                         state = state,
                         onStartMission = viewModel::startMission,
                         onReviewUrgent = viewModel::startUrgentReview,
-                        onRetry = viewModel::retry
+                        onRetry = viewModel::retry,
+                        onSessionMinutes = viewModel::setSessionMinutes
                     )
                     2 -> GeneratedExercisesScreen(levelId = levelId)
                     3 -> ExplorerScreen(

@@ -82,7 +82,8 @@ fun DojoScreen(
     state: DashboardUiState,
     onStartMission: () -> Unit,
     onReviewUrgent: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onSessionMinutes: (Int) -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -116,7 +117,7 @@ fun DojoScreen(
                     )
                 }
                 Box(Modifier.entrance(4)) {
-                    MissionBlock(state = state, onStart = onStartMission, onReview = onReviewUrgent)
+                    MissionBlock(state = state, onStart = onStartMission, onReview = onReviewUrgent, onSessionMinutes = onSessionMinutes)
                 }
             }
         }
@@ -565,7 +566,8 @@ private fun MetaLine(questionCount: Int, estimatedMinutes: Int?) {
 private fun MissionBlock(
     state: DashboardUiState,
     onStart: () -> Unit,
-    onReview: () -> Unit
+    onReview: () -> Unit,
+    onSessionMinutes: (Int) -> Unit = {}
 ) {
     val mission = state.mission
 
@@ -586,6 +588,22 @@ private fun MissionBlock(
                 fontWeight = FontWeight.Medium
             )
             if (state.urgentTotal > 0) {
+                val catchUp = ci.kalyno.app.data.dashboard.CatchUp.plan(
+                    state.urgentTotal, ci.kalyno.app.data.dashboard.SessionBudget.cardsFor(state.sessionMinutes)
+                )
+                if (catchUp != null) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "Rattrapage : à ${catchUp.perDay} cartes par jour, tu es à jour dans ${catchUp.days} " +
+                            (if (catchUp.days > 1) "jours." else "jour."),
+                        color = KalynoAmberDeep,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                ci.kalyno.app.ui.main.SessionLengthPicker(selected = state.sessionMinutes, onSelect = onSessionMinutes)
                 Spacer(Modifier.height(14.dp))
                 KalynoPrimaryButton(label = "VOIR MES RÉVISIONS", onClick = onReview)
             }
@@ -639,6 +657,8 @@ private fun MissionBlock(
                 color = KalynoMuted,
                 fontSize = 12.sp
             )
+            Spacer(Modifier.height(14.dp))
+            ci.kalyno.app.ui.main.SessionLengthPicker(selected = state.sessionMinutes, onSelect = onSessionMinutes)
             Spacer(Modifier.height(14.dp))
             KalynoPrimaryButton(
                 label = "DÉMARRER MA MISSION",

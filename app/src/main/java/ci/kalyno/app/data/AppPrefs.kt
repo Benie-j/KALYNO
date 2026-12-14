@@ -23,6 +23,15 @@ class AppPrefs(context: Context) {
             editor.apply()
         }
 
+    /** Durée de session choisie (5, 10 ou 20 minutes) ; 10 par défaut. */
+    var sessionMinutes: Int
+        get() = ci.kalyno.app.data.dashboard.SessionBudget.normalize(
+            prefs.getInt(KEY_SESSION_MINUTES, ci.kalyno.app.data.dashboard.SessionBudget.DEFAULT_MINUTES)
+        )
+        set(value) {
+            prefs.edit().putInt(KEY_SESSION_MINUTES, ci.kalyno.app.data.dashboard.SessionBudget.normalize(value)).apply()
+        }
+
     /** Vrai une fois la démo (défi de découverte) terminée ou quittée. */
     var demoDone: Boolean
         get() = prefs.getBoolean(KEY_DEMO_DONE, false)
@@ -81,6 +90,7 @@ class AppPrefs(context: Context) {
     val hasSharedOnce: Boolean get() = prefs.getBoolean(KEY_FIRST_SHARE, false)
 
     private companion object {
+        private const val KEY_SESSION_MINUTES = "session_minutes"
         /**
          * Anciennes classes supprimées : "TLE_A" a été scindée en Tle A1 et Tle A2 (programmes différents).
          * L'élève qui l'avait choisie repasse une seule fois par l'écran de choix pour trancher.
