@@ -137,6 +137,10 @@ interface SrsDao {
     @Query("SELECT flashcardId, dojoStage FROM card_progress WHERE studentId = :studentId AND flashcardId IN (:ids)")
     suspend fun stagesFor(studentId: String, ids: List<String>): List<CardStageRow>
 
+    /** Nombre d'oublis de plusieurs cartes d'un coup : repère les cartes qui résistent. */
+    @Query("SELECT flashcardId, lapses FROM card_progress WHERE studentId = :studentId AND flashcardId IN (:ids)")
+    suspend fun lapsesFor(studentId: String, ids: List<String>): List<CardLapsesRow>
+
     /** Échéances des autres cartes sur une plage : sert à répartir la charge de révision. */
     @Query(
         "SELECT dueDate FROM card_progress WHERE studentId = :studentId AND flashcardId != :excludeCardId " +
@@ -204,6 +208,7 @@ interface SrsDao {
     suspend fun masteredDetails(studentId: String, minRepetitions: Int): List<MasteredCardRow>
 }
 
+data class CardLapsesRow(val flashcardId: String, val lapses: Int)
 data class CardStageRow(val flashcardId: String, val dojoStage: Int)
 data class ReviewLogRow(val flashcardId: String, val rating: ReviewRating, val reviewedAt: Long)
 data class FlashcardSubjectRow(val id: String, val subjectId: String)

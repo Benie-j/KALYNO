@@ -65,6 +65,9 @@ data class DojoExercise(
     val promotedToFreeInput: Boolean = false,
     /** Leçon parente de la question (relation Room flashcards.lessonId -> catalog_lessons.id), pour l'historique. */
     val lessonTitle: String? = null,
+    /** Leçon parente (pour « Revoir le passage ») et oublis passés de l'élève sur cette carte. */
+    val lessonId: String? = null,
+    val lapses: Int = 0,
     /** Tableau à compléter : cellules telles que l'élève les voit (aucune réponse) ; null pour les autres types. */
     val table: TableExercise? = null,
     /** Tableau à compléter : réponses attendues, utilisées seulement par la correction locale (jamais affichées avant la validation). */
@@ -234,6 +237,8 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
                 stage = stage,
                 reference = item.answer,
                 lessonTitle = meta?.lessonTitle,
+                lessonId = meta?.lessonId,
+                lapses = meta?.lapses ?: 0,
                 table = table,
                 tableAnswers = answers
             )
@@ -258,7 +263,9 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
             stage = stage,
             reference = reference,
             promotedToFreeInput = promoted,
-            lessonTitle = meta?.lessonTitle
+            lessonTitle = meta?.lessonTitle,
+            lessonId = meta?.lessonId,
+            lapses = meta?.lapses ?: 0
         )
     }
 

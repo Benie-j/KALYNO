@@ -158,7 +158,13 @@ fun MainScreen(
         DojoSessionScreen(
             session = session,
             levelId = levelId,
-            onClose = { completed -> viewModel.closeSession(completed) }
+            onClose = { completed -> viewModel.closeSession(completed) },
+            onOpenLesson = { lessonId ->
+                // Ouvre l'Explorer directement sur la leçon qui pose problème
+                ExplorerDeepLink.openLessonId.value = lessonId
+                viewModel.closeSession(false)
+                selectTab(3)
+            }
         )
     } else if (myReportsOpen) {
         BackHandler { myReportsOpen = false }

@@ -465,12 +465,17 @@ class DashboardRepository(context: Context) {
             val questions = cardIds.chunked(500)
                 .flatMap { dao.questionsWithLesson(it) }
                 .associateBy { it.question.id }
+            val lapses = cardIds.chunked(500)
+                .flatMap { srs.lapsesFor(studentId, it) }
+                .associate { it.flashcardId to it.lapses }
             cardIds.associateWith { id ->
                 val q = questions[id]
                 DojoCardMeta(
                     stage = stages[id] ?: 0,
                     adminReference = q?.question?.adminReference,
-                    lessonTitle = q?.lessonTitle
+                    lessonTitle = q?.lessonTitle,
+                    lessonId = q?.question?.lessonId,
+                    lapses = lapses[id] ?: 0
                 )
             }
         }

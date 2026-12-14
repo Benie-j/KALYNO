@@ -118,7 +118,11 @@ data class DojoCardMeta(
     val stage: Int,
     val adminReference: String?,
     /** Leçon parente de la carte (relation Room), pour l'historique de progression. */
-    val lessonTitle: String? = null
+    val lessonTitle: String? = null,
+    /** Leçon parente (pour « Revoir le passage »), null si inconnue. */
+    val lessonId: String? = null,
+    /** Nombre d'oublis de l'élève sur cette carte avant la séance. */
+    val lapses: Int = 0
 )
 
 data class ReviewSession(

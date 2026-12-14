@@ -91,6 +91,8 @@ import ci.kalyno.app.ui.quiz.QuizFeedbackPanel
 import ci.kalyno.app.ui.quiz.QuizStickyFooter
 import ci.kalyno.app.ui.theme.KalynoAmberDeep
 import ci.kalyno.app.ui.theme.KalynoAmberSoft
+import ci.kalyno.app.ui.theme.KalynoYellow
+import ci.kalyno.app.data.dojo.StruggleHelp
 import ci.kalyno.app.ui.theme.KalynoBackground
 import ci.kalyno.app.ui.theme.KalynoBlue
 import ci.kalyno.app.ui.theme.KalynoBlueSoft
@@ -118,7 +120,8 @@ import ci.kalyno.app.ui.report.rememberReportLayerState
 fun DojoSessionScreen(
     session: ReviewSession,
     levelId: String?,
-    onClose: (completed: Boolean) -> Unit
+    onClose: (completed: Boolean) -> Unit,
+    onOpenLesson: (lessonId: String) -> Unit = {}
 ) {
     val vm: DojoViewModel = viewModel(key = "dojo-${session.id}")
     remember(session.id) { vm.start(session, levelId) }
@@ -354,7 +357,19 @@ private fun ExercisePane(state: DojoUiState, exercise: DojoExercise, vm: DojoVie
             actionEnabled = result != null || state.canSubmit,
             onAction = { if (result == null) vm.submit() else vm.next() },
             feedback = if (result != null) {
-                { DojoFeedback(exercise = exercise, result = result) }
+                {
+                    DojoFeedback(
+                        exercise = exercise,
+                        result = result,
+                        onOpenLesson = { id ->
+                            // La notion résiste : on rend la main (notes enregistrées) puis on ouvre la leçon
+                            scope.launch {
+                                vm.flush()
+                                onOpenLesson(id)
+                            }
+                        }
+                    )
+                }
             } else null
         )
     }
@@ -440,12 +455,13 @@ internal fun ChoiceRow(
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun DojoFeedback(exercise: DojoExercise, result: DojoResult) {
+private fun DojoFeedback(exercise: DojoExercise, result: DojoResult, onOpenLesson: (String) -> Unit) {
     val item = exercise.item
     // La bonne réponse : affichée en cas d'erreur, et toujours pour la saisie libre
     val showAnswer = exercise.kind != ExerciseKind.TABLE && (!result.correct || exercise.kind == ExerciseKind.FREE_TEXT)
     val tableGrade = result.table
 
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     QuizFeedbackPanel(
         tone = when {
             result.correct -> FeedbackTone.Correct
@@ -468,6 +484,40 @@ private fun DojoFeedback(exercise: DojoExercise, result: DojoResult) {
         explanationSteps = explanationSteps(item.explanation),
         feynman = remember(item.explanation) { FeynmanParser.parse(item.explanation) }
     )
+    val lessonId = exercise.lessonId
+    if (lessonId != null && StruggleHelp.shouldOffer(exercise.lapses, wrongNow = !result.correct)) {
+        StruggleCard(onOpenLesson = { onOpenLesson(lessonId) })
+    }
+    }
+}
+
+/** Une carte qui résiste : relire le passage de la leçon aide plus que la revoir encore. */
+@Composable
+private fun StruggleCard(onOpenLesson: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(KalynoAmberSoft)
+            .border(1.dp, KalynoYellow.copy(alpha = 0.45f), shape)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = "Cette carte te résiste",
+            color = KalynoAmberDeep,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        Text(
+            text = "Tu l'as ratée plusieurs fois. Relis le passage de la leçon, puis reviens : tu la retiendras mieux.",
+            color = KalynoAmberDeep,
+            fontSize = 13.sp,
+            lineHeight = 19.sp
+        )
+        KalynoPrimaryButton(label = "Revoir le passage", onClick = onOpenLesson, height = 48.dp)
+    }
 }
 
 /** Titre de la correction d'un tableau : bonne, partielle ou mauvaise, avec le score global. */
