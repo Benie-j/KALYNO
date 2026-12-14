@@ -82,6 +82,8 @@ import ci.kalyno.app.data.dashboard.LastLessonUi
 import ci.kalyno.app.ui.components.DriftingBlob
 import ci.kalyno.app.ui.components.KalynoErrorCard
 import ci.kalyno.app.ui.components.KalynoPrimaryButton
+import ci.kalyno.app.ui.components.OfflineBanner
+import ci.kalyno.app.ui.components.rememberIsOnline
 import ci.kalyno.app.ui.components.KalynoProgressBar
 import ci.kalyno.app.ui.components.entrance
 import ci.kalyno.app.ui.components.rememberCountUp
@@ -224,6 +226,8 @@ fun AccueilScreen(
                     .padding(horizontal = sidePadding, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(gap)
             ) {
+                if (!rememberIsOnline()) OfflineBanner()
+
                 SunHeader(
                     streak = state.streak,
                     doneToday = state.streakDoneToday,

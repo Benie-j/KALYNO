@@ -12,6 +12,7 @@ import ci.kalyno.app.data.dashboard.ReviewSession
 import ci.kalyno.app.data.dashboard.StudentId
 import ci.kalyno.app.data.ai.AiExerciseContext
 import ci.kalyno.app.data.ai.KalynoRepository
+import ci.kalyno.app.data.net.ConnectivityMonitor
 import ci.kalyno.app.data.ai.KalynoVerdictMapper
 import ci.kalyno.app.data.ai.GradeResult
 import ci.kalyno.app.data.Levels
@@ -94,7 +95,9 @@ data class DojoResult(
     /** Correction sémantique Kalyno (saisie libre) ; null pour un QCM ou une correction locale. */
     val ai: GradeResult? = null,
     /** Tableau à compléter : résultat cellule par cellule et score ; null pour les autres types. */
-    val table: TableGrade? = null
+    val table: TableGrade? = null,
+    /** Saisie libre corrigée localement faute de connexion (comparaison aux mots-clés du cours). */
+    val offline: Boolean = false
 )
 
 data class DojoUiState(
@@ -359,7 +362,8 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
         }
 
         // Saisie libre avec compte : Kalyno est l'évaluateur. Sans compte, le correcteur local sert de secours.
-        if (exercise.requiresFreeInput && grader.available) {
+        val online = ConnectivityMonitor.isOnline(getApplication<Application>())
+        if (exercise.requiresFreeInput && grader.available && online) {
             val answer = s.typed.trim()
             grader.grade(helpContext(exercise, answer, locked = false), answer) { graded ->
                 val now = _state.value
@@ -376,7 +380,8 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
         } else {
             AnswerGrader.gradeChoice(s.selected, exercise.correctIndices, context)
         }
-        finish(exercise, verdict)
+        // Hors-ligne : la saisie libre ne peut pas être corrigée par l'IA, on compare aux mots-clés du cours
+        finish(exercise, verdict, offline = exercise.requiresFreeInput && grader.available && !online)
     }
 
     /** Contexte pédagogique envoyé à Kalyno (correction et aide) : seulement ce qui est utile à la question. */
@@ -397,7 +402,13 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    private fun finish(exercise: DojoExercise, verdict: Verdict, ai: GradeResult? = null, tableGrade: TableGrade? = null) {
+    private fun finish(
+        exercise: DojoExercise,
+        verdict: Verdict,
+        ai: GradeResult? = null,
+        tableGrade: TableGrade? = null,
+        offline: Boolean = false
+    ) {
         val answered = _state.value // ce que l'élève a saisi ou coché, avant que l'état ne change
         // Oubli : la carte revient quelques cartes plus loin pour se rappeler la correction qu'on vient de voir
         val retry = SessionRetry.shouldRetry(verdict.correct, retries[exercise.item.cardId] ?: 0)
@@ -416,7 +427,8 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
                     rating = verdict.rating,
                     message = message,
                     ai = ai,
-                    table = tableGrade
+                    table = tableGrade,
+                    offline = offline
                 ),
                 total = exercises.size,
                 correctCount = it.correctCount + if (verdict.correct) 1 else 0

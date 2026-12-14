@@ -93,6 +93,8 @@ import ci.kalyno.app.ui.theme.KalynoAmberDeep
 import ci.kalyno.app.ui.theme.KalynoAmberSoft
 import ci.kalyno.app.ui.theme.KalynoYellow
 import ci.kalyno.app.data.dojo.StruggleHelp
+import ci.kalyno.app.ui.components.OfflineBanner
+import ci.kalyno.app.ui.components.rememberIsOnline
 import ci.kalyno.app.ui.theme.KalynoBackground
 import ci.kalyno.app.ui.theme.KalynoBlue
 import ci.kalyno.app.ui.theme.KalynoBlueSoft
@@ -344,6 +346,10 @@ private fun ExercisePane(state: DojoUiState, exercise: DojoExercise, vm: DojoVie
                 .padding(horizontal = 16.dp)
                 .padding(top = 10.dp, bottom = 12.dp)
         ) {
+            if (!rememberIsOnline()) {
+                OfflineBanner()
+                Spacer(Modifier.height(10.dp))
+            }
             QuestionCard(state = state, exercise = exercise, vm = vm)
         }
 
@@ -463,6 +469,14 @@ private fun DojoFeedback(exercise: DojoExercise, result: DojoResult, onOpenLesso
     val tableGrade = result.table
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    if (result.offline) {
+        Text(
+            text = "Correction hors-ligne : ta réponse est comparée aux mots-clés du cours, c'est moins souple que la correction en ligne.",
+            color = KalynoMuted,
+            fontSize = 12.sp,
+            lineHeight = 17.sp
+        )
+    }
     QuizFeedbackPanel(
         tone = when {
             result.correct -> FeedbackTone.Correct
