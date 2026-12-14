@@ -204,7 +204,7 @@ fun DojoSessionScreen(
                 )
             } else if (exercise != null) {
                 key(state.index) {
-                    ExercisePane(state = state, exercise = exercise, vm = vm)
+                    ExercisePane(state = state, exercise = exercise, vm = vm, onOpenLesson = onOpenLesson)
                 }
             }
             ReportLayer(report)
@@ -323,7 +323,8 @@ private fun TopBar(
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun ExercisePane(state: DojoUiState, exercise: DojoExercise, vm: DojoViewModel) {
+private fun ExercisePane(state: DojoUiState, exercise: DojoExercise, vm: DojoViewModel, onOpenLesson: (lessonId: String) -> Unit) {
+    val scope = rememberCoroutineScope()
     val result = state.result
     val isLast = state.index + 1 >= state.total
 
