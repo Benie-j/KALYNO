@@ -54,6 +54,9 @@ jobs:
           KS_B64: ${{ secrets.KALYNO_KEYSTORE_BASE64 }}
         run: echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/kalyno-release.jks"
 
+      - name: Tests unitaires (bloquants)
+        run: gradle testDebugUnitTest
+
       - name: Compile KALYNO 
         env:
           KALYNO_KEYSTORE_PATH: ${{ runner.temp }}/kalyno-release.jks
