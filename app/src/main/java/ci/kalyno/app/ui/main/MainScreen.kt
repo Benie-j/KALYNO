@@ -183,6 +183,7 @@ fun MainScreen(
     } else if (progressOpen) {
         BackHandler { progressOpen = false }
         ProgressHistoryScreen(
+            levelId = levelId,
             retentionScore = state.retentionScore,
             onBack = { progressOpen = false },
             masteredCount = state.masteredCount,
@@ -246,7 +247,8 @@ fun MainScreen(
                         onRetry = viewModel::retry,
                         onSessionMinutes = viewModel::setSessionMinutes
                     )
-                    2 -> GeneratedExercisesScreen(levelId = levelId)
+                    // Clé = classe : l'écran repart de zéro quand la classe change (aucun état d'une autre classe)
+                    2 -> key(levelId) { GeneratedExercisesScreen(levelId = levelId) }
                     3 -> ExplorerScreen(
                         levelId = levelId,
                         onStartChapter = viewModel::startCustomSession

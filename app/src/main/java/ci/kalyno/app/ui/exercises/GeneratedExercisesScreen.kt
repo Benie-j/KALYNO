@@ -31,6 +31,7 @@ import ci.kalyno.app.ui.explorer.RichText
 import android.content.Context
 import ci.kalyno.app.data.SupabaseConfig
 import ci.kalyno.app.data.auth.AuthStore
+import ci.kalyno.app.data.dashboard.KalynoDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -182,7 +183,8 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
 
-    var exercises by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    // Liste BRUTE (serveur ou cache) : jamais affichée telle quelle, toujours filtrée par classe (voir `exercises`)
+    var raw by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var selected by remember { mutableStateOf<JSONObject?>(null) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -207,21 +209,43 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
     // Lot qui vient d'être généré : le « défi suivant » reste dans cette leçon avant de piocher ailleurs
     var batchIds by remember { mutableStateOf<List<String>>(emptyList()) }
 
-    val cache = remember {
-        context.getSharedPreferences("generated_exercises_cache", Context.MODE_PRIVATE)
+    // Disciplines de la classe déjà connues de Room (en plus du contenu publié chargé ci-dessous)
+    var roomSubjectIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val scopeSubjectIds = remember(subjects, roomSubjectIds) { roomSubjectIds + subjects.map { it.id } }
+    val scopeChapterIds = remember(subjects) { subjects.flatMap { s -> s.chapters.map { it.id } }.toSet() }
+
+    /** Vrai seulement si l'exercice est PROUVÉ de la classe active : sinon il reste caché. */
+    fun inScope(exercise: JSONObject): Boolean {
+        val level = levelId ?: return false
+        return ClassScope.belongs(exercise, level, scopeSubjectIds, scopeChapterIds)
     }
 
+    // Seule liste utilisée par l'écran (rangement, compteurs, « exercice suivant ») : jamais d'autre classe
+    val exercises: List<JSONObject> = remember(raw, levelId, scopeSubjectIds, scopeChapterIds) {
+        raw.filter { inScope(it) }
+    }
+
+    val cache = remember {
+        context.getSharedPreferences("generated_exercises_cache", Context.MODE_PRIVATE).also {
+            // L'ancien cache unique mélangeait toutes les classes et tous les comptes : on le supprime
+            it.edit().remove(ClassScope.LEGACY_CACHE_KEY).apply()
+        }
+    }
+    val userId = remember { AuthStore(context).userId() }
+
     fun saveCache(items: List<JSONObject>) {
+        val level = levelId ?: return
         cache.edit().putString(
-            "items",
+            ClassScope.cacheKey(userId, level),
             JSONArray().apply { items.forEach { put(it) } }.toString()
         ).apply()
     }
 
     fun loadCache(): List<JSONObject> {
-        val raw = cache.getString("items", null) ?: return emptyList()
+        val level = levelId ?: return emptyList()
+        val stored = cache.getString(ClassScope.cacheKey(userId, level), null) ?: return emptyList()
         return runCatching {
-            val array = JSONArray(raw)
+            val array = JSONArray(stored)
             (0 until array.length()).map { array.getJSONObject(it) }
         }.getOrDefault(emptyList())
     }
@@ -239,11 +263,11 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
                 val response = api.list()
                 val array = response.optJSONArray("exercises") ?: JSONArray()
                 val items = (0 until array.length()).map { array.getJSONObject(it) }
-                exercises = items
+                raw = items
                 saveCache(items)
             } catch (e: Exception) {
                 error = "Impossible de récupérer tes exercices. Réessaie dans un instant."
-                if (exercises.isEmpty()) exercises = loadCache()
+                if (raw.isEmpty()) raw = loadCache()
             } finally {
                 loading = false
             }
@@ -252,13 +276,21 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
 
     LaunchedEffect(Unit) {
         // Lecture du cache hors du fil principal : l'écran s'ouvre sans attendre
-        exercises = withContext(Dispatchers.IO) { loadCache() }
+        raw = withContext(Dispatchers.IO) { loadCache() }
         refresh()
     }
 
     // Noms des disciplines, leçons et séances : cache local d'abord, réseau seulement si une leçon reste inconnue
     var catalog by remember { mutableStateOf(ExerciseCatalog.EMPTY) }
     var catalogFetched by remember { mutableStateOf(false) }
+
+    LaunchedEffect(levelId) {
+        val level = levelId ?: return@LaunchedEffect
+        roomSubjectIds = withContext(Dispatchers.IO) {
+            runCatching { KalynoDatabase.get(context).dashboardDao().subjectIdsForLevel(level).toSet() }
+                .getOrDefault(emptySet())
+        }
+    }
 
     LaunchedEffect(levelId) {
         val level = levelId ?: return@LaunchedEffect
@@ -269,9 +301,9 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
         }
     }
 
-    LaunchedEffect(levelId, exercises, catalog) {
+    LaunchedEffect(levelId, raw, catalog) {
         val level = levelId ?: return@LaunchedEffect
-        if (catalogFetched || exercises.isEmpty() || exercises.all { catalog.knows(it) }) return@LaunchedEffect
+        if (catalogFetched || raw.isEmpty() || raw.all { catalog.knows(it) }) return@LaunchedEffect
         catalogFetched = true
         val fresh = withContext(Dispatchers.IO) {
             runCatching { SupabaseLearningRepository().loadPublishedContent(level) }.getOrNull()
@@ -332,9 +364,9 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
                 // Liste à jour : les nouveaux exercices sont ceux qu'on ne connaissait pas encore
                 val array = api.list().optJSONArray("exercises") ?: JSONArray()
                 val items = (0 until array.length()).map { array.getJSONObject(it) }
-                exercises = items
+                raw = items
                 saveCache(items)
-                val fresh = items.filter { it.optString("id") !in knownIds }
+                val fresh = items.filter { inScope(it) && it.optString("id") !in knownIds }
 
                 if (fresh.isNotEmpty()) {
                     // Rendre les exercices visibles : matière dépliée, filtre « Tout », file de travail = ce lot
@@ -433,8 +465,8 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
                 )
                 val response = api.list()
                 val array = response.optJSONArray("exercises") ?: JSONArray()
-                exercises = (0 until array.length()).map { array.getJSONObject(it) }
-                saveCache(exercises)
+                raw = (0 until array.length()).map { array.getJSONObject(it) }
+                saveCache(raw)
             } catch (e: Exception) {
                 error = "Ta réponse n'a pas pu être envoyée. Vérifie ta connexion puis réessaie."
             } finally {

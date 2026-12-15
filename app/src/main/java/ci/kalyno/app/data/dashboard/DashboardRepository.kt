@@ -214,7 +214,7 @@ class DashboardRepository(context: Context) {
         // ----- Mission du jour -----
         val dueCount = urgentItems.size
         val startOfToday = SrsEngine.startOfDay(now)
-        val introducedToday = dao.countIntroducedSince(studentId, startOfToday)
+        val introducedToday = dao.countIntroducedSince(studentId, startOfToday, levelId)
         val allowedToday = SrsConfig.newCardQuota(dueCount)
         val introduced = dao.progressedCardIds(studentId).toSet()
         val lastIntroduced = dao.lastIntroductionBySubject(studentId).associate { it.subjectId to it.lastIntroducedAt }
@@ -243,7 +243,7 @@ class DashboardRepository(context: Context) {
         }
 
         // ----- KPI : score de rétention (niveau fiche, moyenne globale) -----
-        val masteryRows = srs.masteryRows(studentId)
+        val masteryRows = srs.masteryRowsForLevel(studentId, levelId)
         val retentionScore = masteryRows
             .mapNotNull { row ->
                 val last = row.lastReviewedAt ?: return@mapNotNull null
@@ -260,7 +260,7 @@ class DashboardRepository(context: Context) {
         // Une carte est maîtrisée dès MASTERED_REPETITIONS répétitions réussies. Une "notion" = un chapitre
         // contenant au moins une carte maîtrisée : masteredCount compte les notions, la liste détaillée
         // affiche les cartes une à une (les deux chiffres sont volontairement distincts).
-        val masteredRows = srs.masteredDetails(studentId, MasteryCalculator.MASTERED_REPETITIONS)
+        val masteredRows = srs.masteredDetails(studentId, MasteryCalculator.MASTERED_REPETITIONS, levelId)
         // Séance de chaque carte : « Séance N · titre », tirée du contenu publié (ancien cache si hors ligne)
         val sessionLabels: Map<String, SessionLabel> = content
             ?.flatMap { s -> s.chapters }
@@ -288,12 +288,12 @@ class DashboardRepository(context: Context) {
             ?.let { SrsEngine.daysUntil(now, it) }
             ?.takeIf { it >= 0 }
         val readiness = examDaysLeft?.let { left ->
-            ExamReadiness.report(srs.readinessRows(studentId).map { it.toCard() }, now, left)
+            ExamReadiness.report(srs.readinessRows(studentId, levelId).map { it.toCard() }, now, left)
         }
 
         // ----- Bilan de la semaine : 7 jours glissants, aujourd'hui inclus, et les 7 précédents pour comparer -----
         val weekly = WeeklyReports.compute(
-            srs.weeklyReviewRows(studentId, SrsEngine.startOfDay(now) - 13 * DAY_MS),
+            srs.weeklyReviewRows(studentId, SrsEngine.startOfDay(now) - 13 * DAY_MS, levelId),
             now
         )
 

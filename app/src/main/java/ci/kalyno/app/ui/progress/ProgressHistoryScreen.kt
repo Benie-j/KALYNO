@@ -113,6 +113,7 @@ private enum class ProgressSection { HUB, HISTORY, CARDS, SHEETS, NOTIONS, EXAM 
  */
 @Composable
 fun ProgressHistoryScreen(
+    levelId: String,
     retentionScore: Float?,
     onBack: () -> Unit,
     masteredCount: Int? = null,
@@ -120,7 +121,8 @@ fun ProgressHistoryScreen(
     masteredNotions: List<MasteredNotion> = emptyList(),
     readiness: ci.kalyno.app.data.srs.ExamReadinessReport? = null,
     examLabel: String? = null,
-    viewModel: ProgressHistoryViewModel = viewModel()
+    // Un ViewModel par classe : changer de classe ne réutilise jamais l'historique de la précédente
+    viewModel: ProgressHistoryViewModel = viewModel(key = "history-$levelId")
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var section by rememberSaveable { mutableStateOf(ProgressSection.HUB) }
