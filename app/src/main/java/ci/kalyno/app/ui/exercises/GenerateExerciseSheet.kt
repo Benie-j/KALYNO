@@ -89,13 +89,13 @@ internal fun GenerateExerciseSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = "Générer des exercices",
+                text = "demander des exercices",
                 color = KalynoText,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold
             )
             Text(
-                text = "Choisis ce que tu veux travailler. L'IA crée des exercices uniquement à partir de ce cours.",
+                text = "Choisis ce que tu veux travailler.",
                 color = KalynoMuted,
                 fontSize = 13.sp,
                 lineHeight = 18.sp
@@ -115,7 +115,7 @@ internal fun GenerateExerciseSheet(
                     ) { CircularProgressIndicator(color = KalynoBlue, modifier = Modifier.height(28.dp)) }
 
                     usable.isEmpty() -> Text(
-                        text = "Aucun cours n'est disponible pour le moment. Réessaie plus tard.",
+                        text = "Aucun cours n'est disponible pour le moment.",
                         color = KalynoMuted,
                         fontSize = 14.sp
                     )
@@ -185,14 +185,14 @@ internal fun GenerateExerciseSheet(
 
             if (generating) {
                 Text(
-                    text = "L'IA prépare tes exercices… cela peut prendre une minute.",
+                    text = "KALYNO prépare tes exercices… cela peut prendre une minute.",
                     color = KalynoMuted,
                     fontSize = 13.sp
                 )
             }
 
             KalynoPrimaryButton(
-                label = if (generating) "GÉNÉRATION EN COURS…" else "GÉNÉRER",
+                label = if (generating) "EN COURS…" else "PRÊT",
                 onClick = {
                     val s = subjectId
                     val c = chapterId
