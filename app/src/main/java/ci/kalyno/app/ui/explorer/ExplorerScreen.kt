@@ -289,9 +289,12 @@ private fun ExplorerHome(
     val dueTotal = picks.sumOf { it.dueCount }
     // Mission du jour : la leçon réellement consultée en dernier, jamais « la première du catalogue »
     val lastConsultedId = remember(ui.chapters, ui.route) { viewModel.lastConsultedLessonId() }
+    // Priorité à une leçon réellement commencée : la dernière consultée si elle l'est, sinon la première commencée.
+    // Une leçon simplement ouverte (0 carte découverte) ne passe qu'en dernier recours : elle est alors proposée à « commencer ».
     val continueChapter = remember(ui.chapters, lastConsultedId) {
-        ui.chapters.firstOrNull { it.id == lastConsultedId && !it.isFinished() }
+        ui.chapters.firstOrNull { it.id == lastConsultedId && it.discovered > 0 && !it.isFinished() }
             ?: ui.chapters.firstOrNull { it.discovered > 0 && !it.isFinished() }
+            ?: ui.chapters.firstOrNull { it.id == lastConsultedId && !it.isFinished() }
     }
 
     // Leçons commencées (hors celle déjà proposée par la mission du jour), les plus avancées d'abord

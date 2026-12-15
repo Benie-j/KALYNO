@@ -144,7 +144,7 @@ internal fun ExplorerTopBar(onOpenLeaderboard: () -> Unit, modifier: Modifier = 
  * - cartes dues (FSRS) > 0 : « N à réviser » + bouton de révision immédiate ;
  * - sinon : reprise de la leçon en cours ;
  * - sinon : « Tout est à jour ».
- * L'anneau montre la progression globale réelle ; la flamme respire.
+ * Carte compacte : série, titre, leçon à reprendre et un seul bouton ; la flamme respire.
  */
 @Composable
 internal fun DailyMissionHero(
@@ -158,13 +158,11 @@ internal fun DailyMissionHero(
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(28.dp)
-    val percent = rememberCountUp((progress.coerceIn(0f, 1f) * 100f).roundToInt())
     val flame = rememberPulse(min = 1f, max = 1.18f, durationMillis = 800)
 
     val headline: String
     val sub: String
     val detail: String?
-    val detailMeta: String?
     val action: String?
     val onAction: (() -> Unit)?
     when {
@@ -173,23 +171,28 @@ internal fun DailyMissionHero(
             sub = "Quelques minutes maintenant, et ça reste gravé pour de bon."
             detail = topPick.chapter.subjectName.takeIf { it.isNotBlank() }
                 ?.let { "$it · ${prettyTitle(topPick.chapter.title)}" }
-            detailMeta = null
             action = "RÉVISER MAINTENANT"
             onAction = { onReview(topPick) }
         }
         continueChapter != null -> {
-            headline = "Reprends où tu t'es arrêté"
+            // « Reprendre » n'a de sens que pour une leçon déjà commencée ; sinon on propose de la commencer
+            val started = continueChapter.discovered > 0
+            headline = if (started) "Reprends où tu t'es arrêté" else "Commence ta prochaine leçon"
             sub = prettyTitle(continueChapter.title)
-            detail = continueChapter.subjectName
-            detailMeta = "${continueChapter.discovered}/${continueChapter.questionCount} cartes découvertes"
-            action = "CONTINUER"
+            val cards = when {
+                continueChapter.questionCount <= 0 -> null
+                started -> "${continueChapter.discovered}/${continueChapter.questionCount} cartes"
+                else -> plural(continueChapter.questionCount, "carte", "cartes")
+            }
+            detail = listOfNotNull(continueChapter.subjectName.takeIf { it.isNotBlank() }, cards).joinToString(" · ")
+                .ifBlank { null }
+            action = if (started) "CONTINUER" else "COMMENCER"
             onAction = { onContinue(continueChapter) }
         }
         else -> {
             headline = if (progress <= 0f) "Prêt à démarrer ?" else "Tout est à jour"
             sub = "Choisis une matière plus bas et lance un nouveau parcours."
             detail = null
-            detailMeta = null
             action = null
             onAction = null
         }
@@ -223,116 +226,77 @@ internal fun DailyMissionHero(
         )
 
         Column(modifier = Modifier.padding(20.dp)) {
-            // Série du jour
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.16f))
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier.graphicsLayer {
-                        scaleX = flame
-                        scaleY = flame
-                    }
+            // Série du jour et libellé de la mission sur une seule ligne
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.16f))
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    KalynoSvgIcon(name = "flame", size = 16.dp, tint = KalynoYellow)
+                    Box(
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = flame
+                            scaleY = flame
+                        }
+                    ) {
+                        KalynoSvgIcon(name = "flame", size = 16.dp, tint = KalynoYellow)
+                    }
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        text = if (streak > 0) plural(streak, "jour d'affilée", "jours d'affilée")
+                        else "Lance ta série aujourd'hui",
+                        color = Color.White,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
                 }
-                Spacer(Modifier.width(7.dp))
+                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (streak > 0) plural(streak, "jour d'affilée", "jours d'affilée")
-                    else "Lance ta série aujourd'hui",
-                    color = Color.White,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    text = "MISSION DU JOUR",
+                    color = Color.White.copy(alpha = 0.75f),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.2.sp,
+                    maxLines = 1
                 )
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(14.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "MISSION DU JOUR",
-                        color = Color.White.copy(alpha = 0.75f),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.2.sp
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = headline,
-                        color = Color.White,
-                        fontSize = 22.sp,
-                        lineHeight = 27.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = sub,
-                        color = Color.White.copy(alpha = 0.86f),
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (detail != null) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = detail,
-                            color = KalynoLightBlue,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    if (detailMeta != null) {
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = detailMeta,
-                            color = Color.White.copy(alpha = 0.92f),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                Spacer(Modifier.width(14.dp))
-                KalynoRing(
-                    progress = progress,
-                    diameter = 88.dp,
-                    strokeWidth = 8.dp,
+            Text(
+                text = headline,
+                color = Color.White,
+                fontSize = 21.sp,
+                lineHeight = 26.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = sub,
+                color = Color.White.copy(alpha = 0.86f),
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (detail != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = detail,
                     color = KalynoLightBlue,
-                    track = Color.White.copy(alpha = 0.22f)
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "$percent%",
-                            color = Color.White,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = "découvert",
-                            color = Color.White.copy(alpha = 0.85f),
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "au total",
-                            color = Color.White.copy(alpha = 0.85f),
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
             if (action != null && onAction != null) {
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(14.dp))
                 val haptic = rememberHaptic()
                 Row(
                     modifier = Modifier
@@ -423,7 +387,6 @@ internal fun DisciplineList(
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ExplorerSectionTitle(
             title = "Disciplines",
-            subtitle = "Touche une matière pour ouvrir son parcours",
             modifier = Modifier.padding(horizontal = 16.dp)
         )
         Column(
@@ -594,12 +557,11 @@ internal fun InProgressRail(
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ExplorerSectionTitle(
             title = "En cours",
-            subtitle = "Reprends une leçon déjà commencée",
             modifier = Modifier.padding(horizontal = 16.dp)
         )
         if (chapters.size == 1) {
             val only = chapters.first()
-            InProgressCard(
+            InProgressRow(
                 chapter = only,
                 onClick = { onOpen(only) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
@@ -613,6 +575,61 @@ internal fun InProgressRail(
                     InProgressCard(chapter = chapter, onClick = { onOpen(chapter) })
                 }
             }
+        }
+    }
+}
+
+/** Leçon commencée quand il n'y en a qu'une : une ligne compacte (icône, titre, matière et cartes, barre). */
+@Composable
+private fun InProgressRow(chapter: ExplorerChapter, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val haptic = rememberHaptic()
+    KalynoCard(
+        modifier = modifier,
+        onClick = {
+            haptic()
+            onClick()
+        },
+        shape = RoundedCornerShape(22.dp),
+        contentPadding = 14.dp
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(KalynoAmberSoft),
+                contentAlignment = Alignment.Center
+            ) {
+                KalynoSvgIcon(name = iconAssetFor(chapter.subjectIconKey), size = 22.dp, tint = KalynoAmberDeep)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = prettyTitle(chapter.title),
+                    color = KalynoText,
+                    fontSize = 15.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${chapter.subjectName} · ${chapter.discovered}/${chapter.questionCount} cartes",
+                    color = KalynoMuted,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(8.dp))
+                KalynoProgressBar(
+                    progress = chapter.progress,
+                    height = 6.dp,
+                    color = KalynoLightBlue,
+                    track = KalynoAmberSoft
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            KalynoSvgIcon(name = "chevron-right", size = 20.dp, tint = KalynoMuted)
         }
     }
 }
@@ -675,7 +692,7 @@ private fun InProgressCard(
                 )
                 Spacer(Modifier.height(5.dp))
                 Text(
-                    text = "${chapter.discovered}/${chapter.questionCount} cartes découvertes",
+                    text = "${chapter.discovered}/${chapter.questionCount} cartes",
                     color = KalynoMuted,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Medium
