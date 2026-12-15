@@ -17,9 +17,31 @@ data class ReadinessCard(
     val intervalDays: Int
 )
 
-data class SubjectReadiness(val subjectId: String, val name: String, val percent: Int, val coveragePercent: Int, val cards: Int)
+/**
+ * Une matière du bilan : sa probabilité de réussite le jour J, sa couverture, son coefficient, la répartition de ses
+ * cartes (solides, à consolider, jamais vues) et TOUS ses chapitres, du plus fragile au plus solide.
+ */
+data class SubjectReadiness(
+    val subjectId: String,
+    val name: String,
+    val percent: Int,
+    val coveragePercent: Int,
+    val cards: Int,
+    val coefficient: Float = 1f,
+    val solid: Int = 0,
+    val fragile: Int = 0,
+    val unseen: Int = 0,
+    val chapters: List<ChapterReadiness> = emptyList()
+)
 
-data class ChapterReadiness(val subjectName: String, val chapter: String, val percent: Int, val cards: Int)
+data class ChapterReadiness(
+    val subjectName: String,
+    val chapter: String,
+    val percent: Int,
+    val cards: Int,
+    /** Cartes du chapitre déjà étudiées au moins une fois. */
+    val seen: Int = 0
+)
 
 /**
  * Bilan de préparation à l'examen.
@@ -34,7 +56,13 @@ data class ExamReadinessReport(
     val subjects: List<SubjectReadiness>,
     val weakChapters: List<ChapterReadiness>,
     val cardsPerDay: Int,
-    val daysLeft: Int
+    val daysLeft: Int,
+    /** Cartes à plus de [ExamReadiness.TARGET_PERCENT] % le jour J. */
+    val solidCards: Int = 0,
+    /** Cartes étudiées mais sous l'objectif : à consolider. */
+    val fragileCards: Int = 0,
+    val unseenCards: Int = 0,
+    val totalCards: Int = 0
 )
 
 /**
@@ -71,12 +99,29 @@ object ExamReadiness {
 
         val subjects = scored.groupBy { it.first.subjectId }.map { (id, list) ->
             val first = list.first().first
+            val chapters = list.groupBy { it.first.chapter }
+                .map { (chapter, chapterCards) ->
+                    ChapterReadiness(
+                        subjectName = first.subjectName,
+                        chapter = chapter,
+                        percent = (chapterCards.map { it.second }.average() * 100).roundToInt(),
+                        cards = chapterCards.size,
+                        seen = chapterCards.count { it.first.lastReviewedAt != null }
+                    )
+                }
+                .filter { it.chapter.isNotBlank() }
+                .sortedWith(compareBy({ it.percent }, { -it.cards }, { it.chapter }))
             SubjectReadiness(
                 subjectId = id,
                 name = first.subjectName,
                 percent = (list.map { it.second }.average() * 100).roundToInt(),
                 coveragePercent = (list.count { it.first.lastReviewedAt != null } * 100.0 / list.size).roundToInt(),
-                cards = list.size
+                cards = list.size,
+                coefficient = first.coefficient,
+                solid = list.count { it.second * 100 >= TARGET_PERCENT },
+                fragile = list.count { it.first.lastReviewedAt != null && it.second * 100 < TARGET_PERCENT },
+                unseen = list.count { it.first.lastReviewedAt == null },
+                chapters = chapters
             ) to first.coefficient
         }
         val totalCoefficient = subjects.sumOf { it.second.toDouble() }
@@ -91,7 +136,8 @@ object ExamReadiness {
                 subjectName = key.first,
                 chapter = key.second,
                 percent = (list.map { it.second }.average() * 100).roundToInt(),
-                cards = list.size
+                cards = list.size,
+                seen = list.count { it.first.lastReviewedAt != null }
             )
         }.filter { it.chapter.isNotBlank() }
         // Un chapitre d'une seule carte dit peu de chose : on le garde seulement s'il n'y a pas mieux
@@ -110,7 +156,11 @@ object ExamReadiness {
             subjects = subjects.map { it.first }.sortedWith(compareBy({ it.percent }, { it.name })),
             weakChapters = weak,
             cardsPerDay = perDay,
-            daysLeft = daysLeft
+            daysLeft = daysLeft,
+            solidCards = scored.count { it.second * 100 >= TARGET_PERCENT },
+            fragileCards = scored.count { it.first.lastReviewedAt != null && it.second * 100 < TARGET_PERCENT },
+            unseenCards = scored.count { it.first.lastReviewedAt == null },
+            totalCards = scored.size
         )
     }
 }

@@ -187,7 +187,9 @@ fun MainScreen(
             onBack = { progressOpen = false },
             masteredCount = state.masteredCount,
             masteredCards = state.masteredCards,
-            masteredNotions = state.masteredNotions
+            masteredNotions = state.masteredNotions,
+            readiness = state.readiness,
+            examLabel = state.examLabel
         )
     } else {
         BackHandler(enabled = tab != 0) {

@@ -75,4 +75,33 @@ class ExamReadinessTest {
         val report = ExamReadiness.report(List(4) { card() }, now, daysLeft = 0)!!
         assertEquals(4, report.cardsPerDay)
     }
+
+    @Test fun detailParMatiereAvecTousLesChapitres() {
+        val cards = listOf(
+            card(subject = "maths", coef = 4f, chapter = "Thalès", stability = 400.0, reviewedDaysAgo = 1, repetitions = 5),
+            card(subject = "maths", coef = 4f, chapter = "Thalès", stability = 400.0, reviewedDaysAgo = 1, repetitions = 5),
+            card(subject = "maths", coef = 4f, chapter = "Racines"),
+            card(subject = "maths", coef = 4f, chapter = "Racines", stability = 1.0, reviewedDaysAgo = 3, repetitions = 1)
+        )
+        val maths = ExamReadiness.report(cards, now, 30)!!.subjects.single()
+        assertEquals(4f, maths.coefficient, 0f)
+        assertEquals(listOf("Racines", "Thalès"), maths.chapters.map { it.chapter }) // tous, du plus fragile au plus solide
+        assertEquals(2, maths.solid)
+        assertEquals(1, maths.fragile)
+        assertEquals(1, maths.unseen)
+        assertEquals(3, maths.chapters.sumOf { it.seen })
+    }
+
+    @Test fun repartitionGlobaleDesCartes() {
+        val cards = listOf(
+            card(stability = 900.0, reviewedDaysAgo = 1, repetitions = 6),
+            card(stability = 1.0, reviewedDaysAgo = 5, repetitions = 1),
+            card(), card()
+        )
+        val r = ExamReadiness.report(cards, now, 20)!!
+        assertEquals(1, r.solidCards)
+        assertEquals(1, r.fragileCards)
+        assertEquals(2, r.unseenCards)
+        assertEquals(4, r.totalCards)
+    }
 }

@@ -103,7 +103,7 @@ import ci.kalyno.app.ui.theme.KalynoYellow
 private val SideMargin = 16.dp
 
 /** Les quatre écrans de « Ma progression » : l'accueil et les trois écrans détaillés. */
-private enum class ProgressSection { HUB, HISTORY, CARDS, SHEETS, NOTIONS }
+private enum class ProgressSection { HUB, HISTORY, CARDS, SHEETS, NOTIONS, EXAM }
 
 /**
  * « Ma progression » : un accueil (rétention, bilan, semaine) et trois cartes cliquables qui ouvrent chacune
@@ -118,6 +118,8 @@ fun ProgressHistoryScreen(
     masteredCount: Int? = null,
     masteredCards: List<MasteredCard> = emptyList(),
     masteredNotions: List<MasteredNotion> = emptyList(),
+    readiness: ci.kalyno.app.data.srs.ExamReadinessReport? = null,
+    examLabel: String? = null,
     viewModel: ProgressHistoryViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -140,6 +142,7 @@ fun ProgressHistoryScreen(
                 retentionScore = retentionScore,
                 masteredCount = masteredCount,
                 masteredCards = masteredCards,
+                readiness = readiness,
                 state = state,
                 onBack = onBack,
                 onOpen = { section = it }
@@ -160,6 +163,15 @@ fun ProgressHistoryScreen(
                 onBack = { section = ProgressSection.HUB }
             )
 
+            // Le bouton d'entrée n'existe que si le bilan existe : readiness n'est donc jamais nul ici
+            ProgressSection.EXAM -> readiness?.let {
+                ExamReadinessDetailScreen(
+                    report = it,
+                    examLabel = examLabel,
+                    onBack = { section = ProgressSection.HUB }
+                )
+            }
+
             ProgressSection.SHEETS -> SheetsDetailScreen(
                 viewModel = viewModel,
                 onBack = { section = ProgressSection.HUB }
@@ -173,6 +185,7 @@ private fun ProgressHub(
     retentionScore: Float?,
     masteredCount: Int?,
     masteredCards: List<MasteredCard>,
+    readiness: ci.kalyno.app.data.srs.ExamReadinessReport?,
     state: ProgressHistoryUiState,
     onBack: () -> Unit,
     onOpen: (ProgressSection) -> Unit
@@ -196,7 +209,20 @@ private fun ProgressHub(
             onOpenNotions = { onOpen(ProgressSection.NOTIONS) }
         )
 
-        // ----- 2. Les trois portes d'entrée vers le détail -----
+        // ----- 2. Préparation à l'examen (si une date d'examen est publiée), puis les trois portes d'entrée -----
+        if (readiness != null) {
+            ProgressNavCard(
+                icon = "target",
+                tint = readinessColor(readiness.percent),
+                container = KalynoBlueSoft,
+                title = "Préparation examen",
+                subtitle = "Ton score le jour J, matière par matière et chapitre par chapitre",
+                count = readiness.percent,
+                detail = "% prêt · objectif ${ci.kalyno.app.data.srs.ExamReadiness.TARGET_PERCENT} % · J-${readiness.daysLeft}",
+                onClick = { onOpen(ProgressSection.EXAM) },
+                modifier = side.entrance(1)
+            )
+        }
         ProgressNavCard(
             icon = "history",
             tint = KalynoBlue,

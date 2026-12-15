@@ -141,6 +141,9 @@ internal fun StreakDetailsSheet(
     doneToday: Boolean,
     goals: List<StreakGoalState>,
     shields: Int = 0,
+    weekly: ci.kalyno.app.data.srs.WeeklyReport? = null,
+    nickname: String = "",
+    readinessPercent: Int? = null,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -239,6 +242,17 @@ internal fun StreakDetailsSheet(
                 )
                 Spacer(Modifier.height(12.dp))
                 WeekStrip(days = week)
+            }
+
+            // « Ma semaine » en détail : jour par jour, par note, par matière, et le bouton de partage
+            if (weekly != null) {
+                Spacer(Modifier.height(20.dp))
+                WeeklyDetailsSection(
+                    report = weekly,
+                    nickname = nickname,
+                    streak = streak,
+                    readinessPercent = readinessPercent
+                )
             }
 
             Spacer(Modifier.height(20.dp))

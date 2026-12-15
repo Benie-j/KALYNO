@@ -349,7 +349,7 @@ private fun <T> GroupedDetail(
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun DetailHeader(
+internal fun DetailHeader(
     icon: String,
     title: String,
     count: Int,

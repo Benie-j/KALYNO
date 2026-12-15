@@ -197,6 +197,9 @@ fun AccueilScreen(
             doneToday = state.streakDoneToday,
             goals = state.streakGoals,
             shields = state.streakShields,
+            weekly = state.weekly,
+            nickname = state.nickname,
+            readinessPercent = state.readiness?.percent,
             onDismiss = { showStreak = false }
         )
     }
@@ -257,18 +260,6 @@ fun AccueilScreen(
                             modifier = Modifier.entrance(2)
                         )
                     }
-                }
-
-                state.readiness?.let { ExamReadinessCard(report = it, modifier = Modifier.entrance(2)) }
-
-                state.weekly?.takeIf { it.reviews > 0 }?.let {
-                    WeeklyReportCard(
-                        report = it,
-                        nickname = state.nickname,
-                        streak = state.streak,
-                        readinessPercent = state.readiness?.percent,
-                        modifier = Modifier.entrance(2)
-                    )
                 }
 
                 if (state.examDaysLeft == null) {

@@ -291,9 +291,9 @@ class DashboardRepository(context: Context) {
             ExamReadiness.report(srs.readinessRows(studentId).map { it.toCard() }, now, left)
         }
 
-        // ----- Bilan de la semaine : 7 jours glissants, aujourd'hui inclus -----
+        // ----- Bilan de la semaine : 7 jours glissants, aujourd'hui inclus, et les 7 précédents pour comparer -----
         val weekly = WeeklyReports.compute(
-            srs.weeklyReviewRows(studentId, SrsEngine.startOfDay(now) - 6 * DAY_MS),
+            srs.weeklyReviewRows(studentId, SrsEngine.startOfDay(now) - 13 * DAY_MS),
             now
         )
 
