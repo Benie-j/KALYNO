@@ -116,10 +116,10 @@ interface SrsDao {
         FROM card_progress p
         INNER JOIN flashcards f ON f.id = p.flashcardId
         INNER JOIN subjects s ON s.id = f.subjectId
-        WHERE p.studentId = :studentId
+        WHERE p.studentId = :studentId AND s.filiere = :levelId
         """
     )
-    suspend fun readinessRows(studentId: String): List<ReadinessRow>
+    suspend fun readinessRows(studentId: String, levelId: String): List<ReadinessRow>
 
     /** Révisions depuis [sinceMs] avec la matière de la carte : bilan de la semaine. */
     @Query(
@@ -128,10 +128,10 @@ interface SrsDao {
         FROM review_log l
         INNER JOIN flashcards f ON f.id = l.flashcardId
         INNER JOIN subjects s ON s.id = f.subjectId
-        WHERE l.studentId = :studentId AND l.reviewedAt >= :sinceMs
+        WHERE l.studentId = :studentId AND l.reviewedAt >= :sinceMs AND s.filiere = :levelId
         """
     )
-    suspend fun weeklyReviewRows(studentId: String, sinceMs: Long): List<WeeklyReviewRow>
+    suspend fun weeklyReviewRows(studentId: String, sinceMs: Long, levelId: String): List<WeeklyReviewRow>
 
     /** Niveau Dojo de plusieurs cartes d'un coup (cartes jamais révisées : absentes du résultat = niveau 0). */
     @Query("SELECT flashcardId, dojoStage FROM card_progress WHERE studentId = :studentId AND flashcardId IN (:ids)")
@@ -170,6 +170,18 @@ interface SrsDao {
     )
     suspend fun masteryRows(studentId: String): List<MasteryRow>
 
+    /** Comme [masteryRows], mais limité aux cartes de la classe [levelId] : rien d'une autre classe ne s'y mélange. */
+    @Query(
+        """
+        SELECT p.repetitions AS repetitions, p.stability AS stability, p.lastReviewedAt AS lastReviewedAt
+        FROM card_progress p
+        INNER JOIN flashcards f ON f.id = p.flashcardId
+        INNER JOIN subjects s ON s.id = f.subjectId
+        WHERE p.studentId = :studentId AND p.repetitions > 0 AND s.filiere = :levelId
+        """
+    )
+    suspend fun masteryRowsForLevel(studentId: String, levelId: String): List<MasteryRow>
+
     /** Historique brut (carte, note, date), trié par carte puis par date : sert à isoler le TOUT premier passage de chaque carte. */
     @Query(
         "SELECT flashcardId, rating, reviewedAt FROM review_log " +
@@ -201,11 +213,11 @@ interface SrsDao {
         FROM card_progress p
         INNER JOIN flashcards f ON f.id = p.flashcardId
         INNER JOIN subjects s ON s.id = f.subjectId
-        WHERE p.studentId = :studentId AND p.repetitions >= :minRepetitions
+        WHERE p.studentId = :studentId AND p.repetitions >= :minRepetitions AND s.filiere = :levelId
         ORDER BY p.lastReviewedAt DESC
         """
     )
-    suspend fun masteredDetails(studentId: String, minRepetitions: Int): List<MasteredCardRow>
+    suspend fun masteredDetails(studentId: String, minRepetitions: Int, levelId: String): List<MasteredCardRow>
 }
 
 data class CardLapsesRow(val flashcardId: String, val lapses: Int)

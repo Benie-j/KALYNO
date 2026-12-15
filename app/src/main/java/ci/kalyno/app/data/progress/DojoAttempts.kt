@@ -99,6 +99,7 @@ abstract class AttemptDao {
     /**
      * Historique du plus récent au plus ancien.
      * [status] : 0 = tout, 1 = succès, 2 = échecs. [subject] null = toutes les disciplines.
+     * Seules les tentatives sur des cartes de la classe [levelId] sont renvoyées (aucune autre classe).
      */
     @Query(
         """
@@ -106,11 +107,18 @@ abstract class AttemptDao {
         WHERE studentId = :studentId
           AND (:status = 0 OR (:status = 1 AND isSuccess = 1) OR (:status = 2 AND isSuccess = 0))
           AND (:subject IS NULL OR subjectName = :subject)
+          AND flashcardId IN (SELECT f.id FROM flashcards f INNER JOIN subjects s ON s.id = f.subjectId WHERE s.filiere = :levelId)
         ORDER BY attemptedAt DESC, id DESC
         LIMIT :limit
         """
     )
-    abstract fun observeHistory(studentId: String, status: Int, subject: String?, limit: Int): Flow<List<DojoAttemptEntity>>
+    abstract fun observeHistory(
+        studentId: String,
+        status: Int,
+        subject: String?,
+        limit: Int,
+        levelId: String
+    ): Flow<List<DojoAttemptEntity>>
 
     @Query(
         """
@@ -118,15 +126,18 @@ abstract class AttemptDao {
                COALESCE(SUM(CASE WHEN isSuccess = 1 THEN 1 ELSE 0 END), 0) AS successes,
                COUNT(DISTINCT CASE WHEN isSuccess = 1 THEN flashcardId END) AS learnedCards
         FROM dojo_attempts WHERE studentId = :studentId
+          AND flashcardId IN (SELECT f.id FROM flashcards f INNER JOIN subjects s ON s.id = f.subjectId WHERE s.filiere = :levelId)
         """
     )
-    abstract fun observeSummary(studentId: String): Flow<AttemptSummaryRow>
+    abstract fun observeSummary(studentId: String, levelId: String): Flow<AttemptSummaryRow>
 
     @Query(
         "SELECT DISTINCT subjectName FROM dojo_attempts " +
-            "WHERE studentId = :studentId AND subjectName <> '' ORDER BY subjectName COLLATE NOCASE"
+            "WHERE studentId = :studentId AND subjectName <> '' " +
+            "AND flashcardId IN (SELECT f.id FROM flashcards f INNER JOIN subjects s ON s.id = f.subjectId WHERE s.filiere = :levelId) " +
+            "ORDER BY subjectName COLLATE NOCASE"
     )
-    abstract fun observeSubjects(studentId: String): Flow<List<String>>
+    abstract fun observeSubjects(studentId: String, levelId: String): Flow<List<String>>
 
     /**
      * Fiches apprises : pour chaque fiche réussie au moins une fois, sa dernière réussite
@@ -138,13 +149,14 @@ abstract class AttemptDao {
         WHERE id IN (
             SELECT MAX(id) FROM dojo_attempts
             WHERE studentId = :studentId AND isSuccess = 1
+              AND flashcardId IN (SELECT f.id FROM flashcards f INNER JOIN subjects s ON s.id = f.subjectId WHERE s.filiere = :levelId)
             GROUP BY flashcardId
         )
         ORDER BY attemptedAt DESC, id DESC
         LIMIT :limit
         """
     )
-    abstract fun observeLearned(studentId: String, limit: Int): Flow<List<DojoAttemptEntity>>
+    abstract fun observeLearned(studentId: String, limit: Int, levelId: String): Flow<List<DojoAttemptEntity>>
 
     /**
      * Tentatives et succès par jour depuis [sinceMs]. [offsetMs] = décalage du fuseau de l'élève,
@@ -157,9 +169,15 @@ abstract class AttemptDao {
                COALESCE(SUM(CASE WHEN isSuccess = 1 THEN 1 ELSE 0 END), 0) AS successes
         FROM dojo_attempts
         WHERE studentId = :studentId AND attemptedAt >= :sinceMs
+          AND flashcardId IN (SELECT f.id FROM flashcards f INNER JOIN subjects s ON s.id = f.subjectId WHERE s.filiere = :levelId)
         GROUP BY day
         ORDER BY day ASC
         """
     )
-    abstract fun observeDailyCounts(studentId: String, sinceMs: Long, offsetMs: Long): Flow<List<DailyCountRow>>
+    abstract fun observeDailyCounts(
+        studentId: String,
+        sinceMs: Long,
+        offsetMs: Long,
+        levelId: String
+    ): Flow<List<DailyCountRow>>
 }

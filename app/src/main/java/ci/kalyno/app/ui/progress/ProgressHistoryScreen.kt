@@ -113,6 +113,7 @@ private enum class ProgressSection { HUB, HISTORY, CARDS, SHEETS, NOTIONS }
  */
 @Composable
 fun ProgressHistoryScreen(
+    levelId: String,
     retentionScore: Float?,
     onBack: () -> Unit,
     masteredCount: Int? = null,

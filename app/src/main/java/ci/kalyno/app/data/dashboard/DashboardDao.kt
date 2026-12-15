@@ -76,10 +76,13 @@ interface DashboardDao {
 
     /** Nouvelles cartes découvertes depuis [sinceMillis] (première révision = intervalle avant 0). */
     @Query(
-        "SELECT COUNT(*) FROM review_log " +
-            "WHERE studentId = :studentId AND intervalBefore = 0 AND reviewedAt >= :sinceMillis"
+        "SELECT COUNT(*) FROM review_log l " +
+            "INNER JOIN flashcards f ON f.id = l.flashcardId " +
+            "INNER JOIN subjects s ON s.id = f.subjectId " +
+            "WHERE l.studentId = :studentId AND l.intervalBefore = 0 AND l.reviewedAt >= :sinceMillis " +
+            "AND s.filiere = :levelId"
     )
-    suspend fun countIntroducedSince(studentId: String, sinceMillis: Long): Int
+    suspend fun countIntroducedSince(studentId: String, sinceMillis: Long, levelId: String): Int
 
     /** Dernière fois qu'une nouvelle carte a été découverte, par matière. */
     @Query(

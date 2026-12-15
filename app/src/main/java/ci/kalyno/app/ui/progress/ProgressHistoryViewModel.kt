@@ -3,6 +3,7 @@ package ci.kalyno.app.ui.progress
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import ci.kalyno.app.data.AppPrefs
 import ci.kalyno.app.data.dashboard.KalynoDatabase
 import ci.kalyno.app.data.dashboard.StudentId
 import ci.kalyno.app.data.progress.DailyCountRow
@@ -86,17 +87,23 @@ class ProgressHistoryViewModel(app: Application) : AndroidViewModel(app) {
 
     private val dao = KalynoDatabase.get(app).attemptDao()
     private val studentId = StudentId.get(app)
+
+    /**
+     * Classe active, figée à la création : l'écran crée un ViewModel par classe (clé « history-<classe> »).
+     * Sans classe connue, on lit une classe qui n'existe pas : liste vide plutôt que le mélange de plusieurs classes.
+     */
+    private val levelId: String = AppPrefs(app).level ?: NO_LEVEL
     private val zone: ZoneId = ZoneId.systemDefault()
 
     private val filter = MutableStateFlow(HistoryFilter())
     private val limit = MutableStateFlow(PAGE_SIZE)
 
     private val timeline = combine(filter, limit) { f, l -> f to l }
-        .flatMapLatest { (f, l) -> dao.observeHistory(studentId, f.status.code, f.subject, l) }
+        .flatMapLatest { (f, l) -> dao.observeHistory(studentId, f.status.code, f.subject, l, levelId) }
 
     private val base: Flow<ProgressHistoryUiState> = combine(
-        dao.observeSummary(studentId),
-        dao.observeSubjects(studentId),
+        dao.observeSummary(studentId, levelId),
+        dao.observeSubjects(studentId, levelId),
         filter,
         limit,
         timeline
@@ -118,7 +125,7 @@ class ProgressHistoryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private val learnedFlow: Flow<List<LearnedCardUi>> =
-        dao.observeLearned(studentId, LEARNED_LIMIT).map { list ->
+        dao.observeLearned(studentId, LEARNED_LIMIT, levelId).map { list ->
             val today = LocalDate.now(zone)
             list.map { toLearnedUi(it, today, zone) }
         }
@@ -126,7 +133,7 @@ class ProgressHistoryViewModel(app: Application) : AndroidViewModel(app) {
     private val weekFlow: Flow<List<DayBarUi>> = run {
         val since = LocalDate.now(zone).minusDays(6).atStartOfDay(zone).toInstant().toEpochMilli()
         val offsetMs = zone.rules.getOffset(Instant.now()).totalSeconds * 1000L
-        dao.observeDailyCounts(studentId, since, offsetMs).map { rows -> buildWeek(rows, LocalDate.now(zone)) }
+        dao.observeDailyCounts(studentId, since, offsetMs, levelId).map { rows -> buildWeek(rows, LocalDate.now(zone)) }
     }
 
     val state: StateFlow<ProgressHistoryUiState> = combine(base, learnedFlow, weekFlow) { b, learned, week ->
@@ -139,7 +146,7 @@ class ProgressHistoryViewModel(app: Application) : AndroidViewModel(app) {
      * Toute la mémoire de l'élève pour les écrans détaillés (classés par matière et leçon).
      * `null` = Room n'a pas encore répondu. Observé seulement tant qu'un écran détaillé est ouvert.
      */
-    val allAttempts: StateFlow<List<AttemptUi>?> = dao.observeHistory(studentId, HistoryStatus.ALL.code, null, Int.MAX_VALUE)
+    val allAttempts: StateFlow<List<AttemptUi>?> = dao.observeHistory(studentId, HistoryStatus.ALL.code, null, Int.MAX_VALUE, levelId)
         .map { list ->
             val today = LocalDate.now(zone)
             list.map { HistoryFormat.toUi(it, zone, today) }
@@ -148,7 +155,7 @@ class ProgressHistoryViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn<List<AttemptUi>?>(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Toutes les fiches apprises (réussies au moins une fois), de la plus récente à la plus ancienne. */
-    val allLearned: StateFlow<List<LearnedCardUi>?> = dao.observeLearned(studentId, Int.MAX_VALUE)
+    val allLearned: StateFlow<List<LearnedCardUi>?> = dao.observeLearned(studentId, Int.MAX_VALUE, levelId)
         .map { list ->
             val today = LocalDate.now(zone)
             list.map { toLearnedUi(it, today, zone) }
@@ -173,6 +180,7 @@ class ProgressHistoryViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val PAGE_SIZE = 40
         const val LEARNED_LIMIT = 30
+        const val NO_LEVEL = "__aucune_classe__"
     }
 }
 
