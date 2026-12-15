@@ -352,13 +352,13 @@ internal fun ExerciseListContent(
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Exercices IA",
+                    text = "Exercices",
                     color = KalynoText,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
-                    text = "Taillés pour toi, corrigés par l'IA",
+                    text = "Taillés pour toi, corrigés par KALYNO",
                     color = KalynoMuted,
                     fontSize = 13.sp
                 )
@@ -395,7 +395,7 @@ internal fun ExerciseListContent(
             else -> "Labo vidé : bravo !"
         }
         val subline = when {
-            exercises.isEmpty() -> "Choisis une matière et une leçon : l'IA te prépare des exercices."
+            exercises.isEmpty() -> "Choisis une matière et une leçon : KALYNO te prépare des exercices."
             remaining > 0 -> "$completedCount sur ${exercises.size} relevés. Chaque réponse est analysée."
             else -> "Tu as relevé les ${exercises.size} défis disponibles."
         }
@@ -482,7 +482,7 @@ internal fun ExerciseListContent(
 
         // ----- Génération à la demande -----
         KalynoPrimaryButton(
-            label = if (generating) "GÉNÉRATION EN COURS…" else "GÉNÉRER DES EXERCICES",
+            label = if (generating) "EN COURS…" else "DEMANDER DES EXERCICES",
             onClick = onGenerate,
             enabled = !generating,
             height = 52.dp,
@@ -785,7 +785,7 @@ private fun EmptyLab(
         Spacer(Modifier.height(6.dp))
         Text(
             text = when {
-                noExercises -> "Demande à l'IA des exercices sur la matière, la leçon et la séance que tu veux réviser."
+                noExercises -> "Demande à KALYNO des exercices sur la matière, la leçon et la séance que tu veux réviser."
                 filter == "todo" -> "Tu as terminé tous les exercices disponibles. Bravo !"
                 else -> "Aucun exercice dans cette catégorie pour le moment."
             },
@@ -797,7 +797,7 @@ private fun EmptyLab(
         if (noExercises) {
             Spacer(Modifier.height(16.dp))
             KalynoPrimaryButton(
-                label = "GÉNÉRER DES EXERCICES",
+                label = "DEMANDER DES EXERCICES",
                 onClick = onGenerate,
                 enabled = !loading && !generating,
                 height = 48.dp
