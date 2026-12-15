@@ -23,6 +23,7 @@ import ci.kalyno.app.data.srs.ReviewLogEntity
 import ci.kalyno.app.data.srs.ReviewRating
 import ci.kalyno.app.data.srs.LearningBehavior
 import ci.kalyno.app.data.srs.LoadBalancer
+import ci.kalyno.app.data.srs.RetentionTuner
 import ci.kalyno.app.data.srs.SrsEngine
 import ci.kalyno.app.data.srs.SubjectEntity
 import kotlinx.coroutines.CancellationException
@@ -403,7 +404,9 @@ class DashboardRepository(context: Context) {
 
                 // FSRS replanifie la carte ; la politique Dojo fait évoluer son niveau (QCM -> saisie libre)
                 val sameDay = current.lastReviewedAt?.let { SrsEngine.dateOf(it) == SrsEngine.dateOf(now) } == true
-                val next = SrsEngine.computeNextProgress(current, rating, now, maxIntervalDays = cap)
+                // Rétention visée : 95 % de base, relevée si l'élève oublie plus que le modèle ne le prévoit
+                val params = RetentionTuner.paramsFor(srs.recentReviews(studentId, RetentionTuner.WINDOW))
+                val next = SrsEngine.computeNextProgress(current, rating, now, maxIntervalDays = cap, params = params)
                     .let { it.copy(dojoStage = DojoStagePolicy.nextForReview(current.dojoStage, rating, sameDay)) }
                     // Latence, compteurs, réapprentissage ciblé des notions ratées
                     .let { LearningBehavior.afterReview(current, it, rating, latencyMs, now) }

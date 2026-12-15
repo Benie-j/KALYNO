@@ -49,6 +49,10 @@ interface SrsDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun logReview(log: ReviewLogEntity)
 
+    /** Dernières révisions de l'élève (les plus récentes d'abord) : sert à régler la rétention visée ([RetentionTuner]). */
+    @Query("SELECT * FROM review_log WHERE studentId = :studentId ORDER BY reviewedAt DESC LIMIT :limit")
+    suspend fun recentReviews(studentId: String, limit: Int): List<ReviewLogEntity>
+
     /**
      * Toutes les cartes d'un élève avec leur contexte (coefficient, échéance),
      * toutes matières confondues. Le tri final par score se fait en Kotlin.
