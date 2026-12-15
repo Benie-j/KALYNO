@@ -57,6 +57,14 @@ class CloudSync(context: Context) {
     }
 
     /** Envoie pseudo et classe, seulement s'ils ont changé depuis le dernier envoi. */
+    /**
+     * Prochain envoi : toutes les cartes, pas seulement celles révisées depuis le dernier. Sert quand des échéances
+     * changent sans révision (recalcul des cartes programmées), car l'envoi incrémental ne les verrait pas.
+     */
+    fun requestFullPush() {
+        store.setLastPushAt(0L)
+    }
+
     suspend fun pushProfile() = withContext(Dispatchers.IO) {
         val nickname = prefs.nickname ?: return@withContext
         val level = prefs.level ?: return@withContext

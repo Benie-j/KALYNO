@@ -23,6 +23,7 @@ import ci.kalyno.app.data.srs.ReviewLogEntity
 import ci.kalyno.app.data.srs.ReviewRating
 import ci.kalyno.app.data.srs.LearningBehavior
 import ci.kalyno.app.data.srs.LoadBalancer
+import ci.kalyno.app.data.srs.CardRescheduler
 import ci.kalyno.app.data.srs.RetentionTuner
 import ci.kalyno.app.data.srs.SrsEngine
 import ci.kalyno.app.data.srs.SubjectEntity
@@ -38,6 +39,8 @@ import org.json.JSONArray
 import java.net.URLEncoder
 
 class DashboardRepository(context: Context) {
+
+    private val flags = context.applicationContext.getSharedPreferences("kalyno_srs_flags", Context.MODE_PRIVATE)
 
     private val db = KalynoDatabase.get(context)
     private val srs = db.srsDao()
@@ -154,6 +157,7 @@ class DashboardRepository(context: Context) {
             }.toMap()
 
         // ----- Synchronisation du compte (si connecté) : en arrière-plan, l'écran n'attend jamais le réseau -----
+        replanForRetentionOnce(studentId, levelId)
         launchBackgroundSync(studentId)
 
         // ----- Révisions urgentes (SRS) -----
@@ -380,6 +384,42 @@ class DashboardRepository(context: Context) {
     }
 
     /**
+     * Une seule fois par élève : rapproche les cartes déjà programmées avec l'ancien réglage (rétention 90 %) pour que
+     * le nouveau rythme joue tout de suite. Jamais de report, plafond de cartes par jour, plafond d'examen respecté
+     * (voir [CardRescheduler]). Sans carte révisée (appareil neuf, données pas encore reçues), on attend le prochain passage.
+     */
+    private suspend fun replanForRetentionOnce(studentId: String, levelId: String?) {
+        val flag = "replan_retention_v1_$studentId"
+        if (flags.getBoolean(flag, false)) return
+        try {
+            val now = System.currentTimeMillis()
+            val cards = dao.allReviewedProgress(studentId)
+            if (cards.isEmpty()) return
+            val examDate = levelId?.let { exams.cached(it) }
+            val params = RetentionTuner.paramsFor(
+                srs.recentReviews(studentId, RetentionTuner.WINDOW),
+                daysToExam = examDate?.let { SrsEngine.daysUntil(now, it) }
+            )
+            val moves = CardRescheduler.plan(cards, now, params, SrsEngine.examIntervalCap(now, examDate))
+            if (moves.isNotEmpty()) {
+                val byId = cards.associateBy { it.flashcardId }
+                db.withTransaction {
+                    for (move in moves) {
+                        val card = byId[move.flashcardId] ?: continue
+                        srs.updateProgress(card.copy(dueDate = move.dueDate, intervalDays = move.intervalDays))
+                    }
+                }
+                cloud.requestFullPush()
+            }
+            flags.edit().putBoolean(flag, true).apply()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Le recalcul reessaiera au prochain chargement
+        }
+    }
+
+    /**
      * Enregistre l'évaluation de l'élève et fait avancer la carte dans le moteur SRS.
      * La date d'examen de la classe ([levelId]) plafonne l'intervalle : aucune carte ne
      * sera programmée après le jour J.
@@ -394,7 +434,8 @@ class DashboardRepository(context: Context) {
     ) =
         withContext(Dispatchers.IO) {
             val now = System.currentTimeMillis()
-            val cap = SrsEngine.examIntervalCap(now, levelId?.let { exams.cached(it) })
+            val examDate = levelId?.let { exams.cached(it) }
+            val cap = SrsEngine.examIntervalCap(now, examDate)
 
             // Progression et historique s'écrivent ensemble ou pas du tout
             db.withTransaction {
@@ -404,8 +445,11 @@ class DashboardRepository(context: Context) {
 
                 // FSRS replanifie la carte ; la politique Dojo fait évoluer son niveau (QCM -> saisie libre)
                 val sameDay = current.lastReviewedAt?.let { SrsEngine.dateOf(it) == SrsEngine.dateOf(now) } == true
-                // Rétention visée : 95 % de base, relevée si l'élève oublie plus que le modèle ne le prévoit
-                val params = RetentionTuner.paramsFor(srs.recentReviews(studentId, RetentionTuner.WINDOW))
+                // Rétention visée : 95 % de base (97 % le dernier mois avant l'examen), relevée si l'élève oublie plus que prévu
+                val params = RetentionTuner.paramsFor(
+                    srs.recentReviews(studentId, RetentionTuner.WINDOW),
+                    daysToExam = examDate?.let { SrsEngine.daysUntil(now, it) }
+                )
                 val next = SrsEngine.computeNextProgress(current, rating, now, maxIntervalDays = cap, params = params)
                     .let { it.copy(dojoStage = DojoStagePolicy.nextForReview(current.dojoStage, rating, sameDay)) }
                     // Latence, compteurs, réapprentissage ciblé des notions ratées

@@ -87,4 +87,36 @@ class RetentionTunerTest {
         assertEquals(1, iv[0])
         assertTrue(iv[1] < iv[2] && iv[2] < iv[3])
     }
+
+    // ----- Dernier mois avant l'examen -----
+
+    @Test fun cibleDeDepartMonteDansLeDernierMoisAvantLExamen() {
+        assertEquals(RetentionTuner.EXAM_BASE, RetentionTuner.baseFor(30), 1e-9)
+        assertEquals(RetentionTuner.EXAM_BASE, RetentionTuner.baseFor(0), 1e-9)
+        assertEquals(RetentionTuner.BASE, RetentionTuner.baseFor(31), 1e-9)
+        assertEquals(RetentionTuner.BASE, RetentionTuner.baseFor(-1), 1e-9)
+        assertEquals(RetentionTuner.BASE, RetentionTuner.baseFor(null), 1e-9)
+    }
+
+    @Test fun examenProche_cibleExamSansHistorique() {
+        assertEquals(RetentionTuner.EXAM_BASE, RetentionTuner.retentionFor(emptyList(), daysToExam = 10), 1e-9)
+    }
+
+    @Test fun examenProche_laCibleMonteEncoreSiLEleveOublie() {
+        // 90 % prévus, 34 réussites sur 40 = 85 % réels : 97 % + 2,5 points dépasse le plafond, qui s'applique
+        assertEquals(RetentionTuner.MAX, RetentionTuner.retentionFor(history(40, 6), daysToExam = 10), 1e-9)
+        assertEquals(RetentionTuner.MAX, RetentionTuner.retentionFor(history(30, 15), daysToExam = 10), 1e-9)
+    }
+
+    @Test fun examenProche_pasDeTrouSousLaCibleExam() {
+        assertEquals(RetentionTuner.EXAM_BASE, RetentionTuner.retentionFor(history(40, 0), daysToExam = 10), 1e-9)
+    }
+
+    @Test fun examenProche_rapprocheEncorePlusLesRevisions() {
+        val card = CardProgressEntity(studentId = "eleve", flashcardId = "carte", dueDate = now)
+        val base = SrsEngine.previewIntervals(card, now, utc, params = FsrsParams(desiredRetention = RetentionTuner.BASE))
+        val exam = SrsEngine.previewIntervals(card, now, utc, params = FsrsParams(desiredRetention = RetentionTuner.EXAM_BASE))
+        for (i in base.indices) assertTrue("note ${i + 1}", exam[i] <= base[i])
+        assertTrue(exam[3] < base[3])
+    }
 }
