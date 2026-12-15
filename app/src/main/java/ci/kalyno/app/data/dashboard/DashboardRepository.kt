@@ -283,12 +283,12 @@ class DashboardRepository(context: Context) {
             ?.let { SrsEngine.daysUntil(now, it) }
             ?.takeIf { it >= 0 }
         val readiness = examDaysLeft?.let { left ->
-            ExamReadiness.report(srs.readinessRows(studentId).map { it.toCard() }, now, left)
+            ExamReadiness.report(srs.readinessRows(studentId, levelId).map { it.toCard() }, now, left)
         }
 
         // ----- Bilan de la semaine : 7 jours glissants, aujourd'hui inclus -----
         val weekly = WeeklyReports.compute(
-            srs.weeklyReviewRows(studentId, SrsEngine.startOfDay(now) - 6 * DAY_MS),
+            srs.weeklyReviewRows(studentId, SrsEngine.startOfDay(now) - 6 * DAY_MS, levelId),
             now
         )
 

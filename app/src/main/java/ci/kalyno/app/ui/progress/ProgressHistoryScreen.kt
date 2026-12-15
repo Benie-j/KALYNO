@@ -119,7 +119,8 @@ fun ProgressHistoryScreen(
     masteredCount: Int? = null,
     masteredCards: List<MasteredCard> = emptyList(),
     masteredNotions: List<MasteredNotion> = emptyList(),
-    viewModel: ProgressHistoryViewModel = viewModel()
+    // Un ViewModel par classe : changer de classe ne réutilise jamais l'historique de la précédente
+    viewModel: ProgressHistoryViewModel = viewModel(key = "history-$levelId")
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var section by rememberSaveable { mutableStateOf(ProgressSection.HUB) }
