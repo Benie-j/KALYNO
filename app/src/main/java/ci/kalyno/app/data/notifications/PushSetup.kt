@@ -6,7 +6,13 @@ import ci.kalyno.app.data.AppPrefs
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 
-
+/**
+ * Abonne l'appareil aux sujets (topics) Firebase : un par classe, plus un sujet commun « all ».
+ * Le serveur envoie ainsi une seule notification à tous les élèves d'une classe, sans stocker de jeton.
+ *
+ * Sans google-services.json (Firebase non configuré), tout est ignoré : l'appli garde la surveillance
+ * toutes les 15 min ([ContentWatcher]) comme solution de secours.
+ */
 object PushSetup {
 
     private const val PREFS = "kalyno_push"

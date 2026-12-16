@@ -170,8 +170,11 @@ fun ProfileScreen(
             )
         }
 
+        // ----- C bis. Rappels de révision -----
+        RemindersGroup(modifier = Modifier.entrance(index = 5))
+
         // ----- D. Aide & assistance -----
-        SettingsGroup(title = "AIDE & ASSISTANCE", modifier = Modifier.entrance(index = 5)) {
+        SettingsGroup(title = "AIDE & ASSISTANCE", modifier = Modifier.entrance(index = 6)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -226,7 +229,7 @@ fun ProfileScreen(
         }
 
         // ----- E. Légal (volontairement plus discret) -----
-        SettingsGroup(title = "LÉGAL", modifier = Modifier.entrance(index = 6)) {
+        SettingsGroup(title = "LÉGAL", modifier = Modifier.entrance(index = 7)) {
             SettingsItem(
                 icon = Icons.Default.Description,
                 title = "Conditions Générales d'Utilisation",

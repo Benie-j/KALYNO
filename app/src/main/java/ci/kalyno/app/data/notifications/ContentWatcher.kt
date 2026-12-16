@@ -28,7 +28,16 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
-
+/**
+ * Prévient l'élève dès qu'une nouveauté est publiée : nouvelle leçon, nouvelles cartes, nouvelle annonce « À la une ».
+ *
+ * Une tâche WorkManager (toutes les 15 min, avec réseau) compare l'état publié sur Supabase à celui vu lors du
+ * dernier passage. Les requêtes sont légères (identifiants, titres et simples comptages), quelques Ko par passage.
+ * Le premier passage mémorise l'état sans rien notifier : seules les vraies nouveautés sont annoncées.
+ *
+ * 15 min est le minimum d'Android pour une tâche périodique. Pour une alerte instantanée, il faudrait une
+ * notification push (Firebase) déclenchée côté serveur.
+ */
 object ContentWatcher {
 
     private const val WORK_NAME = "kalyno-content-watch"

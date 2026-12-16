@@ -55,3 +55,37 @@ fun Context.appVersionName(): String =
     runCatching { packageManager.getPackageInfo(packageName, 0).versionName }
         .getOrNull()
         .orEmpty()
+
+/** Réglages de notification de KALYNO dans Android (autorisation, canaux « Révisions urgentes », « Série »…). */
+fun Context.openNotificationSettings() {
+    try {
+        startActivity(
+            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    } catch (e: Exception) {
+        openAppDetailsSettings()
+    }
+}
+
+/** Liste « Optimisation de la batterie » d'Android : y laisser KALYNO « sans restriction » évite que les rappels soient coupés. */
+fun Context.openBatterySettings() {
+    try {
+        startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: Exception) {
+        openAppDetailsSettings()
+    }
+}
+
+private fun Context.openAppDetailsSettings() {
+    try {
+        startActivity(
+            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(android.net.Uri.parse("package:$packageName"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    } catch (e: Exception) {
+        // Aucun écran de réglages disponible : rien à faire
+    }
+}
