@@ -16,6 +16,9 @@ internal fun JSONArray.objects(): List<JSONObject> = List(length()) { getJSONObj
 
 internal class PsyApi(context: Context) {
     private val store = AuthStore(context)
+    private val pending = context.getSharedPreferences("psy_pending", Context.MODE_PRIVATE)
+
+    fun userId(): String = store.userId().orEmpty()
 
     private suspend fun call(path: String, body: JSONObject? = null): String = withContext(Dispatchers.IO) {
         var session = store.session() ?: throw IOException("Connecte-toi pour accéder aux tests.")
@@ -44,7 +47,22 @@ internal class PsyApi(context: Context) {
 
     suspend fun list(path: String): List<JSONObject> = JSONArray(call(path)).objects()
 
+    /** Le résultat est d'abord gardé sur le téléphone, puis envoyé ; le serveur recalcule le score. */
     suspend fun saveAttempt(attempt: JSONObject) {
+        val key = "${userId()}:${attempt.getString("client_attempt_id")}"
+        pending.edit().putString(key, attempt.toString()).apply()
+        send(key, attempt)
+    }
+
+    /** Renvoie les résultats du compte actif restés en attente (hors connexion). */
+    suspend fun flush() {
+        pending.all.filterKeys { it.startsWith("${userId()}:") }.forEach { (key, value) ->
+            runCatching { send(key, JSONObject(value as String)) }
+        }
+    }
+
+    private suspend fun send(key: String, attempt: JSONObject) {
         call("psy_attempts?on_conflict=user_id,client_attempt_id", attempt)
+        pending.edit().remove(key).apply()
     }
 }

@@ -32,9 +32,11 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var testId by rememberSaveable { mutableStateOf<String?>(null) }
     var retry by remember { mutableIntStateOf(0) }
+    var showStats by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(levelId, retry) {
         error = null
+        runCatching { api.flush() }
         runCatching {
             Content(
                 api.list("psy_categories?level_id=eq.$levelId&is_active=eq.true&order=position"),
@@ -42,16 +44,18 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
             )
         }.onSuccess { content = it }.onFailure { error = it.message ?: "Chargement impossible." }
     }
-    BackHandler { if (testId != null) testId = null else onBack() }
+    val back = { if (testId != null) testId = null else if (showStats) showStats = false else onBack() }
+    BackHandler { back() }
 
     Column(
         Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        TextButton(onClick = { if (testId != null) testId = null else onBack() }) { Text("← Retour") }
+        TextButton(onClick = { back() }) { Text("← Retour") }
         val data = content
         val test = data?.tests?.firstOrNull { it.getString("id") == testId }
         when {
+            showStats -> PsyPerformance(api, levelId)
             error != null -> {
                 Text(error.orEmpty())
                 Button(onClick = { retry++ }) { Text("Réessayer") }
@@ -63,6 +67,7 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
             }
             else -> {
                 Text("Tests psychotechniques", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Button(onClick = { showStats = true }, modifier = Modifier.fillMaxWidth()) { Text("📈 Mes performances") }
                 data.categories.forEach { category ->
                     Text(category.getString("title"), fontWeight = FontWeight.Bold)
                     val tests = data.tests.filter { it.getString("category_id") == category.getString("id") }
@@ -100,7 +105,7 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
     LaunchedEffect(loadTry) {
         loadFailed = false
         runCatching {
-            val rows = api.list("psy_questions?test_id=eq.${test.getString("id")}&order=position")
+            val rows = api.list("psy_questions?test_id=eq.${test.getString("id")}&order=position,id")
             val ids = rows.flatMap { q ->
                 q.getJSONArray("choices").objects().map { it.optString("figure_id") } +
                     if (q.isNull("figure_id")) "" else q.getString("figure_id")
@@ -157,7 +162,7 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
                         .put("duration_seconds", used).put("time_limit_seconds", limit)
                         .put("timed_out", used >= limit).put("answers", JSONArray(answers.toList()))
                 )
-            }.fold({ "" }, { "Résultat non enregistré, réessayer" })
+            }.fold({ "" }, { "Résultat gardé sur le téléphone, réessayer l'envoi" })
         }
         if (saveState.isNotEmpty()) TextButton(onClick = { saveTry++ }) { Text(saveState) }
     }
