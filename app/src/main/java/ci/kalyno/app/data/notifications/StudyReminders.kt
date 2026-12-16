@@ -19,8 +19,8 @@ import androidx.core.content.ContextCompat
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
@@ -33,7 +33,6 @@ import ci.kalyno.app.data.dashboard.DashboardRepository
 import ci.kalyno.app.data.dashboard.MissionStatus
 import ci.kalyno.app.data.dashboard.StudentId
 import kotlinx.coroutines.CancellationException
-import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -65,7 +64,13 @@ object StudyReminders {
     internal const val ID_STREAK = 4103
     internal const val ID_HABIT = 4104
     internal const val KEY_HABIT = "habit"
+    internal const val KEY_SLOT = "slot"
+    internal const val KEY_OCCURRENCE = "occurrence"
     private const val HABIT_WORK = "kalyno-reminder-habit"
+    private const val SLOT_PREFIX = "kalyno-slot"
+    private const val HABIT_PREFIX = "kalyno-habit"
+    private const val CATCHUP_PREFIX = "kalyno-catchup"
+    private const val TAG_HABIT = "kalyno-habit-chain"
 
     /** Heures de silence : de 21 h à 7 h (heure du téléphone), rien n'est envoyé. */
     internal const val QUIET_FROM_HOUR = 21
@@ -77,62 +82,114 @@ object StudyReminders {
     private const val OLD_WORK_NAME = "kalyno-study-reminders"
     internal const val TAG = "KalynoReminders"
 
-    /** À appeler au lancement de l'appli : sans effet si les créneaux sont déjà programmés. */
+    /**
+     * À appeler au lancement de l'appli : programme la prochaine occurrence de chaque créneau. Sans effet si elle
+     * l'est déjà. Chaque étape est isolée : un échec ailleurs ne doit jamais empêcher les rappels d'être programmés.
+     */
     fun schedule(context: Context) {
         val app = context.applicationContext
-        createChannels(app)
-        ContentWatcher.schedule(app)
-        PushSetup.sync(app)
-        val manager = WorkManager.getInstance(app)
-        // L'ancienne cadence (toutes les 3 h, heure aléatoire) est remplacée par des créneaux fixes
-        manager.cancelUniqueWork(OLD_WORK_NAME)
-        SLOTS.forEach { slot ->
-            val request = PeriodicWorkRequestBuilder<StudyReminderWorker>(24, TimeUnit.HOURS)
-                .setInitialDelay(delayUntil(slot), TimeUnit.MILLISECONDS)
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
-                .build()
-            manager.enqueueUniquePeriodicWork(
-                "kalyno-reminder-${slot.hour}h${slot.minute}",
-                ExistingPeriodicWorkPolicy.KEEP,
-                request
-            )
+        runCatching { createChannels(app) }
+        runCatching { ContentWatcher.schedule(app) }
+        runCatching { PushSetup.sync(app) }
+        try {
+            val manager = WorkManager.getInstance(app)
+            cancelLegacyWork(manager)
+            val now = LocalDateTime.now()
+            SLOTS.forEach { slot ->
+                enqueueOccurrence(manager, slot, habit = false, occurrence = ReminderSchedule.nextOccurrence(slot, now))
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Rappels non programmés : ${e.message}")
         }
         scheduleHabit(app)
     }
 
+    /** Anciennes tâches périodiques de 24 h (qui dérivaient) : retirées au profit des occurrences exactes. */
+    private fun cancelLegacyWork(manager: WorkManager) {
+        manager.cancelUniqueWork(OLD_WORK_NAME)
+        manager.cancelUniqueWork(HABIT_WORK)
+        SLOTS.forEach { manager.cancelUniqueWork("kalyno-reminder-${it.hour}h${it.minute}") }
+    }
+
     /**
-     * Programme (ou déplace, ou retire) le rappel à l'heure habituelle de révision de l'élève.
-     * Sans effet si l'heure n'a pas changé depuis la dernière programmation.
+     * Programme UNE occurrence (créneau fixe ou heure habituelle). Son nom contient la date : la reprogrammer le même
+     * jour est sans effet, et celle du lendemain ne se heurte jamais à l'exécution en cours.
+     */
+    private fun enqueueOccurrence(manager: WorkManager, slot: LocalTime, habit: Boolean, occurrence: LocalDateTime) {
+        val builder = OneTimeWorkRequestBuilder<StudyReminderWorker>()
+            .setInitialDelay(ReminderSchedule.delayMillis(LocalDateTime.now(), occurrence), TimeUnit.MILLISECONDS)
+            .setInputData(
+                workDataOf(
+                    KEY_SLOT to slot.toString(),
+                    KEY_OCCURRENCE to occurrence.toLocalDate().toString(),
+                    KEY_HABIT to habit
+                )
+            )
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
+        if (habit) builder.addTag(TAG_HABIT)
+        val name = ReminderSchedule.workName(if (habit) HABIT_PREFIX else SLOT_PREFIX, slot, occurrence.toLocalDate())
+        manager.enqueueUniqueWork(name, ExistingWorkPolicy.KEEP, builder.build())
+    }
+
+    /**
+     * Appelé au tout début de chaque exécution : programme la suivante avant de faire quoi que ce soit d'autre.
+     * Même si la suite échoue, est ignorée (silence, permission) ou arrive en retard, la chaîne ne se casse jamais.
+     */
+    internal fun chainNext(context: Context, slotText: String, habit: Boolean, occurrenceText: String?) {
+        try {
+            val app = context.applicationContext
+            // Heure habituelle changée entre-temps : la nouvelle chaîne est déjà en place, on n'en continue pas deux
+            if (habit && StudyHabitStore(app).scheduledAt != slotText) return
+            val slot = LocalTime.parse(slotText)
+            val current = occurrenceText?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            val next = ReminderSchedule.nextAfterRun(slot, LocalDateTime.now(), current)
+            enqueueOccurrence(WorkManager.getInstance(app), slot, habit, next)
+        } catch (e: Exception) {
+            Log.w(TAG, "Occurrence suivante non programmée : ${e.message}")
+        }
+    }
+
+    /** Exécution tombée dans les heures de silence : une nouvelle chance à la fin du silence, le matin. */
+    internal fun scheduleCatchUp(context: Context) {
+        try {
+            val now = LocalDateTime.now()
+            val at = ReminderSchedule.catchUpAt(now, QUIET_UNTIL_HOUR)
+            val request = OneTimeWorkRequestBuilder<StudyReminderWorker>()
+                .setInitialDelay(ReminderSchedule.delayMillis(now, at), TimeUnit.MILLISECONDS)
+                .build()
+            WorkManager.getInstance(context.applicationContext)
+                .enqueueUniqueWork("$CATCHUP_PREFIX-${at.toLocalDate()}", ExistingWorkPolicy.KEEP, request)
+        } catch (e: Exception) {
+            Log.w(TAG, "Rattrapage non programmé : ${e.message}")
+        }
+    }
+
+    /**
+     * Programme (ou déplace, ou retire) le rappel à l'heure habituelle de révision de l'élève. Appelable souvent :
+     * la prochaine occurrence est reprogrammée à chaque appel (sans doublon), ce qui répare une chaîne interrompue.
      */
     fun scheduleHabit(context: Context) {
         try {
             val app = context.applicationContext
             val store = StudyHabitStore(app)
             val wanted = store.reminderTime(SLOTS)
-            if (wanted?.toString() == store.scheduledAt) return
             val manager = WorkManager.getInstance(app)
-            manager.cancelUniqueWork(HABIT_WORK)
+            if (wanted?.toString() != store.scheduledAt) {
+                manager.cancelAllWorkByTag(TAG_HABIT) // heure changée ou rappel retiré
+                Log.i(TAG, "Rappel à l'heure habituelle : ${wanted ?: "aucun"}")
+            }
             if (wanted != null) {
-                val request = PeriodicWorkRequestBuilder<StudyReminderWorker>(24, TimeUnit.HOURS)
-                    .setInitialDelay(delayUntil(wanted), TimeUnit.MILLISECONDS)
-                    .setInputData(workDataOf(KEY_HABIT to true))
-                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
-                    .build()
-                manager.enqueueUniquePeriodicWork(HABIT_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+                enqueueOccurrence(manager, wanted, habit = true, occurrence = ReminderSchedule.nextOccurrence(wanted, LocalDateTime.now()))
             }
             store.scheduledAt = wanted?.toString()
-            Log.i(TAG, "Rappel à l'heure habituelle : ${wanted ?: "aucun"}")
         } catch (e: Exception) {
             Log.w(TAG, "Rappel à l'heure habituelle non programmé : ${e.message}")
         }
     }
 
     /** Millisecondes jusqu'à la prochaine occurrence de [slot] (aujourd'hui si pas encore passée, sinon demain). */
-    internal fun delayUntil(slot: LocalTime, now: LocalDateTime = LocalDateTime.now()): Long {
-        var next = now.toLocalDate().atTime(slot)
-        if (!next.isAfter(now)) next = next.plusDays(1)
-        return Duration.between(now, next).toMillis()
-    }
+    internal fun delayUntil(slot: LocalTime, now: LocalDateTime = LocalDateTime.now()): Long =
+        ReminderSchedule.delayMillis(now, ReminderSchedule.nextOccurrence(slot, now))
 
     internal fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -167,6 +224,13 @@ object StudyReminders {
         return NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
+    /** Vrai si l'élève a coupé ce type de notification dans les réglages d'Android (canal sur « Aucune »). */
+    internal fun isChannelBlocked(context: Context, channel: String): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+        return manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE
+    }
+
     internal fun isQuietHour(now: LocalTime = LocalTime.now()): Boolean =
         now.hour >= QUIET_FROM_HOUR || now.hour < QUIET_UNTIL_HOUR
 
@@ -190,6 +254,10 @@ object StudyReminders {
         target: NotificationTarget.Target = NotificationTarget.dojo()
     ): Boolean {
         if (!canNotify(context)) return false
+        if (isChannelBlocked(context, channel)) {
+            Log.w(TAG, "Canal « $channel » coupé dans les réglages d'Android : rien n'est envoyé")
+            return false
+        }
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?.apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -221,23 +289,34 @@ class StudyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
 
     override suspend fun doWork(): Result {
         val context = applicationContext
+        val habit = inputData.getBoolean(StudyReminders.KEY_HABIT, false)
+
+        // D'abord la prochaine occurrence : quoi qu'il arrive ensuite, la chaîne des rappels continue
+        inputData.getString(StudyReminders.KEY_SLOT)?.let {
+            StudyReminders.chainNext(context, it, habit, inputData.getString(StudyReminders.KEY_OCCURRENCE))
+        }
+
         val levelId = AppPrefs(context).level
         if (levelId == null) {
             Log.i(StudyReminders.TAG, "Ignoré : classe pas encore choisie")
+            ReminderDiagnostics.record(context, "classe pas encore choisie")
             return Result.success()
         }
         if (StudyReminders.isQuietHour()) {
             Log.i(StudyReminders.TAG, "Ignoré : heures de silence")
-            return Result.success() // rien n'est marqué : le prochain passage notifiera
+            if (!habit) StudyReminders.scheduleCatchUp(context) // une nouvelle chance à la fin du silence
+            ReminderDiagnostics.record(context, "heures de silence : rattrapage prévu le matin")
+            return Result.success()
         }
         if (!StudyReminders.canNotify(context)) {
             // Autorisation refusée : inutile de calculer, et surtout ne rien marquer comme « envoyé »
             Log.w(StudyReminders.TAG, "Ignoré : notifications non autorisées pour KALYNO")
+            ReminderDiagnostics.record(context, "notifications refusées pour KALYNO dans les réglages d'Android")
             return Result.success()
         }
 
         // Rappel à l'heure habituelle de révision : une seule notification, rien d'autre ce passage-là
-        if (inputData.getBoolean(StudyReminders.KEY_HABIT, false)) return runHabit(context)
+        if (habit) return runHabit(context)
 
         // ----- Série en danger (rappel du soir, indépendant du réseau) -----
         val streakStore = StreakStore(context)
@@ -271,6 +350,8 @@ class StudyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            Log.w(StudyReminders.TAG, "Chargement impossible : ${e.message}")
+            ReminderDiagnostics.record(context, "chargement impossible (${e.javaClass.simpleName}), tentative ${runAttemptCount + 1}")
             return if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.success()
         }
 
@@ -324,6 +405,14 @@ class StudyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
             manager.cancel(StudyReminders.ID_DOJO)
         }
 
+        ReminderDiagnostics.record(
+            context,
+            "révisions urgentes : $urgent" + when {
+                urgent <= 0 -> " (rien à réviser)"
+                state.getLong(KEY_URGENT_DAY, -1L) == today -> " (rappel du jour envoyé)"
+                else -> " (rappel non envoyé)"
+            }
+        )
         return Result.success()
     }
 
@@ -332,6 +421,7 @@ class StudyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         val today = StreakLogic.dayOf(System.currentTimeMillis())
         if (store.doneToday()) {
             NotificationManagerCompat.from(context).cancel(StudyReminders.ID_HABIT)
+            ReminderDiagnostics.record(context, "rappel d'habitude : déjà révisé aujourd'hui")
             return Result.success() // déjà révisé aujourd'hui : on ne dérange pas
         }
         if (state.getLong(KEY_HABIT_DAY, -1L) == today) return Result.success()
@@ -345,6 +435,7 @@ class StudyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         )
         if (sent) state.edit().putLong(KEY_HABIT_DAY, today).apply()
         Log.i(StudyReminders.TAG, "Rappel à l'heure habituelle : envoyé = $sent")
+        ReminderDiagnostics.record(context, "rappel d'habitude : " + if (sent) "envoyé" else "non envoyé")
         return Result.success()
     }
 
