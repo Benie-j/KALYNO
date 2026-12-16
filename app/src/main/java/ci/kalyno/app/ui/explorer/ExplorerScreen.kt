@@ -116,6 +116,7 @@ fun ExplorerScreen(
     val ui by viewModel.state.collectAsStateWithLifecycle()
 
     var showLeaderboard by rememberSaveable { mutableStateOf(false) }
+    var showPsy by rememberSaveable { mutableStateOf(false) }
     // Hissé ici pour retrouver la même position de scroll en revenant de la liste des leçons
     val homeScroll = rememberScrollState()
 
@@ -155,6 +156,11 @@ fun ExplorerScreen(
         }
     }
 
+    if (showPsy && levelId == "TLE_A3") {
+        ci.kalyno.app.ui.psy.PsyTestsScreen(levelId) { showPsy = false }
+        return
+    }
+
     AnimatedContent(
         targetState = ui.route,
         transitionSpec = {
@@ -173,7 +179,8 @@ fun ExplorerScreen(
                 scroll = homeScroll,
                 onStart = start,
                 onOpenLesson = { viewModel.onLessonClick(it) },
-                onOpenLeaderboard = { showLeaderboard = true }
+                onOpenLeaderboard = { showLeaderboard = true },
+                onOpenPsy = { showPsy = true }
             )
 
             is ExplorerRoute.DisciplineLessons -> {
@@ -269,7 +276,8 @@ private fun ExplorerHome(
     scroll: ScrollState,
     onStart: (ExplorerChapter) -> Unit,
     onOpenLesson: (ExplorerChapter) -> Unit,
-    onOpenLeaderboard: () -> Unit
+    onOpenLeaderboard: () -> Unit,
+    onOpenPsy: () -> Unit
 ) {
     val context = LocalContext.current
     // Lue à chaque retour sur l'accueil Explorer : reflète la série réelle du compte
@@ -314,6 +322,13 @@ private fun ExplorerHome(
     ) {
         ExplorerTopBar(onOpenLeaderboard = onOpenLeaderboard, modifier = Modifier.entrance(index = 0))
         Spacer(Modifier.height(16.dp))
+
+        if (levelId == "TLE_A3") {
+            androidx.compose.material3.Button(
+                onClick = onOpenPsy,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)
+            ) { androidx.compose.material3.Text("🧠 Tests psychotechniques") }
+        }
 
         // Mission du jour : masquée pendant une recherche pour laisser la place aux résultats
         AnimatedVisibility(visible = !searching && ui.chapters.isNotEmpty()) {
