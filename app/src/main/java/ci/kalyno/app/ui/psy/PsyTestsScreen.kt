@@ -32,6 +32,7 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var testId by rememberSaveable { mutableStateOf<String?>(null) }
     var retry by remember { mutableIntStateOf(0) }
+    var open by rememberSaveable { mutableStateOf("") }
     var showStats by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(levelId, retry) {
@@ -69,10 +70,14 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
                 Text("Tests psychotechniques", fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Button(onClick = { showStats = true }, modifier = Modifier.fillMaxWidth()) { Text("📈 Mes performances") }
                 data.categories.forEach { category ->
-                    Text(category.getString("title"), fontWeight = FontWeight.Bold)
                     val tests = data.tests.filter { it.getString("category_id") == category.getString("id") }
-                    if (tests.isEmpty()) Text("Bientôt disponible", fontSize = 13.sp)
-                    LEVELS.forEach { (code, label) ->
+                    val categoryId = category.getString("id")
+                    TextButton(onClick = { open = if (open.startsWith(categoryId)) "" else categoryId }) {
+                        Text("${category.getString("title")} (${tests.size})", fontWeight = FontWeight.Bold)
+                    }
+                    if (open.startsWith(categoryId)) LEVELS.forEach { (code, label) ->
+                        TextButton(onClick = { open = "$categoryId/$code" }) { Text("$label ›") }
+                        if (open != "$categoryId/$code") return@forEach
                         tests.filter { it.getString("difficulty") == code }.forEach { t ->
                             OutlinedButton(onClick = { testId = t.getString("id") }, modifier = Modifier.fillMaxWidth()) {
                                 Text("$label · ${t.getString("title")} · ${t.getInt("question_count")} q. · ${clock(t.getInt("time_limit_seconds"))}")
