@@ -15,6 +15,19 @@ import ci.kalyno.app.ui.theme.KalynoDangerSoft
 import ci.kalyno.app.ui.theme.KalynoSurfaceVariant
 
 import android.os.SystemClock
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.Brush
+import ci.kalyno.app.ui.components.ConfettiBurst
+import ci.kalyno.app.ui.components.rememberCountUp
+import ci.kalyno.app.ui.components.rememberHaptic
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.text.style.TextAlign
