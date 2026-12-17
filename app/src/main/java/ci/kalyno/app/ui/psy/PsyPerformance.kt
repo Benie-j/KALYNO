@@ -33,11 +33,11 @@ private class Performance(val categories: List<JSONObject>, val history: List<JS
 @Composable
 internal fun PsyPerformance(api: PsyApi, levelId: String) {
     var data by remember { mutableStateOf<Performance?>(null) }
-    var failed by remember { mutableStateOf(false) }
+    var failure by remember { mutableStateOf<PsyFailure?>(null) }
     var retry by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(retry) {
-        failed = false
+        failure = null
         runCatching {
             api.flush()
             val mine = "level_id=eq.$levelId&user_id=eq.${api.userId()}"
@@ -45,13 +45,16 @@ internal fun PsyPerformance(api: PsyApi, levelId: String) {
                 api.list("psy_performance_v?$mine&order=category_title"),
                 api.list("psy_attempts?$mine&order=finished_at.desc&limit=20")
             )
-        }.onSuccess { data = it }.onFailure { failed = true }
+        }.onSuccess { data = it }.onFailure { failure = classifyFailure(it) }
     }
 
     Text("Mes performances", fontSize = 24.sp, fontWeight = FontWeight.Bold)
     val d = data
     when {
-        failed -> Button(onClick = { retry++ }) { Text("Chargement impossible, réessayer") }
+        failure != null -> {
+            Text(failureMessage(failure!!))
+            Button(onClick = { retry++ }) { Text("Réessayer") }
+        }
         d == null -> CircularProgressIndicator()
         d.history.isEmpty() -> Text("Termine un premier test pour voir ta progression.")
         else -> {

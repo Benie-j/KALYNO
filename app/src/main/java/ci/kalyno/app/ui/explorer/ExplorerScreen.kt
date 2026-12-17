@@ -328,8 +328,8 @@ private fun ExplorerHome(
                 onClick = onOpenPsy,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)
             ) {
-                androidx.compose.material3.Text("🧠 Tests psychotechniques", fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
-                androidx.compose.material3.Text("6 matières · chrono · correction détaillée ›")
+                androidx.compose.material3.Text("Préparation CAFOP-IA CIV", fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+                androidx.compose.material3.Text("Tests psychotechniques et questionnaires de personnalité ›")
             }
         }
 

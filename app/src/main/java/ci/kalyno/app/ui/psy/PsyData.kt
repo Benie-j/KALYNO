@@ -21,7 +21,7 @@ internal class PsyApi(context: Context) {
     fun userId(): String = store.userId().orEmpty()
 
     private suspend fun call(path: String, body: JSONObject? = null): String = withContext(Dispatchers.IO) {
-        var session = store.session() ?: throw IOException("Connecte-toi pour accéder aux tests.")
+        var session = store.session() ?: throw PsySignedOutException("Connecte-toi pour accéder aux tests.")
         if (session.expiresAtMillis <= System.currentTimeMillis() + 60_000L) {
             session = SupabaseAuthApi().refresh(session.refreshToken).also { store.saveSession(it) }
         }
@@ -65,4 +65,17 @@ internal class PsyApi(context: Context) {
         call("psy_attempts?on_conflict=user_id,client_attempt_id", attempt)
         pending.edit().remove(key).apply()
     }
+}
+
+/**
+ * Réponses d'un questionnaire de personnalité, gardées uniquement sur le téléphone.
+ * Elles ne partent pas vers psy_attempts : cette table recalcule un score avec correct_index (voir docs/psy-cafop-contrat-api.md).
+ */
+internal class PsyDraftStore(context: Context, private val userId: String) {
+    private val prefs = context.getSharedPreferences("psy_personality", Context.MODE_PRIVATE)
+    private fun key(testId: String) = "$userId:$testId"
+
+    fun load(testId: String): String? = prefs.getString(key(testId), null)
+    fun save(testId: String, answers: List<Int>) { prefs.edit().putString(key(testId), PsyScoring.encodeAnswers(answers)).apply() }
+    fun clear(testId: String) { prefs.edit().remove(key(testId)).apply() }
 }
