@@ -56,6 +56,8 @@ private val LEVELS = listOf("debutant" to "Débutant", "intermediaire" to "Inter
 
 private class Content(val categories: List<JSONObject>, val tests: List<JSONObject>)
 
+private val ROUND = RoundedCornerShape(18.dp)
+
 private class Skin(val icon: String, val color: Color)
 
 @Composable
