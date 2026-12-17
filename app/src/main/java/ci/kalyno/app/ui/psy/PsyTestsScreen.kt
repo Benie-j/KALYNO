@@ -3,6 +3,13 @@ package ci.kalyno.app.ui.psy
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -24,6 +31,33 @@ private val LEVELS = listOf("debutant" to "Débutant", "intermediaire" to "Inter
 
 private class Content(val categories: List<JSONObject>, val tests: List<JSONObject>)
 
+private class Skin(val icon: String, val color: Color)
+
+private fun skin(slug: String) = when (slug) {
+    "numerique" -> Skin("🔢", Color(0xFF2563EB))
+    "logique" -> Skin("🧩", Color(0xFF7C3AED))
+    "verbal" -> Skin("💬", Color(0xFF0D9488))
+    "spatial" -> Skin("🧊", Color(0xFFD97706))
+    "attention" -> Skin("🎯", Color(0xFFDC2626))
+    else -> Skin("📐", Color(0xFF4F46E5))
+}
+
+private val ROUND = RoundedCornerShape(18.dp)
+
+@Composable
+private fun Tile(color: Color, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        modifier = modifier,
+        shape = ROUND,
+        color = color.copy(alpha = 0.10f),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.35f)),
+        onClick = onClick ?: {},
+        enabled = onClick != null
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
+}
+
 @Composable
 internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
     val context = LocalContext.current.applicationContext
@@ -31,9 +65,11 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
     var content by remember { mutableStateOf<Content?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var testId by rememberSaveable { mutableStateOf<String?>(null) }
-    var retry by remember { mutableIntStateOf(0) }
-    var open by rememberSaveable { mutableStateOf("") }
+    var categoryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var level by rememberSaveable { mutableStateOf("debutant") }
     var showStats by rememberSaveable { mutableStateOf(false) }
+    var retry by remember { mutableIntStateOf(0) }
+    var page by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(levelId, retry) {
         error = null
@@ -45,16 +81,23 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
             )
         }.onSuccess { content = it }.onFailure { error = it.message ?: "Chargement impossible." }
     }
-    val back = { if (testId != null) testId = null else if (showStats) showStats = false else onBack() }
+    val back = {
+        if (testId != null) testId = null
+        else if (categoryId != null) categoryId = null
+        else if (showStats) showStats = false
+        else onBack()
+    }
     BackHandler { back() }
+    val scroll = key(testId, categoryId, showStats, page) { rememberScrollState() }
 
     Column(
-        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(scroll).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TextButton(onClick = { back() }) { Text("← Retour") }
         val data = content
         val test = data?.tests?.firstOrNull { it.getString("id") == testId }
+        val category = data?.categories?.firstOrNull { it.getString("id") == categoryId }
         when {
             showStats -> PsyPerformance(api, levelId)
             error != null -> {
@@ -62,27 +105,52 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
                 Button(onClick = { retry++ }) { Text("Réessayer") }
             }
             data == null -> CircularProgressIndicator()
-            test != null -> {
-                val category = data.categories.firstOrNull { it.getString("id") == test.getString("category_id") }
-                key(testId) { TestRunner(api, levelId, category?.optString("title").orEmpty(), test) }
+            test != null -> key(testId) {
+                TestRunner(api, levelId, category?.optString("title").orEmpty(), test) { page = it }
+            }
+            category != null -> {
+                val look = skin(category.getString("slug"))
+                Text("${look.icon}  ${category.getString("title")}", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LEVELS.forEach { (code, label) ->
+                        FilterChip(selected = level == code, onClick = { level = code }, label = { Text(label) })
+                    }
+                }
+                val tests = data.tests.filter { it.getString("category_id") == categoryId && it.getString("difficulty") == level }
+                if (tests.isEmpty()) Text("Bientôt disponible")
+                tests.forEach { t ->
+                    Tile(look.color, Modifier.fillMaxWidth(), { page = 0; testId = t.getString("id") }) {
+                        Text(t.getString("title"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        Text("${t.getInt("question_count")} questions · ⏱ ${clock(t.getInt("time_limit_seconds"))}", fontSize = 13.sp)
+                    }
+                }
             }
             else -> {
-                Text("Tests psychotechniques", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Button(onClick = { showStats = true }, modifier = Modifier.fillMaxWidth()) { Text("📈 Mes performances") }
-                data.categories.forEach { category ->
-                    val tests = data.tests.filter { it.getString("category_id") == category.getString("id") }
-                    val categoryId = category.getString("id")
-                    TextButton(onClick = { open = if (open.startsWith(categoryId)) "" else categoryId }) {
-                        Text("${category.getString("title")} (${tests.size})", fontWeight = FontWeight.Bold)
-                    }
-                    if (open.startsWith(categoryId)) LEVELS.forEach { (code, label) ->
-                        TextButton(onClick = { open = "$categoryId/$code" }) { Text("$label ›") }
-                        if (open != "$categoryId/$code") return@forEach
-                        tests.filter { it.getString("difficulty") == code }.forEach { t ->
-                            OutlinedButton(onClick = { testId = t.getString("id") }, modifier = Modifier.fillMaxWidth()) {
-                                Text("$label · ${t.getString("title")} · ${t.getInt("question_count")} q. · ${clock(t.getInt("time_limit_seconds"))}")
+                Column(
+                    Modifier.fillMaxWidth().clip(ROUND)
+                        .background(Brush.linearGradient(listOf(Color(0xFF312E81), Color(0xFF7C3AED))))
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Tests psychotechniques", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text("${data.tests.size} séries chronométrées avec correction détaillée", color = Color.White)
+                    Button(
+                        onClick = { showStats = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF312E81))
+                    ) { Text("📈 Mes performances") }
+                }
+                data.categories.chunked(2).forEach { pair ->
+                    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        pair.forEach { c ->
+                            val look = skin(c.getString("slug"))
+                            val id = c.getString("id")
+                            Tile(look.color, Modifier.weight(1f).fillMaxHeight(), { categoryId = id }) {
+                                Text(look.icon, fontSize = 32.sp)
+                                Text(c.getString("title"), fontWeight = FontWeight.Bold)
+                                Text("${data.tests.count { it.getString("category_id") == id }} séries", fontSize = 13.sp)
                             }
                         }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
@@ -93,7 +161,26 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
 private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
 
 @Composable
-private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSONObject) {
+private fun Reference(spec: JSONObject) {
+    Tile(MaterialTheme.colorScheme.primary, Modifier.fillMaxWidth()) {
+        Text("FIGURE DE RÉFÉRENCE", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        PsyFigure(spec, Modifier.width(160.dp).align(Alignment.CenterHorizontally))
+    }
+}
+
+@Composable
+private fun Choice(letter: Char, text: String, spec: JSONObject?, accent: Color?, onClick: () -> Unit) {
+    Tile(accent ?: MaterialTheme.colorScheme.outline, Modifier.fillMaxWidth(), onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(if (accent != null) "● $letter" else "○ $letter", fontWeight = FontWeight.Bold)
+            if (spec != null) PsyFigure(spec, Modifier.width(88.dp))
+            Text(text, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSONObject, onPage: (Int) -> Unit) {
     val limit = test.getInt("time_limit_seconds")
     var questions by remember { mutableStateOf<List<JSONObject>?>(null) }
     var figures by remember { mutableStateOf<Map<String, JSONObject>>(emptyMap()) }
@@ -106,6 +193,7 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
     val attemptId = rememberSaveable { UUID.randomUUID().toString() }
     var loadFailed by remember { mutableStateOf(false) }
     var loadTry by remember { mutableIntStateOf(0) }
+    var index by rememberSaveable { mutableIntStateOf(0) }
 
     LaunchedEffect(loadTry) {
         loadFailed = false
@@ -122,7 +210,6 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
             rows
         }.onSuccess {
             if (answers.size != it.size) answers = IntArray(it.size) { -1 }
-            if (started == 0L) started = SystemClock.elapsedRealtime()
             questions = it
         }.onFailure { loadFailed = true }
     }
@@ -134,6 +221,16 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
     }
     if (list == null) {
         CircularProgressIndicator()
+        return
+    }
+    if (started == 0L) {
+        Text(test.getString("title"), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Tile(MaterialTheme.colorScheme.primary, Modifier.fillMaxWidth()) {
+            Text("📝 ${list.size} questions")
+            Text("⏱ ${clock(limit)} au total")
+            Text(test.optString("instructions"))
+        }
+        Button(onClick = { started = SystemClock.elapsedRealtime() }, modifier = Modifier.fillMaxWidth()) { Text("Commencer") }
         return
     }
     val done = used >= 0
@@ -149,12 +246,25 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
     val max = list.sumOf { it.getDouble("points") }
     val score = list.indices.filter { right(it) }.sumOf { list[it].getDouble("points") }
 
-    Text(test.getString("title"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    val good = list.indices.count { right(it) }
     if (!done) {
-        Text("Temps restant : ${clock(left)}", color = if (left <= 30) KalynoDanger else MaterialTheme.colorScheme.onBackground)
-        Text(test.optString("instructions"))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Question ${index + 1} / ${list.size}", Modifier.weight(1f), fontWeight = FontWeight.Bold)
+            Surface(shape = ROUND, color = if (left <= 30) KalynoDanger else MaterialTheme.colorScheme.primary) {
+                Text("⏱ ${clock(left)}", Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = if (left <= 30) Color.White else MaterialTheme.colorScheme.onPrimary)
+            }
+        }
+        LinearProgressIndicator(progress = { (index + 1f) / list.size }, modifier = Modifier.fillMaxWidth())
     } else {
-        Text("Score : $score / $max · ${list.indices.count { right(it) }}/${list.size} bonnes réponses · ${clock(used)}", fontWeight = FontWeight.Bold)
+        val percent = if (max > 0) (score * 100 / max).toInt() else 0
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(progress = { percent / 100f }, modifier = Modifier.size(140.dp), strokeWidth = 12.dp)
+                Text("$percent %", fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(if (percent >= 80) "Excellent !" else if (percent >= 50) "Bon travail" else "Continue à t’entraîner", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("$good / ${list.size} bonnes réponses · score $score / $max · ${clock(used)}", textAlign = TextAlign.Center)
+        }
         LaunchedEffect(saveTry) {
             saveState = runCatching {
                 api.saveAttempt(
@@ -170,34 +280,42 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
             }.fold({ "" }, { "Résultat gardé sur le téléphone, réessayer l'envoi" })
         }
         if (saveState.isNotEmpty()) TextButton(onClick = { saveTry++ }) { Text(saveState) }
+        Text("Correction détaillée", fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 
-    list.forEachIndexed { i, q ->
-        Text("${i + 1}. ${q.optString("prompt")}", fontWeight = FontWeight.SemiBold)
-        figures[q.optString("figure_id")]?.let { PsyFigure(it, Modifier.width(160.dp)) }
+    (if (done) list.indices.toList() else listOf(index)).forEach { i ->
+        val q = list[i]
+        Text("${i + 1}. ${q.optString("prompt")}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        figures[q.optString("figure_id")]?.let { Reference(it) }
         q.getJSONArray("choices").objects().forEachIndexed { c, choice ->
             val correct = done && c == q.getInt("correct_index")
-            val mark = if (!done) "" else if (correct) "✓ " else if (c == answers[i]) "✗ " else ""
-            OutlinedButton(
-                onClick = { if (!done) answers = answers.copyOf().also { it[i] = c } },
-                border = BorderStroke(
-                    if (c == answers[i] || correct) 3.dp else 1.dp,
-                    if (done && c == answers[i] && !correct) KalynoDanger
-                    else if (c == answers[i] || correct) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.outline
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(mark + choice.optString("text"))
-                figures[choice.optString("figure_id")]?.let { PsyFigure(it, Modifier.padding(start = 8.dp).width(72.dp)) }
+            val accent = when {
+                correct -> Color(0xFF16A34A)
+                c != answers[i] -> null
+                done -> KalynoDanger
+                else -> MaterialTheme.colorScheme.primary
+            }
+            val mark = if (correct) "✓ " else if (done && c == answers[i]) "✗ " else ""
+            Choice('A' + c, mark + choice.optString("text"), figures[choice.optString("figure_id")], accent) {
+                if (!done) answers = answers.copyOf().also { it[i] = c }
             }
         }
-        if (done) Text("Correction : ${q.optString("explanation")}")
+        if (done) Tile(MaterialTheme.colorScheme.primary, Modifier.fillMaxWidth()) { Text("💡 ${q.optString("explanation")}") }
     }
     if (!done) {
-        Button(
-            onClick = { used = ((SystemClock.elapsedRealtime() - started) / 1000).toInt().coerceAtMost(limit) },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Terminer le test") }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = { index--; onPage(index) }, enabled = index > 0, modifier = Modifier.weight(1f)) { Text("Précédent") }
+            Button(
+                onClick = {
+                    if (index < list.lastIndex) { index++; onPage(index) }
+                    else { used = ((SystemClock.elapsedRealtime() - started) / 1000).toInt().coerceAtMost(limit); onPage(-1) }
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text(if (index < list.lastIndex) "Suivant" else "Terminer") }
+        }
+        if (index == list.lastIndex) {
+            val missing = answers.count { it < 0 }
+            if (missing > 0) Text("$missing question(s) sans réponse")
+        }
     }
 }
