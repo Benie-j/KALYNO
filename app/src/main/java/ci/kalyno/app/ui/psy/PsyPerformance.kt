@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONObject
+import androidx.compose.ui.graphics.Color
 import ci.kalyno.app.ui.components.KalynoCard
 import ci.kalyno.app.ui.components.KalynoProgressBar
 import ci.kalyno.app.ui.components.entrance
@@ -48,7 +49,7 @@ internal fun PsyPerformance(api: PsyApi, levelId: String) {
             }
             d.categories.forEachIndexed { n, c ->
                 val pct = rememberCountUp(c.getInt("average_pct"))
-                KalynoCard(Modifier.fillMaxWidth().entrance(n + 2)) {
+                KalynoCard(Modifier.fillMaxWidth().entrance(n + 2), background = Color(0xFF22325A), borderColor = Color(0xFF34477A)) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(c.getString("category_title"), fontWeight = FontWeight.Bold)
                         KalynoProgressBar(c.getInt("average_pct") / 100f, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, track = MaterialTheme.colorScheme.outline)
@@ -59,7 +60,7 @@ internal fun PsyPerformance(api: PsyApi, levelId: String) {
             Text("Derniers résultats", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             d.history.forEachIndexed { n, h ->
                 val date = h.getString("finished_at").take(10).split("-").reversed().joinToString("/")
-                KalynoCard(Modifier.fillMaxWidth().entrance(n + 2), contentPadding = 14.dp) {
+                KalynoCard(Modifier.fillMaxWidth().entrance(n + 2), contentPadding = 14.dp, background = Color(0xFF22325A), borderColor = Color(0xFF34477A)) {
                     Text(h.getString("test_title"), fontWeight = FontWeight.SemiBold)
                     Text("$date, ${h.getDouble("score")} sur ${h.getDouble("max_score")}", fontSize = 13.sp)
                 }
@@ -70,7 +71,7 @@ internal fun PsyPerformance(api: PsyApi, levelId: String) {
 
 @Composable
 private fun Stat(label: String, value: String, modifier: Modifier) {
-    KalynoCard(modifier) {
+    KalynoCard(modifier, background = Color(0xFF534AB7), borderColor = Color(0xFF534AB7)) {
         Text(value, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         Text(label, fontSize = 13.sp)
     }
