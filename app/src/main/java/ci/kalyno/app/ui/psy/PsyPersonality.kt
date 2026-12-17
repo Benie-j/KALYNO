@@ -8,6 +8,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,14 +28,16 @@ import ci.kalyno.app.ui.components.KalynoPrimaryButton
 import ci.kalyno.app.ui.components.KalynoProgressBar
 import ci.kalyno.app.ui.components.entrance
 import ci.kalyno.app.ui.components.rememberHaptic
+import org.json.JSONArray
 import org.json.JSONObject
+import java.util.UUID
 
 /**
  * Questionnaire de personnalité : échelle de réponses, aucune bonne ou mauvaise réponse, ni chrono, ni note.
- * Les réponses restent sur le téléphone ; le bilan n'existe que si les questions portent une dimension.
+ * Les réponses sont envoyées à psy_personality_responses ; le bilan n'existe que si les questions portent une dimension.
  */
 @Composable
-internal fun PersonalityRunner(api: PsyApi, test: JSONObject, onPage: (Int) -> Unit) {
+internal fun PersonalityRunner(api: PsyApi, levelId: String, test: JSONObject, onPage: (Int) -> Unit) {
     val context = LocalContext.current.applicationContext
     val testId = test.getString("id")
     val drafts = remember { PsyDraftStore(context, api.userId()) }
@@ -48,6 +51,10 @@ internal fun PersonalityRunner(api: PsyApi, test: JSONObject, onPage: (Int) -> U
     var started by rememberSaveable { mutableStateOf(false) }
     var finished by rememberSaveable { mutableStateOf(false) }
     var index by rememberSaveable { mutableIntStateOf(0) }
+    var attemptId by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
+    var saveTry by remember { mutableIntStateOf(0) }
+    /** "" = envoi en cours, "ok" = enregistré, sinon message d'échec. */
+    var saveState by remember { mutableStateOf("") }
 
     LaunchedEffect(loadTry) {
         failure = null
@@ -90,6 +97,17 @@ internal fun PersonalityRunner(api: PsyApi, test: JSONObject, onPage: (Int) -> U
 
     if (finished) {
         Text("Questionnaire terminé", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+        LaunchedEffect(attemptId, saveTry) {
+            saveState = ""
+            saveState = runCatching {
+                api.savePersonality(
+                    JSONObject()
+                        .put("client_attempt_id", attemptId).put("test_id", testId)
+                        .put("level_id", levelId).put("test_title", test.getString("title"))
+                        .put("answers", JSONArray(answers))
+                )
+            }.fold({ "ok" }, { "Réponses gardées sur le téléphone, envoi à réessayer." })
+        }
         val profile = PsyScoring.profile(list, answers)
         if (profile != null) {
             Text("Ton bilan descriptif", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink)
@@ -114,11 +132,19 @@ internal fun PersonalityRunner(api: PsyApi, test: JSONObject, onPage: (Int) -> U
                 Text("Ce questionnaire ne fournit pas de bilan : ses questions ne sont pas rattachées à des dimensions. Aucune note n'est calculée.", color = Dim)
             }
         }
-        Text("Tes réponses sont gardées sur ce téléphone.", color = Dim, fontSize = 13.sp)
-        KalynoPrimaryButton("Revoir mes réponses", onClick = { finished = false; started = true; index = 0; onPage(0) }, container = Petrol, content = OnPetrol)
+        when (saveState) {
+            "" -> Text("Enregistrement de tes réponses…", color = Dim, fontSize = 13.sp)
+            "ok" -> Text("Tes réponses sont enregistrées sur ton compte.", color = Dim, fontSize = 13.sp)
+            else -> {
+                Text(saveState, color = Dim, fontSize = 13.sp)
+                TextButton(onClick = { saveTry++ }) { Text("Réessayer l'envoi") }
+            }
+        }
+        KalynoPrimaryButton("Revoir mes réponses", onClick = { attemptId = UUID.randomUUID().toString(); finished = false; started = true; index = 0; onPage(0) }, container = Petrol, content = OnPetrol)
         OutlinedButton(
             onClick = {
                 drafts.clear(testId)
+                attemptId = UUID.randomUUID().toString()
                 answers = List(total) { -1 }
                 finished = false; started = false; index = 0; onPage(0)
             },
@@ -136,7 +162,7 @@ internal fun PersonalityRunner(api: PsyApi, test: JSONObject, onPage: (Int) -> U
         Tile(modifier = Modifier.fillMaxWidth()) {
             test.text("instructions")?.let { Text(it, color = Ink) }
             Text("Il n'y a ni bonne ni mauvaise réponse et pas de chronomètre : réponds spontanément, comme tu agis d'habitude.", color = Dim)
-            Text("Tes réponses sont gardées sur ce téléphone.", color = Dim)
+            Text("Tes réponses sont enregistrées sur ton compte quand tu termines, et gardées sur ce téléphone en attendant.", color = Dim)
         }
         KalynoPrimaryButton(
             if (answered > 0) "Reprendre ($answered/$total)" else "Commencer",

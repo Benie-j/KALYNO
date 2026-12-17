@@ -251,7 +251,7 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
                         KalynoPrimaryButton("Réessayer", onClick = { retry++ }, container = Petrol, content = OnPetrol)
                     }
                     data == null -> CircularProgressIndicator()
-                    test != null && data.formatOf(test) == PsyFormat.PERSONALITY -> PersonalityRunner(api, test) { page = it }
+                    test != null && data.formatOf(test) == PsyFormat.PERSONALITY -> PersonalityRunner(api, levelId, test) { page = it }
                     test != null -> TestRunner(api, levelId, category?.optString("title").orEmpty(), test) { page = it }
                     current.startsWith("cat:") && category != null -> {
                         Text(category.getString("title"), Modifier.entrance(0), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Ink)
