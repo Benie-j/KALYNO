@@ -1,17 +1,9 @@
 package ci.kalyno.app.ui.psy
 
 import ci.kalyno.app.ui.theme.KalynoSurface
-import ci.kalyno.app.ui.theme.KalynoShimmerHighlight
-import ci.kalyno.app.ui.theme.KalynoShimmerBase
 import ci.kalyno.app.ui.icons.KalynoSvgIcon
-import ci.kalyno.app.ui.theme.KalynoAmberDeep
-import ci.kalyno.app.ui.theme.KalynoAmberSoft
-import ci.kalyno.app.ui.theme.KalynoBlue
-import ci.kalyno.app.ui.theme.KalynoBlueSoft
 import ci.kalyno.app.ui.theme.KalynoMuted
 import ci.kalyno.app.ui.theme.KalynoOutline
-import ci.kalyno.app.ui.theme.KalynoRetryText
-import ci.kalyno.app.ui.theme.KalynoShadow
 import ci.kalyno.app.ui.theme.KalynoText
 import ci.kalyno.app.ui.components.KalynoCard
 import ci.kalyno.app.ui.components.KalynoPrimaryButton
@@ -19,9 +11,6 @@ import ci.kalyno.app.ui.components.KalynoProgressBar
 import ci.kalyno.app.ui.components.KalynoPill
 import ci.kalyno.app.ui.components.SectionHeader
 import ci.kalyno.app.ui.components.entrance
-import ci.kalyno.app.ui.theme.KalynoSkySoft
-import ci.kalyno.app.ui.theme.KalynoPurpleSoft
-import ci.kalyno.app.ui.theme.KalynoBlueChipSoft
 import ci.kalyno.app.ui.theme.KalynoDangerSoft
 import ci.kalyno.app.ui.theme.KalynoSurfaceVariant
 
@@ -31,10 +20,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -47,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ci.kalyno.app.ui.theme.KalynoDanger
+import ci.kalyno.app.ui.theme.KalynoCorrect
 import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
@@ -56,24 +48,46 @@ private val LEVELS = listOf("debutant" to "Débutant", "intermediaire" to "Inter
 
 private class Content(val categories: List<JSONObject>, val tests: List<JSONObject>)
 
-private val ROUND = RoundedCornerShape(18.dp)
+private val ROUND = RoundedCornerShape(16.dp)
 
-private class Skin(val icon: String, val color: Color)
+// Palette des tests psy : fond clair, cartes blanches, vert pétrole (et équivalent sombre).
+private val isDark: Boolean @Composable get() = KalynoSurface.luminance() < 0.5f
+private val Petrol: Color @Composable get() = if (isDark) Color(0xFF2DD4BF) else Color(0xFF0F766E)
+private val PetrolSoft: Color @Composable get() = if (isDark) Color(0xFF12353A) else Color(0xFFE6F4F1)
+private val OnPetrol: Color @Composable get() = if (isDark) Color(0xFF042F2E) else Color.White
+private val Page: Color @Composable get() = if (isDark) Color(0xFF0B1220) else Color(0xFFF8FAFC)
+private val Line: Color @Composable get() = if (isDark) Color(0xFF283548) else Color(0xFFE2E8F0)
 
-@Composable
-private fun skin(slug: String) = when (slug) {
-    "numerique" -> Skin("🔢", KalynoBlueChipSoft)
-    "logique" -> Skin("🧩", KalynoPurpleSoft)
-    "verbal" -> Skin("💬", KalynoSkySoft)
-    "spatial" -> Skin("🧊", KalynoAmberSoft)
-    "attention" -> Skin("🎯", KalynoDangerSoft)
-    else -> Skin("📐", KalynoSurfaceVariant)
+private fun icon(slug: String) = when (slug) {
+    "numerique" -> "calculator"
+    "logique" -> "brain"
+    "verbal" -> "message-circle"
+    "spatial" -> "layers"
+    "attention" -> "target"
+    else -> "sparkles"
 }
 
 @Composable
-private fun Tile(color: Color = KalynoSurface, modifier: Modifier = Modifier, border: Color = KalynoOutline, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    KalynoCard(modifier = modifier, onClick = onClick, background = color, borderColor = border) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+private fun Tile(color: Color = KalynoSurface, modifier: Modifier = Modifier, border: Color = Line, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    KalynoCard(modifier = modifier, onClick = onClick, shape = ROUND, background = color, borderColor = border, contentPadding = 16.dp) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+    }
+}
+
+/** Ligne de liste : icône, titre, détail, chevron. */
+@Composable
+private fun Entry(iconName: String, title: String, detail: String, onClick: () -> Unit) {
+    Tile(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(PetrolSoft), contentAlignment = Alignment.Center) {
+                KalynoSvgIcon(name = iconName, size = 22.dp, tint = Petrol)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = KalynoText)
+                Text(detail, fontSize = 13.sp, color = KalynoMuted)
+            }
+            KalynoSvgIcon(name = "chevron-right", size = 18.dp, tint = KalynoMuted)
+        }
     }
 }
 
@@ -109,11 +123,12 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
     BackHandler { back() }
     val scroll = key(testId, categoryId, showStats, page) { rememberScrollState() }
 
+    MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = Petrol, onPrimary = OnPetrol, outline = Line)) {
     Column(
-        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(scroll).padding(16.dp),
+        Modifier.fillMaxSize().background(Page).statusBarsPadding().verticalScroll(scroll).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextButton(onClick = { back() }) { Text("← Retour") }
+        IconButton(onClick = { back() }) { KalynoSvgIcon(name = "arrow-left", size = 22.dp, tint = KalynoText, contentDescription = "Retour") }
         val data = content
         val test = data?.tests?.firstOrNull { it.getString("id") == testId }
         val category = data?.categories?.firstOrNull { it.getString("id") == categoryId }
@@ -128,56 +143,39 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
                 TestRunner(api, levelId, category?.optString("title").orEmpty(), test) { page = it }
             }
             category != null -> {
-                val look = skin(category.getString("slug"))
-                Text("${look.icon}  ${category.getString("title")}", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(category.getString("title"), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = KalynoText)
+                Row(Modifier.fillMaxWidth().clip(ROUND).background(Line).padding(4.dp)) {
                     LEVELS.forEach { (code, label) ->
-                        FilterChip(selected = level == code, onClick = { level = code }, label = { Text(label) })
+                        val on = level == code
+                        Box(
+                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                                .background(if (on) KalynoSurface else Color.Transparent)
+                                .clickable { level = code }.padding(vertical = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) { Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) Petrol else KalynoMuted) }
                     }
                 }
                 val tests = data.tests.filter { it.getString("category_id") == categoryId && it.getString("difficulty") == level }
-                if (tests.isEmpty()) Text("Bientôt disponible")
+                if (tests.isEmpty()) Text("Aucune série à ce niveau pour le moment. Essaie un autre niveau.", color = KalynoMuted)
                 tests.forEach { t ->
-                    Tile(modifier = Modifier.fillMaxWidth(), onClick = { page = 0; testId = t.getString("id") }) {
-                        Text(t.getString("title"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            KalynoPill("${t.getInt("question_count")} questions", container = look.color, content = KalynoText)
-                            KalynoPill("⏱ ${clock(t.getInt("time_limit_seconds"))}", container = look.color, content = KalynoText)
-                        }
+                    Entry("clock", t.getString("title"), "${t.getInt("question_count")} questions, ${clock(t.getInt("time_limit_seconds"))}") {
+                        page = 0; testId = t.getString("id")
                     }
                 }
             }
             else -> {
-                Column(
-                    Modifier.fillMaxWidth().clip(ROUND)
-                        .background(Brush.linearGradient(listOf(Color(0xFF14213D), Color(0xFF3E5390))))
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text("Tests psychotechniques", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    Text("${data.tests.size} séries chronométrées avec correction détaillée", color = Color.White)
-                    Button(
-                        onClick = { showStats = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF14213D))
-                    ) { Text("📈 Mes performances") }
-                }
-                SectionHeader("Choisis une matière")
-                data.categories.chunked(2).forEach { pair ->
-                    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        pair.forEach { c ->
-                            val look = skin(c.getString("slug"))
-                            val id = c.getString("id")
-                            Tile(look.color, Modifier.weight(1f).fillMaxHeight().entrance(index = 1), onClick = { categoryId = id }) {
-                                Text(look.icon, fontSize = 32.sp)
-                                Text(c.getString("title"), fontWeight = FontWeight.Bold)
-                                Text("${data.tests.count { it.getString("category_id") == id }} séries", fontSize = 13.sp)
-                            }
-                        }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                Text("Tests psychotechniques", fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, color = KalynoText)
+                Text("Choisis une matière et entraîne-toi contre la montre.", color = KalynoMuted)
+                data.categories.forEach { c ->
+                    val id = c.getString("id")
+                    Entry(icon(c.getString("slug")), c.getString("title"), "${data.tests.count { it.getString("category_id") == id }} séries") {
+                        categoryId = id
                     }
                 }
+                TextButton(onClick = { showStats = true }, modifier = Modifier.fillMaxWidth()) { Text("Voir mes performances") }
             }
         }
+    }
     }
 }
 
@@ -193,9 +191,14 @@ private fun Reference(spec: JSONObject) {
 
 @Composable
 private fun Choice(letter: Char, text: String, spec: JSONObject?, accent: Color?, modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit) {
-    Tile(accent?.copy(alpha = 0.14f) ?: KalynoSurface, modifier, accent ?: KalynoOutline, onClick) {
+    Tile(accent?.copy(alpha = 0.10f) ?: KalynoSurface, modifier, accent ?: Line, onClick) {
         if (spec != null) PsyFigure(spec, Modifier.fillMaxWidth())
-        Text("$letter   $text", fontWeight = FontWeight.SemiBold, color = KalynoText)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(accent ?: PetrolSoft), contentAlignment = Alignment.Center) {
+                Text("$letter", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (accent != null) Page else Petrol)
+            }
+            Text(text, Modifier.weight(1f), fontWeight = FontWeight.Medium, color = KalynoText)
+        }
     }
 }
 
@@ -244,13 +247,12 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
         return
     }
     if (started == 0L) {
-        Text(test.getString("title"), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(test.getString("title"), fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, color = KalynoText)
         Tile(modifier = Modifier.fillMaxWidth()) {
-            Text("📝 ${list.size} questions")
-            Text("⏱ ${clock(limit)} au total")
+            Text("${list.size} questions en ${clock(limit)}", fontWeight = FontWeight.SemiBold, color = Petrol)
             Text(test.optString("instructions"))
         }
-        KalynoPrimaryButton("Commencer", onClick = { started = SystemClock.elapsedRealtime() })
+        KalynoPrimaryButton("Commencer", container = Petrol, content = OnPetrol, onClick = { started = SystemClock.elapsedRealtime() })
         return
     }
     val done = used >= 0
@@ -269,17 +271,32 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
     val good = list.indices.count { right(it) }
     if (!done) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Question ${index + 1} / ${list.size}", Modifier.weight(1f), fontWeight = FontWeight.Bold)
-            Surface(shape = ROUND, color = if (left <= 30) KalynoDanger else MaterialTheme.colorScheme.primary) {
-                Text("⏱ ${clock(left)}", Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = if (left <= 30) Color.White else MaterialTheme.colorScheme.onPrimary)
+            Text("Question ${index + 1} sur ${list.size}", Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = KalynoText)
+            Row(
+                Modifier.clip(ROUND).background(if (left <= 30) KalynoDangerSoft else PetrolSoft).padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                val tone = if (left <= 30) KalynoDanger else Petrol
+                KalynoSvgIcon(name = "clock", size = 16.dp, tint = tone)
+                Text(clock(left), color = tone, fontWeight = FontWeight.Bold)
             }
         }
-        KalynoProgressBar(progress = (index + 1f) / list.size, modifier = Modifier.fillMaxWidth())
+        list.indices.chunked(10).forEach { group ->
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                group.forEach { n ->
+                    Box(Modifier.weight(1f).height(24.dp).clickable { index = n; onPage(n) }, contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxWidth().height(if (n == index) 10.dp else 6.dp).clip(ROUND)
+                            .background(if (n == index || answers[n] >= 0) Petrol else Line))
+                    }
+                }
+                repeat(10 - group.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     } else {
         val percent = if (max > 0) (score * 100 / max).toInt() else 0
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(progress = { percent / 100f }, modifier = Modifier.size(140.dp), strokeWidth = 12.dp)
+                CircularProgressIndicator(progress = { percent / 100f }, modifier = Modifier.size(140.dp), strokeWidth = 8.dp, trackColor = Line)
                 Text("$percent %", fontSize = 30.sp, fontWeight = FontWeight.Bold)
             }
             Text(if (percent >= 80) "Excellent !" else if (percent >= 50) "Bon travail" else "Continue à t’entraîner", fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -315,12 +332,12 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
                     val choice = choices[c]
                     val correct = done && c == q.getInt("correct_index")
                     val accent = when {
-                        correct -> Color(0xFF16A34A)
+                        correct -> KalynoCorrect
                         c != answers[i] -> null
                         done -> KalynoDanger
-                        else -> KalynoBlue
+                        else -> Petrol
                     }
-                    val mark = if (correct) "✓ " else if (done && c == answers[i]) "✗ " else ""
+                    val mark = if (correct) "Bonne réponse : " else if (done && c == answers[i]) "Ta réponse : " else ""
                     Choice('A' + c, mark + choice.optString("text"), figures[choice.optString("figure_id")], accent, Modifier.weight(1f)) {
                         if (!done) answers = answers.copyOf().also { it[i] = c }
                     }
@@ -328,7 +345,7 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
                 if (row.size < columns) Spacer(Modifier.weight(1f))
             }
         }
-        if (done) Tile(KalynoAmberSoft, Modifier.fillMaxWidth()) { Text("💡 ${q.optString("explanation")}") }
+        if (done) Tile(PetrolSoft, Modifier.fillMaxWidth()) { Text(q.optString("explanation"), color = KalynoText) }
     }
     if (!done) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
