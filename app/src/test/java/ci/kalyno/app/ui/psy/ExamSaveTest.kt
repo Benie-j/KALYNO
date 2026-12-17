@@ -78,3 +78,24 @@ class ExamSaveTest {
         assertEquals(listOf<Boolean?>(null, null, null, null), s.answer(9, true)!!.answers)
     }
 }
+
+class ExamWriteRateTest {
+    private class Counting(val inner: MemoryStorage = MemoryStorage()) : ExamStorage {
+        var writes = 0
+        override fun read(key: String) = inner.read(key)
+        override fun write(key: String, value: String): Boolean { writes++; return inner.write(key, value) }
+    }
+
+    @Test fun lesTicksRapprochesNeReecriventPasLeStockage() {
+        val now = FakeNow()
+        val st = Counting()
+        val s = ExamSession(st, "t1", 2) { now.ms }
+        s.start()
+        val after = st.writes
+        repeat(10) { now.ms += 1_000; s.tick() } // 10 s : sous le pas de 15 s
+        assertEquals(after, st.writes)
+        now.ms += 6_000 // 16 s au total
+        s.tick()
+        assertTrue(st.writes > after)
+    }
+}

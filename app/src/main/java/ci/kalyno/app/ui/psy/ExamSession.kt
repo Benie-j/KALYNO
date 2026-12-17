@@ -63,6 +63,8 @@ internal class ExamSession(
     private val questionCount: Int,
     private val now: () -> Long
 ) {
+    private companion object { const val LAST_SEEN_STEP_MS = 15_000L }
+
     private val key = "exam:$testId"
     private val backupKey = "exam:$testId:bak"
 
@@ -81,7 +83,8 @@ internal class ExamSession(
         if (state.isSubmitted) return state
         val t = maxOf(now(), state.lastSeenMs)
         if (state.clock.isExpired(t)) return persist(state.copy(lastSeenMs = t, submittedAtMs = state.clock.deadlineMs, autoSubmitted = true))
-        return if (t != state.lastSeenMs) persist(state.copy(lastSeenMs = t)) else state
+        // Le repère d'horloge n'est réécrit que par pas de 15 s : inutile de solliciter le stockage à chaque seconde.
+        return if (t - state.lastSeenMs >= LAST_SEEN_STEP_MS) persist(state.copy(lastSeenMs = t)) else state
     }
 
     /** Enregistre une réponse. Refusée (état inchangé) si le test est soumis ou si le temps est écoulé. */

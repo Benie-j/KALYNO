@@ -169,7 +169,7 @@ private fun Subject(iconName: String, title: String, count: Int, color: Color, m
 
 /** Ligne de liste : icône, titre, détail, chevron. */
 @Composable
-private fun Entry(iconName: String, title: String, detail: String, onClick: () -> Unit) {
+internal fun Entry(iconName: String, title: String, detail: String, onClick: () -> Unit) {
     Tile(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(PetrolSoft), contentAlignment = Alignment.Center) {
@@ -194,6 +194,7 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
     var categoryId by rememberSaveable { mutableStateOf<String?>(null) }
     var level by rememberSaveable { mutableStateOf("debutant") }
     var showStats by rememberSaveable { mutableStateOf(false) }
+    var showExam by rememberSaveable { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
     var page by remember { mutableIntStateOf(0) }
 
@@ -211,11 +212,13 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
         if (testId != null) testId = null
         else if (categoryId != null) categoryId = null
         else if (showStats) showStats = false
+        else if (showExam) showExam = false
         else onBack()
     }
     BackHandler { back() }
     val route = when {
         showStats -> "stats"
+        showExam -> "exam"
         testId != null -> "test:$testId"
         categoryId != null -> "cat:$categoryId"
         else -> "home"
@@ -246,9 +249,11 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
                 val category = data?.categories?.firstOrNull { it.getString("id") == if (current.startsWith("cat:")) id else categoryId }
                 when {
                     current == "stats" -> PsyPerformance(api, levelId)
+                    current == "exam" -> ConsistencyExamScreen { page = it }
                     failure != null -> {
                         Text(failureMessage(failure!!), color = Ink)
                         KalynoPrimaryButton("Réessayer", onClick = { retry++ }, container = Petrol, content = OnPetrol)
+                        ConsistencyExamEntry { page = 0; showExam = true }
                     }
                     data == null -> CircularProgressIndicator()
                     test != null && data.formatOf(test) == PsyFormat.PERSONALITY -> PersonalityRunner(api, levelId, test) { page = it }
@@ -278,7 +283,7 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
                             }
                         }
                     }
-                    else -> PsyHome(data, onStats = { showStats = true }, onRetry = { retry++ }, onCategory = { categoryId = it }, onTest = { page = 0; testId = it })
+                    else -> PsyHome(data, onStats = { showStats = true }, onExam = { page = 0; showExam = true }, onRetry = { retry++ }, onCategory = { categoryId = it }, onTest = { page = 0; testId = it })
                 }
             }
         }
@@ -288,7 +293,7 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
 
 /** Accueil de la préparation CAFOP-IA CIV : aptitude par catégories, questionnaires de personnalité à part. */
 @Composable
-private fun PsyHome(data: Content, onStats: () -> Unit, onRetry: () -> Unit, onCategory: (String) -> Unit, onTest: (String) -> Unit) {
+private fun PsyHome(data: Content, onStats: () -> Unit, onExam: () -> Unit, onRetry: () -> Unit, onCategory: (String) -> Unit, onTest: (String) -> Unit) {
     val aptitude = data.tests.filter { data.formatOf(it) == PsyFormat.APTITUDE }
     val personality = data.tests.filter { data.formatOf(it) == PsyFormat.PERSONALITY }
     Text("KALYNO", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
@@ -316,6 +321,8 @@ private fun PsyHome(data: Content, onStats: () -> Unit, onRetry: () -> Unit, onC
         Text(summary, color = Color(0xFFC3CCE3), fontSize = 14.sp)
         KalynoPrimaryButton("Voir mon radar", onClick = onStats, height = 48.dp, container = Color(0xFFF77F00), content = Night)
     }
+    Text("TEST DE COHÉRENCE", color = Dim, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+    Box(Modifier.entrance(1)) { ConsistencyExamEntry(onExam) }
     if (data.tests.isEmpty()) {
         Tile(modifier = Modifier.entrance(1).fillMaxWidth()) {
             Text("Aucun test disponible pour le moment", fontWeight = FontWeight.SemiBold, color = Ink)
