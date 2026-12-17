@@ -8,6 +8,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONObject
+import ci.kalyno.app.ui.components.KalynoCard
+import ci.kalyno.app.ui.components.KalynoProgressBar
+import ci.kalyno.app.ui.components.entrance
+import ci.kalyno.app.ui.components.rememberCountUp
 
 private class Performance(val categories: List<JSONObject>, val history: List<JSONObject>)
 
@@ -38,21 +42,36 @@ internal fun PsyPerformance(api: PsyApi, levelId: String) {
         else -> {
             val total = d.categories.sumOf { it.getInt("attempts") }
             val average = d.categories.sumOf { it.getInt("average_pct") * it.getInt("attempts") } / total.coerceAtLeast(1)
-            Text("$total tests passés · moyenne $average %", fontWeight = FontWeight.SemiBold)
-            d.categories.forEach {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(it.getString("category_title"), fontWeight = FontWeight.Bold)
-                        LinearProgressIndicator(progress = { it.getInt("average_pct") / 100f }, modifier = Modifier.fillMaxWidth())
-                        Text("Moyenne ${it.getInt("average_pct")} % · record ${it.getInt("best_pct")} % · ${it.getInt("attempts")} essai(s)", fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Stat("Tests passés", "${rememberCountUp(total)}", Modifier.weight(1f).entrance(0))
+                Stat("Moyenne", "${rememberCountUp(average)} %", Modifier.weight(1f).entrance(1))
+            }
+            d.categories.forEachIndexed { n, c ->
+                val pct = rememberCountUp(c.getInt("average_pct"))
+                KalynoCard(Modifier.fillMaxWidth().entrance(n + 2)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(c.getString("category_title"), fontWeight = FontWeight.Bold)
+                        KalynoProgressBar(c.getInt("average_pct") / 100f, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, track = MaterialTheme.colorScheme.outline)
+                        Text("Moyenne $pct %, record ${c.getInt("best_pct")} %, ${c.getInt("attempts")} essai(s)", fontSize = 13.sp)
                     }
                 }
             }
-            Text("Derniers résultats", fontWeight = FontWeight.Bold)
-            d.history.forEach {
-                val date = it.getString("finished_at").take(10).split("-").reversed().joinToString("/")
-                Text("$date · ${it.getString("test_title")} · ${it.getDouble("score")} / ${it.getDouble("max_score")}")
+            Text("Derniers résultats", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            d.history.forEachIndexed { n, h ->
+                val date = h.getString("finished_at").take(10).split("-").reversed().joinToString("/")
+                KalynoCard(Modifier.fillMaxWidth().entrance(n + 2), contentPadding = 14.dp) {
+                    Text(h.getString("test_title"), fontWeight = FontWeight.SemiBold)
+                    Text("$date, ${h.getDouble("score")} sur ${h.getDouble("max_score")}", fontSize = 13.sp)
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun Stat(label: String, value: String, modifier: Modifier) {
+    KalynoCard(modifier) {
+        Text(value, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Text(label, fontSize = 13.sp)
     }
 }

@@ -74,6 +74,19 @@ private fun Tile(color: Color = KalynoSurface, modifier: Modifier = Modifier, bo
     }
 }
 
+@Composable
+private fun Subject(iconName: String, title: String, count: Int, modifier: Modifier, onClick: () -> Unit) {
+    val haptic = rememberHaptic()
+    Tile(modifier = modifier, onClick = { haptic(); onClick() }) {
+        Box(Modifier.size(52.dp).clip(ROUND).background(PetrolSoft), contentAlignment = Alignment.Center) {
+            KalynoSvgIcon(name = iconName, size = 26.dp, tint = Petrol)
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = KalynoText)
+        Text("$count séries", fontSize = 13.sp, color = KalynoMuted)
+    }
+}
+
 /** Ligne de liste : icône, titre, détail, chevron. */
 @Composable
 private fun Entry(iconName: String, title: String, detail: String, onClick: () -> Unit) {
@@ -121,61 +134,95 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
         else onBack()
     }
     BackHandler { back() }
-    val scroll = key(testId, categoryId, showStats, page) { rememberScrollState() }
+    val route = when {
+        showStats -> "stats"
+        testId != null -> "test:$testId"
+        categoryId != null -> "cat:$categoryId"
+        else -> "home"
+    }
+    fun depth(r: String) = if (r == "home") 0 else if (r.startsWith("test:")) 2 else 1
 
     MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = Petrol, onPrimary = OnPetrol, outline = Line)) {
-    Column(
-        Modifier.fillMaxSize().background(Page).statusBarsPadding().verticalScroll(scroll).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        IconButton(onClick = { back() }) { KalynoSvgIcon(name = "arrow-left", size = 22.dp, tint = KalynoText, contentDescription = "Retour") }
-        val data = content
-        val test = data?.tests?.firstOrNull { it.getString("id") == testId }
-        val category = data?.categories?.firstOrNull { it.getString("id") == categoryId }
-        when {
-            showStats -> PsyPerformance(api, levelId)
-            error != null -> {
-                Text(error.orEmpty())
-                Button(onClick = { retry++ }) { Text("Réessayer") }
-            }
-            data == null -> CircularProgressIndicator()
-            test != null -> key(testId) {
-                TestRunner(api, levelId, category?.optString("title").orEmpty(), test) { page = it }
-            }
-            category != null -> {
-                Text(category.getString("title"), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = KalynoText)
-                Row(Modifier.fillMaxWidth().clip(ROUND).background(Line).padding(4.dp)) {
-                    LEVELS.forEach { (code, label) ->
-                        val on = level == code
-                        Box(
-                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                                .background(if (on) KalynoSurface else Color.Transparent)
-                                .clickable { level = code }.padding(vertical = 12.dp),
-                            contentAlignment = Alignment.Center
-                        ) { Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) Petrol else KalynoMuted) }
+        AnimatedContent(
+            targetState = route,
+            modifier = Modifier.fillMaxSize().background(Page),
+            transitionSpec = {
+                val dir = if (depth(targetState) > depth(initialState)) 1 else -1
+                (slideInHorizontally(tween(300)) { it / 4 * dir } + fadeIn(tween(300))) togetherWith
+                    (slideOutHorizontally(tween(300)) { -it / 6 * dir } + fadeOut(tween(180)))
+            },
+            label = "psyRoute"
+        ) { current ->
+            val scroll = key(page) { rememberScrollState() }
+            Column(
+                Modifier.fillMaxSize().statusBarsPadding().verticalScroll(scroll).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                IconButton(onClick = { back() }) { KalynoSvgIcon(name = "arrow-left", size = 22.dp, tint = KalynoText, contentDescription = "Retour") }
+                val data = content
+                val id = current.substringAfter(':', "")
+                val test = if (current.startsWith("test:")) data?.tests?.firstOrNull { it.getString("id") == id } else null
+                val category = data?.categories?.firstOrNull { it.getString("id") == if (current.startsWith("cat:")) id else categoryId }
+                when {
+                    current == "stats" -> PsyPerformance(api, levelId)
+                    error != null -> {
+                        Text(error.orEmpty(), color = KalynoText)
+                        KalynoPrimaryButton("Réessayer", onClick = { retry++ }, container = Petrol, content = OnPetrol)
+                    }
+                    data == null -> CircularProgressIndicator()
+                    test != null -> TestRunner(api, levelId, category?.optString("title").orEmpty(), test) { page = it }
+                    current.startsWith("cat:") && category != null -> {
+                        Text(category.getString("title"), Modifier.entrance(0), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = KalynoText)
+                        Row(Modifier.fillMaxWidth().clip(ROUND).background(Line).padding(4.dp)) {
+                            LEVELS.forEach { (code, label) ->
+                                val on = level == code
+                                val fill by animateColorAsState(if (on) KalynoSurface else Line, label = "level")
+                                Box(
+                                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(fill)
+                                        .clickable { level = code }.padding(vertical = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) { Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) Petrol else KalynoMuted) }
+                            }
+                        }
+                        val tests = data.tests.filter { it.getString("category_id") == id && it.getString("difficulty") == level }
+                        if (tests.isEmpty()) Text("Aucune série à ce niveau pour le moment. Essaie un autre niveau.", color = KalynoMuted)
+                        tests.forEachIndexed { n, t ->
+                            key(t.getString("id")) {
+                                Box(Modifier.entrance(n + 1)) {
+                                    Entry("clock", t.getString("title"), "${t.getInt("question_count")} questions, ${clock(t.getInt("time_limit_seconds"))}") {
+                                        page = 0; testId = t.getString("id")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else -> {
+                        Column(
+                            Modifier.entrance(0).fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                                .background(Brush.linearGradient(listOf(Color(0xFF0F766E), Color(0xFF115E59))))
+                                .padding(22.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            KalynoSvgIcon(name = "brain", size = 34.dp, tint = Color.White)
+                            Text("Tests psychotechniques", fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text("${rememberCountUp(data.tests.size)} séries chronométrées avec correction", color = Color.White)
+                            KalynoPrimaryButton("Mes performances", onClick = { showStats = true }, height = 48.dp, container = Color.White, content = Color(0xFF0F766E))
+                        }
+                        data.categories.chunked(2).forEachIndexed { n, pair ->
+                            Row(Modifier.entrance(n + 1).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                pair.forEach { c ->
+                                    val cid = c.getString("id")
+                                    Subject(icon(c.getString("slug")), c.getString("title"), data.tests.count { it.getString("category_id") == cid }, Modifier.weight(1f).fillMaxHeight()) {
+                                        categoryId = cid
+                                    }
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
-                val tests = data.tests.filter { it.getString("category_id") == categoryId && it.getString("difficulty") == level }
-                if (tests.isEmpty()) Text("Aucune série à ce niveau pour le moment. Essaie un autre niveau.", color = KalynoMuted)
-                tests.forEach { t ->
-                    Entry("clock", t.getString("title"), "${t.getInt("question_count")} questions, ${clock(t.getInt("time_limit_seconds"))}") {
-                        page = 0; testId = t.getString("id")
-                    }
-                }
-            }
-            else -> {
-                Text("Tests psychotechniques", fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, color = KalynoText)
-                Text("Choisis une matière et entraîne-toi contre la montre.", color = KalynoMuted)
-                data.categories.forEach { c ->
-                    val id = c.getString("id")
-                    Entry(icon(c.getString("slug")), c.getString("title"), "${data.tests.count { it.getString("category_id") == id }} séries") {
-                        categoryId = id
-                    }
-                }
-                TextButton(onClick = { showStats = true }, modifier = Modifier.fillMaxWidth()) { Text("Voir mes performances") }
             }
         }
-    }
     }
 }
 
@@ -191,7 +238,10 @@ private fun Reference(spec: JSONObject) {
 
 @Composable
 private fun Choice(letter: Char, text: String, spec: JSONObject?, accent: Color?, modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit) {
-    Tile(accent?.copy(alpha = 0.10f) ?: KalynoSurface, modifier, accent ?: Line, onClick) {
+    val haptic = rememberHaptic()
+    val fill by animateColorAsState(accent?.copy(alpha = 0.10f) ?: KalynoSurface, tween(250), label = "fill")
+    val edge by animateColorAsState(accent ?: Line, tween(250), label = "edge")
+    Tile(fill, modifier, edge, { haptic(); onClick() }) {
         if (spec != null) PsyFigure(spec, Modifier.fillMaxWidth())
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(accent ?: PetrolSoft), contentAlignment = Alignment.Center) {
@@ -285,8 +335,9 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 group.forEach { n ->
                     Box(Modifier.weight(1f).height(24.dp).clickable { index = n; onPage(n) }, contentAlignment = Alignment.Center) {
-                        Box(Modifier.fillMaxWidth().height(if (n == index) 10.dp else 6.dp).clip(ROUND)
-                            .background(if (n == index || answers[n] >= 0) Petrol else Line))
+                        val tall by animateDpAsState(if (n == index) 10.dp else 6.dp, label = "dot")
+                        val tint by animateColorAsState(if (n == index || answers[n] >= 0) Petrol else Line, label = "dotColor")
+                        Box(Modifier.fillMaxWidth().height(tall).clip(ROUND).background(tint))
                     }
                 }
                 repeat(10 - group.size) { Spacer(Modifier.weight(1f)) }
@@ -295,9 +346,11 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
     } else {
         val percent = if (max > 0) (score * 100 / max).toInt() else 0
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(progress = { percent / 100f }, modifier = Modifier.size(140.dp), strokeWidth = 8.dp, trackColor = Line)
-                Text("$percent %", fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            val shown = rememberCountUp(percent, 1400)
+            Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
+                if (percent >= 80) ConfettiBurst(Modifier.matchParentSize())
+                CircularProgressIndicator(progress = { shown / 100f }, modifier = Modifier.size(140.dp), strokeWidth = 8.dp, trackColor = Line)
+                Text("$shown %", fontSize = 30.sp, fontWeight = FontWeight.Bold)
             }
             Text(if (percent >= 80) "Excellent !" else if (percent >= 50) "Bon travail" else "Continue à t’entraîner", fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text("$good / ${list.size} bonnes réponses · score $score / $max · ${clock(used)}", textAlign = TextAlign.Center)
@@ -320,7 +373,7 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
         Text("Correction détaillée", fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 
-    (if (done) list.indices.toList() else listOf(index)).forEach { i ->
+    val question: @Composable (Int) -> Unit = { i ->
         val q = list[i]
         Text("${i + 1}. ${q.optString("prompt")}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         figures[q.optString("figure_id")]?.let { Reference(it) }
@@ -346,6 +399,23 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
             }
         }
         if (done) Tile(PetrolSoft, Modifier.fillMaxWidth()) { Text(q.optString("explanation"), color = KalynoText) }
+    }
+    if (done) {
+        list.indices.forEach { i ->
+            Column(Modifier.entrance(i), verticalArrangement = Arrangement.spacedBy(12.dp)) { question(i) }
+        }
+    } else {
+        AnimatedContent(
+            targetState = index,
+            transitionSpec = {
+                val dir = if (targetState > initialState) 1 else -1
+                (slideInHorizontally(tween(320)) { it / 2 * dir } + fadeIn(tween(320))) togetherWith
+                    (slideOutHorizontally(tween(260)) { -it / 2 * dir } + fadeOut(tween(200)))
+            },
+            label = "psyQuestion"
+        ) { i ->
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) { question(i) }
+        }
     }
     if (!done) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
