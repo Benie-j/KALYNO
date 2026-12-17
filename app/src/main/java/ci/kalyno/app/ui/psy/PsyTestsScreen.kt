@@ -15,6 +15,21 @@ import ci.kalyno.app.ui.theme.KalynoDangerSoft
 import ci.kalyno.app.ui.theme.KalynoSurfaceVariant
 
 import android.os.SystemClock
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlin.math.cos
+import kotlin.math.sin
+import ci.kalyno.app.ui.components.rememberPulse
+import ci.kalyno.app.ui.theme.KalynoBackground
+import ci.kalyno.app.ui.theme.KalynoLightBlue
+import ci.kalyno.app.ui.theme.KalynoAmberSoft
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -63,17 +78,42 @@ private class Content(val categories: List<JSONObject>, val tests: List<JSONObje
 
 private val ROUND = RoundedCornerShape(16.dp)
 
-// Palette "jeu" des tests psy : fond bleu nuit, tuiles vives, accent or.
-private val Page = Color(0xFF14213D)
-private val Card = Color(0xFF22325A)
-private val Line = Color(0xFF34477A)
-private val Ink = Color.White
-private val Dim = Color(0xFFC3CCE3)
-private val Petrol = Color(0xFFFFC53D)
-private val PetrolSoft = Color(0xFF2E3F6B)
+// Identité KALYNO (crème, encre, soleil), claire ou sombre selon le thème, avec des tuiles vives.
+private val Page: Color get() = KalynoBackground
+private val Card: Color get() = KalynoSurface
+private val Line: Color get() = KalynoOutline
+private val Ink: Color get() = KalynoText
+private val Dim: Color @Composable get() = KalynoMuted
+private val Petrol: Color get() = KalynoLightBlue
+private val PetrolSoft: Color get() = KalynoAmberSoft
 private val OnPetrol = Color(0xFF14213D)
-private val Tones = listOf(Color(0xFF534AB7), Color(0xFF0F6E56), Color(0xFF993C1D), Color(0xFF185FA5), Color(0xFF993556), Color(0xFF854F0B))
+private val Night = Color(0xFF14213D)
+private val Tones = listOf(Color(0xFFB45309), Color(0xFF0F7A55), Color(0xFF7A3E6B), Color(0xFF2B4A8B), Color(0xFFB4432F), Color(0xFF7C5E10))
 private fun tone(n: Int) = Tones[n.mod(Tones.size)]
+
+/** Trois étoiles qui surgissent l'une après l'autre. */
+@Composable
+private fun Stars(earned: Int) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+        repeat(3) { n ->
+            val grow by animateFloatAsState(if (shown) 1f else 0f, tween(450, delayMillis = 300 + n * 220, easing = FastOutSlowInEasing), label = "star")
+            val color = if (n < earned) Color(0xFFF77F00) else Line
+            Canvas(Modifier.size(if (n == 1) 64.dp else 48.dp).graphicsLayer { scaleX = grow; scaleY = grow; rotationZ = (1f - grow) * -90f }) {
+                val star = Path()
+                repeat(10) { k ->
+                    val a = Math.PI * k / 5 - Math.PI / 2
+                    val r = size.minDimension / 2 * if (k % 2 == 0) 1f else 0.46f
+                    val x = center.x + (r * cos(a)).toFloat(); val y = center.y + (r * sin(a)).toFloat()
+                    if (k == 0) star.moveTo(x, y) else star.lineTo(x, y)
+                }
+                star.close()
+                drawPath(star, color)
+            }
+        }
+    }
+}
 
 private fun icon(slug: String) = when (slug) {
     "numerique" -> "calculator"
@@ -94,13 +134,16 @@ private fun Tile(color: Color = Card, modifier: Modifier = Modifier, border: Col
 @Composable
 private fun Subject(iconName: String, title: String, count: Int, color: Color, modifier: Modifier, onClick: () -> Unit) {
     val haptic = rememberHaptic()
-    Tile(color, modifier, color, { haptic(); onClick() }) {
+    Tile(color, modifier.clip(ROUND).drawWithContent {
+        drawContent()
+        drawCircle(Color.White.copy(alpha = 0.10f), radius = size.width * 0.42f, center = Offset(size.width, 0f))
+    }, color, { haptic(); onClick() }) {
         Box(Modifier.size(52.dp).clip(ROUND).background(Color.White.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-            KalynoSvgIcon(name = iconName, size = 26.dp, tint = Ink)
+            KalynoSvgIcon(name = iconName, size = 26.dp, tint = Color.White)
         }
         Spacer(Modifier.height(10.dp))
-        Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Ink)
-        Text("$count séries", fontSize = 13.sp, color = Ink)
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+        Text("$count séries", fontSize = 13.sp, color = Color.White)
     }
 }
 
@@ -215,17 +258,28 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
                         }
                     }
                     else -> {
+                        Text("KALYNO", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                        val glow = rememberPulse(min = 0f, max = 1f, durationMillis = 2200)
                         Column(
-                            Modifier.entrance(0).fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                                .background(Brush.linearGradient(listOf(Color(0xFF534AB7), Color(0xFF185FA5))))
+                            Modifier.entrance(0).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Night)
+                                .drawBehind {
+                                    val sun = Offset(size.width * 0.86f, size.height * 0.20f)
+                                    val r = 30.dp.toPx()
+                                    listOf(2.9f to 0.10f, 2.0f to 0.18f, 1.45f to 0.30f).forEach { (k, a) ->
+                                        drawCircle(Color(0xFFF77F00).copy(alpha = a), r * (k + glow * 0.12f), sun)
+                                    }
+                                    drawCircle(Color(0xFFF77F00), r, sun)
+                                }
                                 .padding(22.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            KalynoSvgIcon(name = "brain", size = 34.dp, tint = Color.White)
-                            Text("Tests psychotechniques", fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                            Text("${rememberCountUp(data.tests.size)} séries chronométrées avec correction", color = Color.White)
-                            KalynoPrimaryButton("Mes performances", onClick = { showStats = true }, height = 48.dp, container = Color.White, content = OnPetrol)
+                            Box(Modifier.graphicsLayer { translationY = -glow * 6.dp.toPx() }) { KalynoSvgIcon(name = "brain", size = 40.dp, tint = Color.White) }
+                            Spacer(Modifier.height(12.dp))
+                            Text("Muscle ton\ncerveau", fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                            Text("Tests psychotechniques : ${rememberCountUp(data.tests.size)} séries chronométrées", color = Color(0xFFC3CCE3), fontSize = 14.sp)
+                            KalynoPrimaryButton("Voir mon radar", onClick = { showStats = true }, height = 48.dp, container = Color(0xFFF77F00), content = Night)
                         }
+                        Text("CHOISIS TON TERRAIN", color = Dim, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
                         data.categories.chunked(2).forEachIndexed { n, pair ->
                             Row(Modifier.entrance(n + 1).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 pair.forEach { c ->
@@ -260,14 +314,14 @@ private fun Choice(letter: Char, text: String, spec: JSONObject?, accent: Color?
     val haptic = rememberHaptic()
     val base = tone(letter - 'A')
     val fill by animateColorAsState(if (accent == null || accent == Petrol) base else accent, tween(250), label = "fill")
-    val edge by animateColorAsState(if (accent == null) base else if (accent == Petrol) Petrol else Ink, tween(250), label = "edge")
+    val edge by animateColorAsState(if (accent == null) base else if (accent == Petrol) Petrol else Color.White, tween(250), label = "edge")
     Tile(fill, modifier.border(3.dp, edge, ROUND), edge, { haptic(); onClick() }) {
         if (spec != null) PsyFigure(spec, Modifier.fillMaxWidth())
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(if (accent == Petrol) Petrol else Color.White.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
-                Text("$letter", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (accent == Petrol) OnPetrol else Ink)
+                Text("$letter", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (accent == Petrol) OnPetrol else Color.White)
             }
-            Text(text, Modifier.weight(1f), fontWeight = FontWeight.Medium, color = Ink)
+            Text(text, Modifier.weight(1f), fontWeight = FontWeight.Medium, color = Color.White)
         }
     }
 }
@@ -351,6 +405,11 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
                 Text(clock(left), color = tone, fontWeight = FontWeight.Bold)
             }
         }
+        val remaining by animateFloatAsState(left.toFloat() / limit.coerceAtLeast(1), tween(900, easing = LinearEasing), label = "time")
+        val urgency by animateColorAsState(if (left <= 30) KalynoDanger else if (remaining < 0.5f) Petrol else KalynoCorrect, label = "urgency")
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(ROUND).background(Line)) {
+            Box(Modifier.fillMaxWidth(remaining.coerceIn(0f, 1f)).fillMaxHeight().clip(ROUND).background(urgency))
+        }
         list.indices.chunked(10).forEach { group ->
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 group.forEach { n ->
@@ -367,6 +426,11 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
         val percent = if (max > 0) (score * 100 / max).toInt() else 0
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val shown = rememberCountUp(percent, 1400)
+            Stars(if (percent >= 80) 3 else if (percent >= 50) 2 else if (percent >= 20) 1 else 0)
+            Text(
+                if (percent >= 80) "Tu as géré !" else if (percent >= 50) "Bien joué, continue" else "On reprend, ça va venir",
+                fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Ink
+            )
             Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
                 if (percent >= 80) ConfettiBurst(Modifier.matchParentSize())
                 CircularProgressIndicator(progress = { shown / 100f }, modifier = Modifier.size(140.dp), strokeWidth = 8.dp, trackColor = Line)
