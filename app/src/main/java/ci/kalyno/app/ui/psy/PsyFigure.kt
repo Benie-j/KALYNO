@@ -4,7 +4,12 @@ import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -26,9 +31,18 @@ import org.json.JSONObject
 internal fun PsyFigure(spec: JSONObject, modifier: Modifier) {
     val w = spec.optDouble("w", 100.0).toFloat()
     val h = spec.optDouble("h", 100.0).toFloat()
-    Canvas(modifier.aspectRatio(w / h).background(Color.White)) {
+    Canvas(modifier.aspectRatio(w / h).clip(RoundedCornerShape(16.dp)).background(Color.White)) {
         val k = size.width / w
-        withTransform({ scale(k, k, pivot = Offset.Zero) }) { shapes(spec) }
+        withTransform({ scale(k, k, pivot = Offset.Zero) }) {
+            val frame = spec.optJSONArray("shapes")?.optJSONObject(0)
+            if (frame?.optString("t") == "rect" && frame.optInt("x") == 10 && frame.optInt("w") == 80) {
+                for (line in listOf(30f, 50f, 70f)) {
+                    drawLine(Color(0xFFD5D9E6), Offset(line, 10f), Offset(line, 90f), 1f)
+                    drawLine(Color(0xFFD5D9E6), Offset(10f, line), Offset(90f, line), 1f)
+                }
+            }
+            shapes(spec)
+        }
     }
 }
 
@@ -86,8 +100,8 @@ private fun DrawScope.shapes(parent: JSONObject) {
                 }
             }
         }
-        val ink = Color(0xFF111827)
+        val ink = Color(0xFF14213D)
         if (s.optBoolean("fill")) drawPath(path, ink)
-        drawPath(path, ink, style = Stroke(2f))
+        drawPath(path, ink, style = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
