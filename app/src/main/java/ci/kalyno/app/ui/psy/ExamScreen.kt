@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.psy
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,27 +38,38 @@ import ci.kalyno.app.ui.theme.KalynoDanger
 import ci.kalyno.app.ui.theme.KalynoDangerSoft
 import kotlinx.coroutines.delay
 
-private const val EXAM_USER = "local"
-
-@Composable
-private fun rememberExamSession(): ExamSession {
-    val context = LocalContext.current.applicationContext
-    return remember {
-        ExamSession(ExamPrefsStorage(context, EXAM_USER), ConsistencyExam.ID, ConsistencyExam.statements.size) { System.currentTimeMillis() }
-    }
+/** Tout ce dont l'écran a besoin : accès à Supabase, stockage local du compte actif, lecture du test. */
+private class ExamEnv(context: Context) {
+    val api = PsyApi(context)
+    val storage = ExamPrefsStorage(context, api.userId().ifBlank { "local" })
+    val repo = ExamRepository(api, storage) { System.currentTimeMillis() }
 }
 
-/** Ligne d'accueil : montre si le test est à commencer, en cours (reprise) ou terminé. */
+@Composable
+private fun rememberExamEnv(): ExamEnv {
+    val context = LocalContext.current.applicationContext
+    return remember { ExamEnv(context) }
+}
+
+/**
+ * Ligne d'accueil : n'apparaît que si la base propose un test (ou si un test est déjà commencé sur l'appareil).
+ * Tant que le test est en brouillon, seuls les administrateurs le voient.
+ */
 @Composable
 internal fun ConsistencyExamEntry(onClick: () -> Unit) {
-    val session = rememberExamSession()
-    val state = remember { session.tick() } // soumet automatiquement si les 90 minutes sont passées pendant l'absence
+    val env = rememberExamEnv()
+    var session by remember { mutableStateOf<ExamSession?>(null) }
+    LaunchedEffect(Unit) { session = runCatching { env.repo.open() }.getOrNull() }
+    val s = session ?: return
+    val state = remember(s) { s.tick() } // soumet automatiquement si l'échéance est passée pendant l'absence
+    val definition = s.definition
     val detail = when {
-        state == null -> "90 min · ${ConsistencyExam.statements.size} affirmations Vrai/Faux · taux de cohérence"
+        state == null -> "${definition.durationMinutes} min · ${definition.statements.size} affirmations Vrai/Faux"
         state.isSubmitted -> "Terminé · voir mon résultat"
         else -> "En cours · reprendre"
     }
-    Entry("clock", "Test de cohérence", detail, onClick)
+    Text("TEST DE COHÉRENCE", color = Dim, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+    Entry("clock", definition.title, detail, onClick)
 }
 
 @Composable
@@ -72,17 +85,42 @@ private fun AnswerButton(label: String, selected: Boolean, modifier: Modifier, o
     ) { Text(label, fontWeight = FontWeight.SemiBold, color = if (selected) OnPetrol else Ink) }
 }
 
-/** Écran du test : introduction, passation chronométrée (90 min), puis résultat. onPage remet le défilement en haut à chaque étape. */
+/** Écran du test : charge la définition depuis la base (ou la copie locale), puis introduction, passation chronométrée et résultat. */
 @Composable
 internal fun ConsistencyExamScreen(onPage: (Int) -> Unit) {
-    val session = rememberExamSession()
-    var state by remember { mutableStateOf(session.tick()) }
+    val env = rememberExamEnv()
+    var attempt by remember { mutableIntStateOf(0) }
+    var loaded by remember { mutableStateOf(false) }
+    var session by remember { mutableStateOf<ExamSession?>(null) }
+    LaunchedEffect(attempt) {
+        loaded = false
+        session = runCatching { env.repo.open() }.getOrNull()
+        loaded = true
+    }
+    val s = session
+    when {
+        !loaded -> Text("Chargement du test…", color = Dim)
+        s == null -> {
+            Text("Test de cohérence", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text("Aucun test de cohérence n'est disponible pour le moment. Vérifie ta connexion puis réessaie.", color = Dim)
+            KalynoPrimaryButton("Réessayer", onClick = { attempt++ }, container = Petrol, content = OnPetrol)
+        }
+        else -> ExamBody(s, onPage)
+    }
+}
+
+/** Passation et résultat. onPage remet le défilement en haut à chaque étape (0 intro, 1 en cours, 2 résultat). */
+@Composable
+private fun ExamBody(session: ExamSession, onPage: (Int) -> Unit) {
+    val definition = session.definition
+    val statements = definition.statements
+    var state by remember(session) { mutableStateOf(session.tick()) }
     var confirm by remember { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val running = state?.isSubmitted == false
 
-    // Une seconde sur deux fronts : l'heure affichée et la vérification de l'échéance (soumission automatique à zéro).
-    LaunchedEffect(running) {
+    // Chaque seconde : l'heure affichée et la vérification de l'échéance (soumission automatique à zéro).
+    LaunchedEffect(session, running) {
         while (running) {
             now = System.currentTimeMillis()
             state = session.tick()
@@ -94,18 +132,18 @@ internal fun ConsistencyExamScreen(onPage: (Int) -> Unit) {
     val phase = if (current == null) 0 else if (current.isSubmitted) 2 else 1
     LaunchedEffect(phase) { onPage(phase) }
 
-    val statements = ConsistencyExam.statements
-    Text("Test de cohérence", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Ink)
+    Text(definition.title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Ink)
 
     when {
         current == null -> {
             Tile(modifier = Modifier.fillMaxWidth()) {
+                if (definition.instructions.isNotBlank()) Text(definition.instructions, color = Ink)
                 Text("Comment ça marche", fontWeight = FontWeight.SemiBold, color = Ink)
                 Text("• ${statements.size} affirmations, à juger Vrai ou Faux.", color = Dim)
-                Text("• Tu disposes de 90 minutes. Le chronomètre continue même si tu fermes l'application.", color = Dim)
+                Text("• Tu disposes de ${definition.durationMinutes} minutes. Le chronomètre continue même si tu fermes l'application.", color = Dim)
                 Text("• Tes réponses sont enregistrées à chaque choix, même sans connexion.", color = Dim)
                 Text("• À zéro, le test est soumis automatiquement.", color = Dim)
-                Text("• Le test est VALIDÉ si toutes les affirmations ont une réponse et que le taux de cohérence atteint ${ExamRules.PASS_PERCENT} %.", color = Dim)
+                Text("• Le test est VALIDÉ si toutes les affirmations ont une réponse et que le taux de cohérence atteint ${definition.passPercent} %.", color = Dim)
             }
             KalynoPrimaryButton("Commencer le test", onClick = { state = session.start() }, container = Petrol, content = OnPetrol)
         }
@@ -147,12 +185,12 @@ internal fun ConsistencyExamScreen(onPage: (Int) -> Unit) {
         }
 
         else -> {
-            val result = remember(current.submittedAtMs) { ExamGrader.grade(statements, ConsistencyExam.relations, current.answers) }
+            val result = remember(current.submittedAtMs) { definition.grade(current.answers) }
             val ok = result.status == ExamStatus.VALIDATED
             Tile(color = if (ok) KalynoCorrectSoft else KalynoDangerSoft, border = if (ok) KalynoCorrect else KalynoDanger, modifier = Modifier.fillMaxWidth()) {
                 Text(result.status.label, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = if (ok) KalynoCorrect else KalynoDanger)
                 Text("Taux de cohérence : ${result.ratePercent} %", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-                Text("Seuil de validation : ${ExamRules.PASS_PERCENT} %", color = Dim)
+                Text("Seuil de validation : ${result.passPercent} %", color = Dim)
             }
             if (current.autoSubmitted) Text("Le temps était écoulé : ton test a été soumis automatiquement.", color = Ink)
             if (!result.complete) {
@@ -163,7 +201,7 @@ internal fun ConsistencyExamScreen(onPage: (Int) -> Unit) {
             } else {
                 Text("CONTRADICTIONS (${result.evaluation.contradictions.size})", color = Dim, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
                 result.evaluation.contradictions.forEach { c ->
-                    val numbers = c.statementIds.joinToString(" et ") { "n° ${ConsistencyExam.numberOf(it)}" }
+                    val numbers = c.statementIds.joinToString(" et ") { id -> "n° ${statements.indexOfFirst { it.id == id } + 1}" }
                     Tile(color = KalynoDangerSoft, border = KalynoDanger, modifier = Modifier.fillMaxWidth()) {
                         Text("Affirmations $numbers", fontWeight = FontWeight.SemiBold, color = Ink)
                         Text(c.explanation, color = Ink)

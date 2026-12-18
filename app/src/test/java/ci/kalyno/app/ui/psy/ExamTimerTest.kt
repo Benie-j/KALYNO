@@ -8,30 +8,52 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExamTimerTest {
-    private fun session(storage: ExamStorage, now: FakeNow, count: Int = 3) = ExamSession(storage, "t1", count) { now.ms }
-
-    @Test fun laDureeEstDeQuatreVingtDixMinutes() {
-        assertEquals(90L * 60_000L, ExamRules.DURATION_MS)
-        val clock = ExamClock(startedAtMs = 0)
+    @Test fun lHorlogeSuitLaDureeDonnee() {
+        val clock = ExamClock(startedAtMs = 0, durationMs = 90 * MIN)
         assertEquals(90 * MIN, clock.remainingMs(0))
         assertEquals(60 * MIN, clock.remainingMs(30 * MIN))
         assertEquals(1L, clock.remainingMs(90 * MIN - 1))
         assertEquals(0L, clock.remainingMs(90 * MIN))
     }
 
-    @Test fun lEcheanceEstExactementAQuatreVingtDixMinutes() {
-        val clock = ExamClock(startedAtMs = 5_000)
+    @Test fun lEcheanceEstExactementALaFinDeLaDuree() {
+        val clock = ExamClock(startedAtMs = 5_000, durationMs = 90 * MIN)
         assertFalse(clock.isExpired(5_000 + 90 * MIN - 1))
         assertTrue(clock.isExpired(5_000 + 90 * MIN))
     }
 
+    @Test fun laDureeVientDeLaBase_pasDuCode() {
+        // Un test configuré à 30 minutes expire à 30 minutes ; un test à 90 minutes à 90.
+        for (minutes in listOf(30L, 45L, 90L, 120L)) {
+            val now = FakeNow()
+            val s = examSession(MemoryStorage(), now, testDefinition(durationMs = minutes * MIN))
+            val started = s.start()
+            assertEquals(minutes * MIN, started.durationMs)
+            assertEquals(minutes * MIN, started.clock.remainingMs(now.ms))
+            now.ms += minutes * MIN - 1
+            assertFalse(s.tick()!!.isSubmitted)
+            now.ms += 1
+            assertTrue(s.tick()!!.isSubmitted)
+        }
+    }
+
+    @Test fun uneModificationEnBase_nAffectePasUnTestEnCours() {
+        val disk = HashMap<String, String>()
+        val now = FakeNow()
+        examSession(MemoryStorage(disk), now, testDefinition(durationMs = 90 * MIN)).start()
+        now.ms += 10 * MIN
+        // La base passe ensuite à 30 minutes ; l'appareil reprend le test avec sa définition figée au démarrage.
+        val resumed = ExamSession.forTest(MemoryStorage(disk), "t1") { now.ms }!!
+        assertEquals(90 * MIN, resumed.definition.durationMs)
+        assertEquals(80 * MIN, resumed.tick()!!.clock.remainingMs(now.ms))
+    }
+
     @Test fun repriseApresFermetureRetrouveLeTempsRestant() {
         val disk = HashMap<String, String>()
-        val now = FakeNow(1_000_000L)
-        session(MemoryStorage(disk), now).start()
+        val now = FakeNow()
+        examSession(MemoryStorage(disk), now).start()
         now.ms += 25 * MIN
-        // « fermeture » : nouvelle session sur le même stockage, 25 min plus tard
-        val reopened = session(MemoryStorage(disk), now).tick()
+        val reopened = ExamSession.resumeActive(MemoryStorage(disk)) { now.ms }!!.tick()
         assertNotNull(reopened)
         assertEquals(65 * MIN, reopened!!.clock.remainingMs(now.ms))
         assertFalse(reopened.isSubmitted)
@@ -40,40 +62,29 @@ class ExamTimerTest {
     @Test fun redemarrerNeRemetPasLeChronometreAZero() {
         val disk = HashMap<String, String>()
         val now = FakeNow()
-        val first = session(MemoryStorage(disk), now).start()
+        val first = examSession(MemoryStorage(disk), now).start()
         now.ms += 10 * MIN
-        val second = session(MemoryStorage(disk), now).start()
+        val second = examSession(MemoryStorage(disk), now).start()
         assertEquals(first.startedAtMs, second.startedAtMs)
     }
 
     @Test fun soumissionAutomatiqueAZeroApresReouverture() {
         val disk = HashMap<String, String>()
         val now = FakeNow()
-        val s = session(MemoryStorage(disk), now)
+        val s = examSession(MemoryStorage(disk), now)
         val started = s.start()
         s.answer(0, true)
-        now.ms += 200 * MIN // l'application est restée fermée bien au-delà de 90 minutes
-        val reopened = session(MemoryStorage(disk), now).tick()!!
+        now.ms += 200 * MIN // l'application est restée fermée bien au-delà de l'échéance
+        val reopened = ExamSession.resumeActive(MemoryStorage(disk)) { now.ms }!!.tick()!!
         assertTrue(reopened.isSubmitted)
         assertTrue(reopened.autoSubmitted)
         assertEquals(started.startedAtMs + 90 * MIN, reopened.submittedAtMs)
         assertEquals(true, reopened.answers[0]) // la réponse donnée avant l'échéance est conservée
     }
 
-    @Test fun soumissionAutomatiquePendantLeTest() {
-        val now = FakeNow()
-        val s = session(MemoryStorage(), now)
-        s.start()
-        now.ms += 90 * MIN - 1
-        assertFalse(s.tick()!!.isSubmitted)
-        now.ms += 1
-        val end = s.tick()!!
-        assertTrue(end.isSubmitted && end.autoSubmitted)
-    }
-
     @Test fun aucuneReponseAcceptee_apresZero() {
         val now = FakeNow()
-        val s = session(MemoryStorage(), now)
+        val s = examSession(MemoryStorage(), now)
         s.start()
         s.answer(0, true)
         now.ms += 91 * MIN
@@ -84,7 +95,7 @@ class ExamTimerTest {
 
     @Test fun reculerLHorlogeNeFaitPasGagnerDeTemps() {
         val now = FakeNow()
-        val s = session(MemoryStorage(), now)
+        val s = examSession(MemoryStorage(), now)
         s.start()
         now.ms += 80 * MIN
         s.tick()
@@ -97,7 +108,7 @@ class ExamTimerTest {
 
     @Test fun soumissionVolontaireEstDefinitive() {
         val now = FakeNow()
-        val s = session(MemoryStorage(), now)
+        val s = examSession(MemoryStorage(), now)
         s.start()
         val done = s.submit()!!
         assertTrue(done.isSubmitted)

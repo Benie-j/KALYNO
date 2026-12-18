@@ -13,7 +13,7 @@ class ExamResultTest {
     /** Réponses avec exactement `violations` paires contradictoires (Vrai/Vrai), les autres cohérentes. */
     private fun answers(violations: Int): List<Boolean?> = (0 until 20).map { i -> if (i % 2 == 0) true else (i / 2) < violations }
 
-    private fun grade(a: List<Boolean?>) = ExamGrader.grade(statements, relations, a)
+    private fun grade(a: List<Boolean?>, pass: Int = 90) = ExamGrader.grade(statements, relations, a, pass)
 
     @Test fun tauxEtStatut_cent() {
         val r = grade(answers(0))
@@ -39,7 +39,7 @@ class ExamResultTest {
         val st = (0 until 2000).map { ExamStatement("s$it", "x") }
         val rel = (0 until 1000).map { Relation(RelationType.NEGATION, "s${2 * it}", "s${2 * it + 1}") }
         val ans = (0 until 2000).map { i -> if (i % 2 == 0) true else (i / 2) < 101 } // 101 violations : 89,9 %
-        val r = ExamGrader.grade(st, rel, ans)
+        val r = ExamGrader.grade(st, rel, ans, 90)
         assertEquals(89, r.ratePercent)
         assertEquals(ExamStatus.NOT_VALIDATED, r.status)
     }
@@ -60,12 +60,21 @@ class ExamResultTest {
     }
 
     @Test fun testSansAffirmation_neSeValidePas() {
-        assertEquals(ExamStatus.NOT_VALIDATED, ExamGrader.grade(emptyList(), emptyList(), emptyList()).status)
+        assertEquals(ExamStatus.NOT_VALIDATED, ExamGrader.grade(emptyList(), emptyList(), emptyList(), 90).status)
     }
 
     @Test fun lesContradictionsRestentConsultables() {
         val r = grade(answers(2))
         assertEquals(2, r.evaluation.contradictions.size)
         assertTrue(r.evaluation.contradictions.all { it.explanation.isNotBlank() })
+    }
+
+    @Test fun leSeuilVientDuTest_pasDuCode() {
+        val a = answers(2) // 80 %
+        assertEquals(ExamStatus.NOT_VALIDATED, grade(a, pass = 90).status)
+        assertEquals(ExamStatus.VALIDATED, grade(a, pass = 80).status)
+        assertEquals(80, grade(a, pass = 80).passPercent)
+        assertEquals(ExamStatus.NOT_VALIDATED, grade(answers(1), pass = 100).status) // 90 % < 100 %
+        assertEquals(ExamStatus.VALIDATED, grade(answers(0), pass = 100).status)
     }
 }

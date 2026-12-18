@@ -321,8 +321,7 @@ private fun PsyHome(data: Content, onStats: () -> Unit, onExam: () -> Unit, onRe
         Text(summary, color = Color(0xFFC3CCE3), fontSize = 14.sp)
         KalynoPrimaryButton("Voir mon radar", onClick = onStats, height = 48.dp, container = Color(0xFFF77F00), content = Night)
     }
-    Text("TEST DE COHÉRENCE", color = Dim, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-    Box(Modifier.entrance(1)) { ConsistencyExamEntry(onExam) }
+    ConsistencyExamEntry(onExam)
     if (data.tests.isEmpty()) {
         Tile(modifier = Modifier.entrance(1).fillMaxWidth()) {
             Text("Aucun test disponible pour le moment", fontWeight = FontWeight.SemiBold, color = Ink)

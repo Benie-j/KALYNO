@@ -8,7 +8,7 @@ import org.junit.Test
 
 class ExamSaveTest {
     private fun session(disk: MutableMap<String, String>, now: FakeNow, count: Int = 4) =
-        ExamSession(MemoryStorage(disk), "t1", count) { now.ms }
+        examSession(MemoryStorage(disk), now, testDefinition(count = count))
 
     @Test fun chaqueReponseEstSauveeImmediatement() {
         val disk = HashMap<String, String>()
@@ -44,21 +44,32 @@ class ExamSaveTest {
         assertTrue(loaded.isSubmitted)
     }
 
+    @Test fun laDefinitionEstGardeeSurLAppareilPourRepartirSansConnexion() {
+        val disk = HashMap<String, String>()
+        val now = FakeNow()
+        session(disk, now, count = 4).start()
+        val resumed = ExamSession.resumeActive(MemoryStorage(disk)) { now.ms }
+        assertNotNull(resumed)
+        assertEquals(4, resumed!!.definition.statements.size)
+        assertEquals("Affirmation 3.", resumed.definition.statements[2].text)
+    }
+
     @Test fun ecritureInterrompue_laCopieDeSecoursEstUtilisee() {
         val disk = HashMap<String, String>()
         val s = session(disk, FakeNow())
         s.start()
         s.answer(0, true)
-        disk["exam:t1"] = "v1|t1|12" // fichier principal tronqué par une coupure
+        disk["exam:t1"] = "v2|t1|54" // fichier principal tronqué par une coupure
         val loaded = session(disk, FakeNow()).load()
         assertNotNull(loaded)
         assertEquals(true, loaded!!.answers[0])
     }
 
     @Test fun codecAllerRetour() {
-        val state = ExamState("id|avec|barres é", 10L, 20L, listOf(true, false, null), 30L, true)
+        val state = ExamState("id|avec|barres é", 90 * MIN, 10L, 20L, listOf(true, false, null), 30L, true)
         val back = ExamStateCodec.decode(ExamStateCodec.encode(state))!!
         assertEquals("id|avec|barres é", back.testId)
+        assertEquals(90 * MIN, back.durationMs)
         assertEquals(listOf<Boolean?>(true, false, null), back.answers)
         assertEquals(30L, back.submittedAtMs)
         assertTrue(back.autoSubmitted)
@@ -67,8 +78,9 @@ class ExamSaveTest {
     @Test fun donneesIllisibles_donnentNullEtPasUneException() {
         assertNull(ExamStateCodec.decode(null))
         assertNull(ExamStateCodec.decode(""))
-        assertNull(ExamStateCodec.decode("v1|a|b|c|TF|x|0"))
-        assertNull(ExamStateCodec.decode("v1|a|1|2|TX|-|0"))
+        assertNull(ExamStateCodec.decode("v2|a|b|c|d|TF|x|0"))
+        assertNull(ExamStateCodec.decode("v2|a|1000|1|2|TX|-|0"))
+        assertNull(ExamStateCodec.decode("v2|a|0|1|2|TF|-|0")) // durée nulle
     }
 
     @Test fun indexHorsLimitesIgnore() {
@@ -89,7 +101,7 @@ class ExamWriteRateTest {
     @Test fun lesTicksRapprochesNeReecriventPasLeStockage() {
         val now = FakeNow()
         val st = Counting()
-        val s = ExamSession(st, "t1", 2) { now.ms }
+        val s = examSession(st, now, testDefinition(count = 2))
         s.start()
         val after = st.writes
         repeat(10) { now.ms += 1_000; s.tick() } // 10 s : sous le pas de 15 s
