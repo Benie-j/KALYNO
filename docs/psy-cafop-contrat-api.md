@@ -9,6 +9,7 @@ aujourd'hui et ce qui manque côté Supabase. Aucune migration n'est incluse : e
 - `psy_test_overview_v` : `id, category_id, difficulty, title, instructions, time_limit_seconds, question_count, status`
   (filtre `status=published` et `question_count>0`).
 - `psy_questions` : `id, test_id, position, prompt, figure_id, choices[{text, figure_id}], correct_index, explanation, points`.
+- `psy_personality_responses` : écriture des réponses d'un questionnaire de personnalité (sans score).
 - `psy_attempts` : écriture d'une tentative d'aptitude ; le trigger `psy_attempts_score` recalcule le score avec `correct_index`.
 
 ## Champs facultatifs lus si présents (n'existent pas encore)
@@ -24,13 +25,15 @@ aujourd'hui et ce qui manque côté Supabase. Aucune migration n'est incluse : e
 Pour que ces champs soient visibles dans l'application, la vue `psy_test_overview_v` doit les exposer (`format`, `source`).
 `select=*` est utilisé : ajouter des colonnes ne casse pas l'application.
 
-## Ce qui manque et bloque le format personnalité en production
+## Ce qui reste à faire pour voir le format personnalité en production
 
-1. **Enregistrement des réponses.** `psy_questions.correct_index` est `NOT NULL` et le trigger `psy_attempts_score`
-   calcule `score` et `correct_count` pour tous les tests : un questionnaire y recevrait un faux score de réussite.
-   Il faut une table dédiée (par exemple `psy_personality_responses(user_id, test_id, client_attempt_id, answers, finished_at)`
-   avec RLS par `user_id`) sans trigger de score. En attendant, les réponses restent sur le téléphone
-   (`PsyDraftStore`) et ne sont jamais envoyées à `psy_attempts`.
+1. **Enregistrement des réponses : résolu le 17/12/2026.** La table `psy_personality_responses`
+   (`client_attempt_id, user_id, test_id, level_id, test_title, answers, finished_at`) a été créée
+   (migration `20261217_psy_personality_responses.sql`) : RLS par utilisateur, aucun trigger de score, unicité
+   `(user_id, client_attempt_id)`. L'application envoie les réponses à la fin du questionnaire, après les avoir gardées
+   sur le téléphone ; en cas de coupure, l'envoi est repris au prochain chargement. `answers` contient l'indice de
+   l'option choisie pour chaque énoncé, dans l'ordre des questions. « Revoir mes réponses » puis « Terminer »
+   crée une nouvelle ligne (historique), « Recommencer » aussi.
 2. **`correct_index` des questionnaires** : la colonne reste obligatoire côté base. Elle est ignorée par l'application
    pour le format personnalité ; l'administration doit y mettre une valeur neutre (0) tant que la contrainte existe.
 3. **Contenu.** Les 6 catégories de `TLE_A3` sont toutes `is_active = false` et aucun test n'est `published`.

@@ -17,6 +17,7 @@ internal fun JSONArray.objects(): List<JSONObject> = List(length()) { getJSONObj
 internal class PsyApi(context: Context) {
     private val store = AuthStore(context)
     private val pending = context.getSharedPreferences("psy_pending", Context.MODE_PRIVATE)
+    private val pendingPersonality = context.getSharedPreferences("psy_pending_personality", Context.MODE_PRIVATE)
 
     fun userId(): String = store.userId().orEmpty()
 
@@ -51,25 +52,40 @@ internal class PsyApi(context: Context) {
     suspend fun saveAttempt(attempt: JSONObject) {
         val key = "${userId()}:${attempt.getString("client_attempt_id")}"
         pending.edit().putString(key, attempt.toString()).apply()
-        send(key, attempt)
+        send(pending, key, ATTEMPTS_PATH, attempt)
+    }
+
+    /** Réponses d'un questionnaire de personnalité : gardées d'abord sur le téléphone, puis envoyées (aucun score). */
+    suspend fun savePersonality(response: JSONObject) {
+        val key = "${userId()}:${response.getString("client_attempt_id")}"
+        pendingPersonality.edit().putString(key, response.toString()).apply()
+        send(pendingPersonality, key, PERSONALITY_PATH, response)
     }
 
     /** Renvoie les résultats du compte actif restés en attente (hors connexion). */
     suspend fun flush() {
         pending.all.filterKeys { it.startsWith("${userId()}:") }.forEach { (key, value) ->
-            runCatching { send(key, JSONObject(value as String)) }
+            runCatching { send(pending, key, ATTEMPTS_PATH, JSONObject(value as String)) }
+        }
+        pendingPersonality.all.filterKeys { it.startsWith("${userId()}:") }.forEach { (key, value) ->
+            runCatching { send(pendingPersonality, key, PERSONALITY_PATH, JSONObject(value as String)) }
         }
     }
 
-    private suspend fun send(key: String, attempt: JSONObject) {
-        call("psy_attempts?on_conflict=user_id,client_attempt_id", attempt)
-        pending.edit().remove(key).apply()
+    private suspend fun send(store: android.content.SharedPreferences, key: String, path: String, body: JSONObject) {
+        call(path, body)
+        store.edit().remove(key).apply()
+    }
+
+    private companion object {
+        const val ATTEMPTS_PATH = "psy_attempts?on_conflict=user_id,client_attempt_id"
+        const val PERSONALITY_PATH = "psy_personality_responses?on_conflict=user_id,client_attempt_id"
     }
 }
 
 /**
- * Réponses d'un questionnaire de personnalité, gardées uniquement sur le téléphone.
- * Elles ne partent pas vers psy_attempts : cette table recalcule un score avec correct_index (voir docs/psy-cafop-contrat-api.md).
+ * Brouillon des réponses d'un questionnaire de personnalité (reprise après interruption), sur le téléphone.
+ * L'envoi vers Supabase passe par PsyApi.savePersonality (table psy_personality_responses, sans score).
  */
 internal class PsyDraftStore(context: Context, private val userId: String) {
     private val prefs = context.getSharedPreferences("psy_personality", Context.MODE_PRIVATE)
