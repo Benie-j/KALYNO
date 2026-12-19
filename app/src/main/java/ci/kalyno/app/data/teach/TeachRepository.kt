@@ -13,7 +13,7 @@ import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
 
-/** Leçon à faire expliquer : le texte est envoyé à la fonction Edge, qui fabrique les consignes de Kofi. */
+/** Leçon à faire expliquer : le texte est envoyé à la fonction Edge, qui fabrique les consignes de KALYNO. */
 data class TeachLesson(val title: String, val subject: String, val level: String, val content: String)
 
 data class TeachTurn(val fromStudent: Boolean, val text: String)
@@ -41,7 +41,7 @@ class TeachRepository private constructor(context: Context) {
     suspend fun openSession(lesson: TeachLesson): TeachSession {
         val json = call(lesson, "session", null)
         val token = json.optString("token")
-        if (token.isBlank()) throw TeachException("malformed_result", "Kofi n'est pas disponible. Réessaie.", true)
+        if (token.isBlank()) throw TeachException("malformed_result", "KALYNO n'est pas disponible. Réessaie.", true)
         return TeachSession(token, json.optString("model").ifBlank { "gemini-3.1-flash-live-preview" })
     }
 
@@ -73,7 +73,7 @@ class TeachRepository private constructor(context: Context) {
             throw e
         } catch (e: IOException) {
             throw TeachException("network", "Connexion impossible. Vérifie ta connexion et réessaie.", true)
-        } ?: throw TeachException("unauthenticated", "Connecte-toi pour parler à Kofi.", false)
+        } ?: throw TeachException("unauthenticated", "Connecte-toi pour parler à KALYNO.", false)
 
         val body = JSONObject()
             .put("action", action)
@@ -101,7 +101,7 @@ class TeachRepository private constructor(context: Context) {
             val err = json?.optJSONObject("error")
             throw TeachException(
                 err?.optString("code").orEmpty().ifBlank { "http_$code" },
-                err?.optString("message").orEmpty().ifBlank { "Kofi est indisponible. Réessaie." },
+                err?.optString("message").orEmpty().ifBlank { "KALYNO est indisponible. Réessaie." },
                 err?.optBoolean("retryable") ?: (code >= 500 || code == 429)
             )
         } catch (e: CancellationException) {
@@ -109,7 +109,7 @@ class TeachRepository private constructor(context: Context) {
         } catch (e: TeachException) {
             throw e
         } catch (e: SocketTimeoutException) {
-            throw TeachException("timeout", "Kofi met trop de temps à répondre. Réessaie.", true)
+            throw TeachException("timeout", "KALYNO met trop de temps à répondre. Réessaie.", true)
         } catch (e: IOException) {
             throw TeachException("network", "Connexion impossible. Vérifie ta connexion et réessaie.", true)
         } finally {

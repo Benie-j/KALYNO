@@ -64,7 +64,7 @@ import ci.kalyno.app.ui.theme.KalynoOutline
 import ci.kalyno.app.ui.theme.KalynoSurface
 import ci.kalyno.app.ui.theme.KalynoText
 
-/** « Explique à Kofi » : plein écran par-dessus la leçon. Ferme tout (voix comprise) quand on en sort. */
+/** « Explique à KALYNO » : plein écran par-dessus la leçon. Ferme tout (voix comprise) quand on en sort. */
 @Composable
 fun TeachScreen(lesson: TeachLesson, onClose: () -> Unit, vm: TeachViewModel = viewModel()) {
     val ui by vm.state.collectAsStateWithLifecycle()
@@ -106,7 +106,7 @@ fun TeachScreen(lesson: TeachLesson, onClose: () -> Unit, vm: TeachViewModel = v
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Explique à Kofi", color = KalynoText, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    "Explique à KALYNO", color = KalynoText, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
@@ -123,7 +123,7 @@ fun TeachScreen(lesson: TeachLesson, onClose: () -> Unit, vm: TeachViewModel = v
 
             when (val phase = ui.phase) {
                 TeachPhase.Intro -> IntroPane(micDenied, onStart = ::begin)
-                TeachPhase.Connecting -> StatusPane("Kofi arrive…", "Connexion en cours")
+                TeachPhase.Connecting -> StatusPane("KALYNO arrive…", "Connexion en cours")
                 TeachPhase.Live -> LivePane(ui, onFinish = vm::finish)
                 TeachPhase.Debriefing -> StatusPane("Je prépare ton bilan…", "Quelques secondes")
                 is TeachPhase.Result -> ResultPane(phase.debrief, onRetry = { vm.reset() }, onClose = ::close)
@@ -150,15 +150,15 @@ private fun IntroPane(micDenied: Boolean, onStart: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Si tu sais l'expliquer, tu l'as compris.", color = KalynoText, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
         Text(
-            "Kofi est un camarade qui n'a pas compris cette leçon. Il va te poser des questions et tu lui expliques avec tes mots, à voix haute. À la fin, tu as un bilan de ce qui est clair et de ce qu'il faut relire.",
+            "KALYNO joue un camarade qui n'a pas compris cette leçon. Il va te poser des questions et tu lui expliques avec tes mots, à voix haute. À la fin, tu as un bilan de ce qui est clair et de ce qu'il faut relire.",
             color = KalynoMuted, fontSize = 15.sp, lineHeight = 22.sp
         )
-        Tip("Mets des écouteurs si tu peux : Kofi t'entendra mieux.")
+        Tip("Mets des écouteurs si tu peux : KALYNO t'entendra mieux.")
         Tip("Parle comme à un ami. Tu n'as pas besoin de réciter le cours.")
         Tip("La conversation dure environ 5 minutes, 8 minutes au maximum.")
         if (micDenied) {
             Text(
-                "Le micro est nécessaire pour parler à Kofi. Autorise-le dans les réglages du téléphone, puis réessaie.",
+                "Le micro est nécessaire pour parler à KALYNO. Autorise-le dans les réglages du téléphone, puis réessaie.",
                 color = KalynoAmberDeep, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold
             )
         }
@@ -194,7 +194,7 @@ private fun LivePane(ui: TeachUiState, onFinish: () -> Unit) {
         Orb(active = true, speaking = ui.kofiSpeaking)
         Spacer(Modifier.height(16.dp))
         Text(
-            if (ui.kofiSpeaking) "Kofi parle" else "Kofi t'écoute, explique-lui",
+            if (ui.kofiSpeaking) "KALYNO parle" else "KALYNO t'écoute, explique-lui",
             color = KalynoBlue, fontSize = 15.sp, fontWeight = FontWeight.Bold
         )
         Text(formatTime(ui.seconds), color = KalynoMuted, fontSize = 13.sp)
@@ -203,7 +203,7 @@ private fun LivePane(ui: TeachUiState, onFinish: () -> Unit) {
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (ui.kofiLine.isNotBlank()) Caption("Kofi", ui.kofiLine, KalynoBlueSoft, KalynoText)
+            if (ui.kofiLine.isNotBlank()) Caption("KALYNO", ui.kofiLine, KalynoBlueSoft, KalynoText)
             if (ui.studentLine.isNotBlank()) Caption("Toi", ui.studentLine, KalynoCorrectSoft, KalynoCorrectText)
         }
         Spacer(Modifier.height(12.dp))
