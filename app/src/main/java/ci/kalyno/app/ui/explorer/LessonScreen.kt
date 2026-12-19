@@ -124,7 +124,7 @@ fun LessonScreen(
     // Le quiz « Teste-toi » s'ouvre par-dessus tout l'écran : la leçon est entièrement cachée pendant qu'on répond.
     var quiz by remember { mutableStateOf<QuizRequest?>(null) }
     val quizScores = remember { mutableStateMapOf<String, Int>() }
-    // « Explique à Kofi » : conversation vocale par-dessus la leçon, proposée une fois la leçon terminée.
+    // « Explique à KALYNO » : conversation vocale par-dessus la leçon, proposée une fois la leçon terminée.
     var teaching by remember { mutableStateOf(false) }
     val teachContext = LocalContext.current
     val teachLesson = remember(chapter, sessionId) {
@@ -382,11 +382,11 @@ private fun LessonReader(
                                 onReviewed = onReviewed,
                                 unitLabel = if (sessionId == null) "leçon" else "séance"
                             )
-                            // Une fois la leçon terminée : l'élève peut l'expliquer à voix haute à Kofi
+                            // Une fois la leçon terminée : l'élève peut l'expliquer à voix haute à KALYNO
                             if (isCompleted && onTeach != null) {
                                 Spacer(Modifier.height(16.dp))
                                 KalynoPrimaryButton(
-                                    label = "EXPLIQUER CETTE ${if (sessionId == null) "LEÇON" else "SÉANCE"} À KOFI",
+                                    label = "EXPLIQUER CETTE ${if (sessionId == null) "LEÇON" else "SÉANCE"} À KALYNO",
                                     onClick = onTeach,
                                     container = KalynoBlueSoft,
                                     content = KalynoBlue

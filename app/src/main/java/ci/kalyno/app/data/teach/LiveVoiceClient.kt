@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Conversation vocale en direct (API Live) : le micro part en PCM 16 kHz, la voix revient en PCM 24 kHz.
- * Les consignes de Kofi sont verrouillées dans le jeton côté serveur : l'appli n'envoie que le modèle.
+ * Les consignes de KALYNO sont verrouillées dans le jeton côté serveur : l'appli n'envoie que le modèle.
  * Tous les rappels arrivent sur des threads d'arrière-plan : le ViewModel republie sur son StateFlow.
  */
 class LiveVoiceClient(private val listener: Listener) {
@@ -92,7 +92,7 @@ class LiveVoiceClient(private val listener: Listener) {
             if (setupDone.compareAndSet(false, true)) {
                 startAudio()
                 listener.onReady()
-                // Kofi parle en premier : on lui donne le signal de départ.
+                // KALYNO parle en premier : on lui donne le signal de départ.
                 socket?.send(JSONObject().put("realtimeInput", JSONObject().put("text", "Commence la conversation.")).toString())
             }
             return
@@ -117,7 +117,7 @@ class LiveVoiceClient(private val listener: Listener) {
             listener.onTranscript(true, "s$studentSeq", studentText.toString())
         }
         sc.optJSONObject("outputTranscription")?.optString("text")?.takeIf { it.isNotEmpty() }?.let {
-            // Dès que Kofi reprend la parole, le tour de l'élève est clos.
+            // Dès que KALYNO reprend la parole, le tour de l'élève est clos.
             if (kofiText.isEmpty() && studentText.isNotEmpty()) {
                 studentText = StringBuilder()
                 studentSeq++
@@ -150,7 +150,7 @@ class LiveVoiceClient(private val listener: Listener) {
             finish("Le micro n'est pas disponible.")
             return
         }
-        // Réduit l'écho quand la voix de Kofi sort du haut-parleur
+        // Réduit l'écho quand la voix de KALYNO sort du haut-parleur
         if (AcousticEchoCanceler.isAvailable()) AcousticEchoCanceler.create(rec.audioSessionId)?.let { it.enabled = true; effects.add(it) }
         if (NoiseSuppressor.isAvailable()) NoiseSuppressor.create(rec.audioSessionId)?.let { it.enabled = true; effects.add(it) }
         record = rec
@@ -195,7 +195,7 @@ class LiveVoiceClient(private val listener: Listener) {
                 if (chunk != null) {
                     out.write(chunk, 0, chunk.size)
                 } else if (modelSpeaking && playQueue.isEmpty()) {
-                    // File vide depuis 150 ms : Kofi a fini de parler
+                    // File vide depuis 150 ms : KALYNO a fini de parler
                     setSpeaking(false)
                 }
             }

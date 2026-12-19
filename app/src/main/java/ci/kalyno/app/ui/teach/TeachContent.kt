@@ -10,7 +10,7 @@ private const val MIN_CONTENT = 120
 private const val MAX_CONTENT = 14_000
 
 /**
- * Texte brut de la leçon (ou de la séance) pour faire jouer Kofi : titres de blocs et paragraphes,
+ * Texte brut de la leçon (ou de la séance) pour faire jouer KALYNO : titres de blocs et paragraphes,
  * sans balises HTML ni repères de figures. Null si la leçon est trop courte pour une conversation utile.
  */
 fun ExplorerChapter.toTeachLesson(sessionId: String?, level: String?): TeachLesson? {
