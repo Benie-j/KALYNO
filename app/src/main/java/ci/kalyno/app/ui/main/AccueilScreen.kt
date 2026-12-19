@@ -271,7 +271,7 @@ fun AccueilScreen(
                 state.error?.let { KalynoErrorCard(message = it, onRetry = onRetry) }
 
                 val modules = buildList {
-                    add(HomeModule.URGENT)
+                    // Les révisions urgentes vivent dans le Dojo (badge de l'onglet) : l'Accueil reste léger
                     add(HomeModule.PROGRESS)
                     if (state.dailyQuote != null || !state.quoteReady) add(HomeModule.QUOTE)
                 }

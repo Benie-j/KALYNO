@@ -510,7 +510,7 @@ private fun StatDivider() {
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun SectionTitle(icon: String, title: String, subtitle: String? = null) {
+private fun SectionTitle(icon: String, title: String, subtitle: String? = null, badge: Int = 0) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
@@ -533,6 +533,10 @@ private fun SectionTitle(icon: String, title: String, subtitle: String? = null) 
             if (subtitle != null) {
                 Text(text = subtitle, color = KalynoMuted, fontSize = 12.sp)
             }
+        }
+        if (badge > 0) {
+            Spacer(Modifier.width(10.dp))
+            ci.kalyno.app.ui.main.CountBadge(count = badge)
         }
     }
 }
@@ -610,7 +614,7 @@ private fun MissionBlock(
         }
 
         mission != null && mission.items.isNotEmpty() -> KalynoCard(modifier = Modifier.fillMaxWidth()) {
-            SectionTitle(icon = "target", title = "Mission du jour", subtitle = "Découvre de nouvelles cartes")
+            SectionTitle(icon = "target", title = "Mission du jour", subtitle = "Découvre de nouvelles cartes", badge = state.dojoNewCards)
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 KalynoRing(

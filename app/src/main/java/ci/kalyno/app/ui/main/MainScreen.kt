@@ -203,7 +203,10 @@ fun MainScreen(
             snackbarHost = { ReportSnackbarHost(reportLayer) },
             bottomBar = {
                 KalynoBottomBar(
-                    items = TABS.map { BottomBarItem(it.icon, it.label) },
+                    items = TABS.mapIndexed { index, tabItem ->
+                        // Badge du Dojo : cartes à réviser + nouvelles cartes
+                        BottomBarItem(tabItem.icon, tabItem.label, badge = if (index == 1) state.dojoCardsAvailable else 0)
+                    },
                     selected = tab,
                     onSelect = selectTab
                 )

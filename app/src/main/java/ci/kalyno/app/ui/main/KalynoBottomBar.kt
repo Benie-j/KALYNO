@@ -21,6 +21,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -55,7 +59,8 @@ import ci.kalyno.app.ui.theme.KalynoMuted
 import ci.kalyno.app.ui.theme.KalynoOutline
 import ci.kalyno.app.ui.theme.KalynoShadow
 
-data class BottomBarItem(val icon: String, val label: String)
+/** [badge] : compteur sur l'icône ; 0 = aucun badge, au-delà de 99 = « 99+ ». */
+data class BottomBarItem(val icon: String, val label: String, val badge: Int = 0)
 
 /**
  * Barre de navigation flottante : capsule blanche détachée du bas de l'écran.
@@ -165,7 +170,7 @@ private fun BarItem(
             .semantics {
                 role = Role.Tab
                 this.selected = selected
-                contentDescription = item.label
+                contentDescription = if (item.badge > 0) "${item.label}, ${item.badge} disponibles" else item.label
             },
         contentAlignment = Alignment.Center
     ) {
@@ -176,7 +181,13 @@ private fun BarItem(
                     scaleY = iconScale
                 }
             ) {
-                KalynoSvgIcon(name = item.icon, size = 22.dp, tint = tint)
+                Box {
+                    KalynoSvgIcon(name = item.icon, size = 22.dp, tint = tint)
+                    if (item.badge > 0) CountBadge(
+                        count = item.badge,
+                        modifier = Modifier.align(Alignment.TopEnd).offset(x = 9.dp, y = (-7).dp)
+                    )
+                }
             }
             AnimatedVisibility(
                 visible = selected,
@@ -197,5 +208,31 @@ private fun BarItem(
                 }
             }
         }
+    }
+}
+
+/** Pastille de compteur (rouge, texte blanc) ; « 99+ » au-delà de 99. */
+@Composable
+internal fun CountBadge(count: Int, modifier: Modifier = Modifier) {
+    val label = if (count > 99) "99+" else count.toString()
+    Box(
+        modifier = modifier
+            .defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
+            .clip(CircleShape)
+            .background(Color(0xFFE5484D))
+            .border(1.5.dp, KalynoSurface, CircleShape)
+            .padding(horizontal = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = Color.White,
+            fontSize = 9.sp,
+            lineHeight = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
