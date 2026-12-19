@@ -190,6 +190,9 @@ data class DashboardUiState(
     val dojoNewCards: Int
         get() = if (missionStatus == MissionStatus.READY) mission?.items?.size ?: 0 else 0
 
+    /** Cartes révisées aujourd'hui (dernier jour du bilan des 7 jours) ; 0 tant que rien n'est chargé. */
+    val reviewedToday: Int get() = weekly?.dayReviews?.lastOrNull() ?: 0
+
     /** Total de cartes disponibles dans le Dojo : révisions dues + nouvelles cartes. */
     val dojoCardsAvailable: Int get() = dojoDueCards + dojoNewCards
 }
