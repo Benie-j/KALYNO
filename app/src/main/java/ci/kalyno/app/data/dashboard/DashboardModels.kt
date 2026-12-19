@@ -182,7 +182,20 @@ data class DashboardUiState(
     val favoriteQuotes: List<FavoriteQuote> = emptyList(),
     /** Objectifs de série (badges 1/7/30 jours) avec leur état : atteints, prochain, à venir. */
     val streakGoals: List<ci.kalyno.app.data.badges.StreakGoalState> = emptyList()
-)
+) {
+    /** Cartes à réviser maintenant (rappels FSRS), pour le badge de l'onglet Dojo. */
+    val dojoDueCards: Int get() = urgentTotal
+
+    /** Nouvelles cartes à découvrir aujourd'hui dans la mission ; 0 si la mission n'est pas prête. */
+    val dojoNewCards: Int
+        get() = if (missionStatus == MissionStatus.READY) mission?.items?.size ?: 0 else 0
+
+    /** Cartes révisées aujourd'hui (dernier jour du bilan des 7 jours) ; 0 tant que rien n'est chargé. */
+    val reviewedToday: Int get() = weekly?.dayReviews?.lastOrNull() ?: 0
+
+    /** Total de cartes disponibles dans le Dojo : révisions dues + nouvelles cartes. */
+    val dojoCardsAvailable: Int get() = dojoDueCards + dojoNewCards
+}
 
 /**
  * Dernière leçon ouverte par l'élève, calculée en direct à partir de Room (jamais mémorisée figée) :

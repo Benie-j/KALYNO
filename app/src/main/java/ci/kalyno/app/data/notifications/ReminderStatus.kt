@@ -13,7 +13,7 @@ object ReminderStatus {
         zone: ZoneId = ZoneId.systemDefault()
     ): String = when {
         !allowed -> "Désactivés dans Android : touche pour les réactiver."
-        last == null -> "Pas encore de passage. Premiers rappels vers 12 h 30, 17 h 30 ou 19 h 30."
+        last == null -> "Pas encore de passage. Les rappels partent dès que quelque chose est disponible."
         else -> "Dernier passage ${whenLabel(last.atMillis, now, zone)} : ${last.outcome}."
     }
 

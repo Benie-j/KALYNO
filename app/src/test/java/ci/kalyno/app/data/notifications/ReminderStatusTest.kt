@@ -21,9 +21,9 @@ class ReminderStatusTest {
         assertTrue(ReminderStatus.subtitle(allowed = false, last = last, now = now, zone = utc).startsWith("Désactivés dans Android"))
     }
 
-    @Test fun aucunPassage_annonceLesHeuresPrevues() {
+    @Test fun aucunPassage_annonceQueLesRappelsPartentDesQueDisponibles() {
         val text = ReminderStatus.subtitle(allowed = true, last = null, now = now, zone = utc)
-        assertTrue(text.contains("12 h 30") && text.contains("17 h 30") && text.contains("19 h 30"))
+        assertTrue(text.contains("dès que quelque chose est disponible"))
     }
 
     @Test fun dernierPassageAujourdHui() {

@@ -271,7 +271,7 @@ fun AccueilScreen(
                 state.error?.let { KalynoErrorCard(message = it, onRetry = onRetry) }
 
                 val modules = buildList {
-                    add(HomeModule.URGENT)
+                    // Les révisions urgentes vivent dans le Dojo (badge de l'onglet) : l'Accueil reste léger
                     add(HomeModule.PROGRESS)
                     if (state.dailyQuote != null || !state.quoteReady) add(HomeModule.QUOTE)
                 }
@@ -539,16 +539,8 @@ private fun SessionHero(
     when {
         urgent > 0 -> {
             title = if (urgent == 1) "1 notion t'attend" else "$shownUrgent notions t'attendent"
-            // Retard important : on le découpe en sessions de la durée choisie plutôt que de le montrer d'un bloc
-            val catchUp = ci.kalyno.app.data.dashboard.CatchUp.plan(
-                urgent, ci.kalyno.app.data.dashboard.SessionBudget.cardsFor(state.sessionMinutes)
-            )
-            subtitle = if (catchUp != null) {
-                "Rattrapage : ${catchUp.perDay} cartes par jour, et tu es à jour dans ${catchUp.days} " +
-                    (if (catchUp.days > 1) "jours." else "jour.")
-            } else {
-                "Une session courte pour les ancrer durablement en mémoire."
-            }
+            // Le détail du rattrapage (faites / restantes) vit désormais dans le Dojo
+            subtitle = "Une session courte pour les ancrer durablement en mémoire."
             cta = "Réviser maintenant"
             action = onReviewUrgent
         }

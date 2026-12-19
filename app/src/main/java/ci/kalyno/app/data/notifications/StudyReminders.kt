@@ -19,8 +19,10 @@ import androidx.core.content.ContextCompat
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
@@ -72,7 +74,21 @@ object StudyReminders {
     private const val CATCHUP_PREFIX = "kalyno-catchup"
     private const val TAG_HABIT = "kalyno-habit-chain"
 
-    /** Heures de silence : de 21 h à 7 h (heure du téléphone), rien n'est envoyé. */
+    /**
+     * À `false` : plus de créneaux fixes (12 h 30, 17 h 30, 19 h 30, heure d'habitude). Un contrôle toutes les 15 minutes
+     * (le minimum d'Android) annonce ce qui vient de devenir disponible : nouvelles révisions urgentes, nouvelles cartes du Dojo.
+     */
+    internal const val FIXED_SLOTS_ENABLED = false
+    private const val AVAILABILITY_WORK = "kalyno-availability"
+    private const val CHECK_EVERY_MINUTES = 15L
+
+    /**
+     * Interrupteur des limites d'envoi : heures de silence (21 h à 7 h), une notification de chaque type par jour,
+     * fenêtre du soir de la série. À `false`, les rappels partent à toute heure et à chaque passage. Remettre `true` pour les rétablir.
+     */
+    internal const val LIMITS_ENABLED = false
+
+    /** Heures de silence : de 21 h à 7 h (heure du téléphone), rien n'est envoyé (si [LIMITS_ENABLED]). */
     internal const val QUIET_FROM_HOUR = 21
     internal const val QUIET_UNTIL_HOUR = 7
 
@@ -94,14 +110,22 @@ object StudyReminders {
         try {
             val manager = WorkManager.getInstance(app)
             cancelLegacyWork(manager)
-            val now = LocalDateTime.now()
-            SLOTS.forEach { slot ->
-                enqueueOccurrence(manager, slot, habit = false, occurrence = ReminderSchedule.nextOccurrence(slot, now))
+            if (FIXED_SLOTS_ENABLED) {
+                val now = LocalDateTime.now()
+                SLOTS.forEach { slot ->
+                    enqueueOccurrence(manager, slot, habit = false, occurrence = ReminderSchedule.nextOccurrence(slot, now))
+                }
+            } else {
+                manager.cancelAllWorkByTag(TAG_HABIT) // plus de rappel à heure fixe
+                val request = PeriodicWorkRequestBuilder<StudyReminderWorker>(CHECK_EVERY_MINUTES, TimeUnit.MINUTES)
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
+                    .build()
+                manager.enqueueUniquePeriodicWork(AVAILABILITY_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
             }
         } catch (e: Exception) {
             Log.w(TAG, "Rappels non programmés : ${e.message}")
         }
-        scheduleHabit(app)
+        if (FIXED_SLOTS_ENABLED) scheduleHabit(app)
     }
 
     /** Anciennes tâches périodiques de 24 h (qui dérivaient) : retirées au profit des occurrences exactes. */
@@ -169,6 +193,7 @@ object StudyReminders {
      * la prochaine occurrence est reprogrammée à chaque appel (sans doublon), ce qui répare une chaîne interrompue.
      */
     fun scheduleHabit(context: Context) {
+        if (!FIXED_SLOTS_ENABLED) return
         try {
             val app = context.applicationContext
             val store = StudyHabitStore(app)
@@ -232,7 +257,7 @@ object StudyReminders {
     }
 
     internal fun isQuietHour(now: LocalTime = LocalTime.now()): Boolean =
-        now.hour >= QUIET_FROM_HOUR || now.hour < QUIET_UNTIL_HOUR
+        LIMITS_ENABLED && (now.hour >= QUIET_FROM_HOUR || now.hour < QUIET_UNTIL_HOUR)
 
     /** Logo KALYNO en couleurs, dessiné en image pour la grande icône de la notification. */
     private fun largeIcon(context: Context): Bitmap? {
@@ -292,8 +317,10 @@ class StudyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         val habit = inputData.getBoolean(StudyReminders.KEY_HABIT, false)
 
         // D'abord la prochaine occurrence : quoi qu'il arrive ensuite, la chaîne des rappels continue
-        inputData.getString(StudyReminders.KEY_SLOT)?.let {
-            StudyReminders.chainNext(context, it, habit, inputData.getString(StudyReminders.KEY_OCCURRENCE))
+        if (StudyReminders.FIXED_SLOTS_ENABLED) {
+            inputData.getString(StudyReminders.KEY_SLOT)?.let {
+                StudyReminders.chainNext(context, it, habit, inputData.getString(StudyReminders.KEY_OCCURRENCE))
+            }
         }
 
         val levelId = AppPrefs(context).level
@@ -328,7 +355,8 @@ class StudyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         } else if (StreakReminder.shouldRemind(
                 streak = streakNow,
                 doneToday = false,
-                hour = LocalTime.now().hour,
+                // Sans limites : le rappel reste possible après 20 h (jusqu'à minuit), mais une seule fois par jour
+                hour = LocalTime.now().hour.let { if (!StudyReminders.LIMITS_ENABLED && it >= StreakReminder.FROM_HOUR) StreakReminder.FROM_HOUR else it },
                 lastSentDay = state.getLong(KEY_STREAK_DAY, -1L),
                 today = dayNumber
             )
@@ -362,9 +390,15 @@ class StudyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         // ----- Révisions urgentes (cartes dues selon FSRS) -----
         val urgent = snapshot.urgentTotal
         KalynoWidget.saveUrgent(context, urgent)
+        val lastUrgent = state.getInt(KEY_URGENT_COUNT, 0)
         if (urgent <= 0) {
             manager.cancel(StudyReminders.ID_URGENT) // plus rien d'urgent : on retire l'alerte périmée
-        } else if (state.getLong(KEY_URGENT_DAY, -1L) != today) {
+            state.edit().putInt(KEY_URGENT_COUNT, 0).apply()
+        } else if (
+            // Sans créneaux fixes : on prévient dès que de nouvelles révisions deviennent urgentes (le compte augmente)
+            if (StudyReminders.FIXED_SLOTS_ENABLED) (!StudyReminders.LIMITS_ENABLED || state.getLong(KEY_URGENT_DAY, -1L) != today)
+            else urgent > lastUrgent
+        ) {
             val topic = snapshot.urgentTopics.firstOrNull()?.label
             val urgentSent = StudyReminders.post(
                 context = context,
@@ -379,7 +413,7 @@ class StudyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
                 }
             )
             // Marqué « fait » seulement si la notification est vraiment partie
-            if (urgentSent) state.edit().putLong(KEY_URGENT_DAY, today).apply()
+            if (urgentSent) state.edit().putLong(KEY_URGENT_DAY, today).putInt(KEY_URGENT_COUNT, urgent).apply()
             Log.i(StudyReminders.TAG, "Révisions urgentes : $urgent, envoyée = $urgentSent")
         }
 
@@ -404,11 +438,14 @@ class StudyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         } else {
             manager.cancel(StudyReminders.ID_DOJO)
         }
+        // Des révisions ont été faites (le compte baisse) : la prochaine hausse sera de nouveau annoncée
+        if (urgent in 1 until lastUrgent) state.edit().putInt(KEY_URGENT_COUNT, urgent).apply()
 
         ReminderDiagnostics.record(
             context,
             "révisions urgentes : $urgent" + when {
                 urgent <= 0 -> " (rien à réviser)"
+                state.getInt(KEY_URGENT_COUNT, 0) >= urgent && !StudyReminders.FIXED_SLOTS_ENABLED -> " (déjà annoncé)"
                 state.getLong(KEY_URGENT_DAY, -1L) == today -> " (rappel du jour envoyé)"
                 else -> " (rappel non envoyé)"
             }
@@ -442,6 +479,7 @@ class StudyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
     private companion object {
         const val MAX_ATTEMPTS = 2
         const val KEY_URGENT_DAY = "urgent_day"
+        const val KEY_URGENT_COUNT = "urgent_count"
         const val KEY_NEW_DAY = "new_cards_day"
         const val KEY_NEW_SIGNATURE = "new_cards_signature"
         const val KEY_STREAK_DAY = "streak_alert_day"

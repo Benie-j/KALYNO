@@ -63,6 +63,8 @@ import ci.kalyno.app.ui.components.KalynoPrimaryButton
 import ci.kalyno.app.ui.icons.KalynoSvgIcon
 import ci.kalyno.app.ui.icons.iconAssetFor
 import ci.kalyno.app.ui.theme.KalynoBackground
+import ci.kalyno.app.ui.teach.TeachScreen
+import ci.kalyno.app.ui.teach.toTeachLesson
 import ci.kalyno.app.ui.theme.KalynoBlue
 import ci.kalyno.app.ui.theme.KalynoBlueSoft
 import ci.kalyno.app.ui.theme.KalynoCorrectSoft
@@ -122,6 +124,12 @@ fun LessonScreen(
     // Le quiz « Teste-toi » s'ouvre par-dessus tout l'écran : la leçon est entièrement cachée pendant qu'on répond.
     var quiz by remember { mutableStateOf<QuizRequest?>(null) }
     val quizScores = remember { mutableStateMapOf<String, Int>() }
+    // « Explique à Kofi » : conversation vocale par-dessus la leçon, proposée une fois la leçon terminée.
+    var teaching by remember { mutableStateOf(false) }
+    val teachContext = LocalContext.current
+    val teachLesson = remember(chapter, sessionId) {
+        chapter.toTeachLesson(sessionId, ci.kalyno.app.data.AppPrefs(teachContext).level)
+    }
     Box(modifier = Modifier.fillMaxSize()) {
         LessonReader(
             chapter = chapter,
@@ -133,8 +141,12 @@ fun LessonScreen(
             questionCount = questionCount,
             onReviewed = onReviewed,
             quizScores = quizScores,
-            onStartQuiz = { quiz = it }
+            onStartQuiz = { quiz = it },
+            onTeach = if (teachLesson != null) ({ teaching = true }) else null
         )
+        if (teaching && teachLesson != null) {
+            TeachScreen(lesson = teachLesson, onClose = { teaching = false })
+        }
         quiz?.let { request ->
             LessonQuizScreen(
                 request = request,
@@ -157,7 +169,8 @@ private fun LessonReader(
     questionCount: Int,
     onReviewed: () -> Unit,
     quizScores: Map<String, Int>,
-    onStartQuiz: (QuizRequest) -> Unit
+    onStartQuiz: (QuizRequest) -> Unit,
+    onTeach: (() -> Unit)? = null
 ) {
     val report = rememberReportLayerState()
     val scope = rememberCoroutineScope()
@@ -369,6 +382,16 @@ private fun LessonReader(
                                 onReviewed = onReviewed,
                                 unitLabel = if (sessionId == null) "leçon" else "séance"
                             )
+                            // Une fois la leçon terminée : l'élève peut l'expliquer à voix haute à Kofi
+                            if (isCompleted && onTeach != null) {
+                                Spacer(Modifier.height(16.dp))
+                                KalynoPrimaryButton(
+                                    label = "EXPLIQUER CETTE ${if (sessionId == null) "LEÇON" else "SÉANCE"} À KOFI",
+                                    onClick = onTeach,
+                                    container = KalynoBlueSoft,
+                                    content = KalynoBlue
+                                )
+                            }
                             // Les questions ne se débloquent qu'une fois la leçon terminée
                             if (questionCount > 0 && isCompleted) {
                                 Spacer(Modifier.height(16.dp))

@@ -47,6 +47,7 @@ import ci.kalyno.app.ui.components.KalynoCard
 import ci.kalyno.app.ui.components.KalynoErrorCard
 import ci.kalyno.app.ui.components.KalynoPill
 import ci.kalyno.app.ui.components.KalynoPrimaryButton
+import ci.kalyno.app.ui.components.KalynoProgressBar
 import ci.kalyno.app.ui.components.KalynoRing
 import ci.kalyno.app.ui.components.ShimmerBlock
 import ci.kalyno.app.ui.components.StreakBadge
@@ -107,6 +108,9 @@ fun DojoScreen(
             )
 
             else -> {
+                if (state.urgentTotal > 0) {
+                    Box(Modifier.entrance(1)) { CatchUpCard(state = state) }
+                }
                 Box(Modifier.entrance(1)) { DojoHero(state = state, onReview = onReviewUrgent) }
                 Box(Modifier.entrance(2)) { BeltCard(mastered = state.masteredCount) }
                 Box(Modifier.entrance(3)) {
@@ -282,6 +286,72 @@ private fun DojoHero(state: DashboardUiState, onReview: () -> Unit) {
                 CalmHero(loading = state.loading, retention = state.retentionScore)
             }
         }
+    }
+}
+
+/**
+ * Rattrapage, en tête du Dojo : cartes faites aujourd'hui, cartes restantes, barre de progression
+ * et nombre de sessions (de la durée choisie) pour être à jour. Estimation : les cartes qui
+ * deviendront dues d'ici là ne sont pas comptées.
+ */
+@Composable
+private fun CatchUpCard(state: DashboardUiState) {
+    val done = state.reviewedToday
+    val left = state.urgentTotal
+    val perSession = ci.kalyno.app.data.dashboard.SessionBudget.cardsFor(state.sessionMinutes)
+    val sessionsLeft = kotlin.math.ceil(left.toDouble() / perSession).toInt().coerceAtLeast(1)
+    val fraction = if (done + left == 0) 0f else done.toFloat() / (done + left)
+
+    KalynoCard(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = "RATTRAPAGE DU JOUR",
+            color = KalynoMuted,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 0.6.sp
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = done.toString(),
+                color = KalynoCorrectText,
+                fontSize = 34.sp,
+                lineHeight = 36.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = if (done > 1) "faites aujourd'hui" else "faite aujourd'hui",
+                color = KalynoMuted,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = left.toString(),
+                color = KalynoAmberDeep,
+                fontSize = 34.sp,
+                lineHeight = 36.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = if (left > 1) "restantes" else "restante",
+                color = KalynoMuted,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        KalynoProgressBar(progress = fraction, color = KalynoCorrect, track = KalynoCorrectSoft)
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = "Encore $sessionsLeft " + (if (sessionsLeft > 1) "sessions" else "session") +
+                " de ${state.sessionMinutes} min pour être à jour. Tu peux en enchaîner plusieurs.",
+            color = KalynoMuted,
+            fontSize = 13.sp,
+            lineHeight = 19.sp
+        )
     }
 }
 
@@ -510,7 +580,7 @@ private fun StatDivider() {
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun SectionTitle(icon: String, title: String, subtitle: String? = null) {
+private fun SectionTitle(icon: String, title: String, subtitle: String? = null, badge: Int = 0) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
@@ -533,6 +603,10 @@ private fun SectionTitle(icon: String, title: String, subtitle: String? = null) 
             if (subtitle != null) {
                 Text(text = subtitle, color = KalynoMuted, fontSize = 12.sp)
             }
+        }
+        if (badge > 0) {
+            Spacer(Modifier.width(10.dp))
+            ci.kalyno.app.ui.main.CountBadge(count = badge)
         }
     }
 }
@@ -610,7 +684,7 @@ private fun MissionBlock(
         }
 
         mission != null && mission.items.isNotEmpty() -> KalynoCard(modifier = Modifier.fillMaxWidth()) {
-            SectionTitle(icon = "target", title = "Mission du jour", subtitle = "Découvre de nouvelles cartes")
+            SectionTitle(icon = "target", title = "Mission du jour", subtitle = "Découvre de nouvelles cartes", badge = state.dojoNewCards)
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 KalynoRing(
