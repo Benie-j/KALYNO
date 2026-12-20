@@ -95,9 +95,7 @@ const DEBRIEF_SCHEMA = {
   required: ["clarity_score", "summary", "notions", "strengths", "gaps", "to_review"],
 };
 
-async function sessionAction(l: Lesson): Promise<Response> {
-  const key = Deno.env.get("GEMINI_API_KEY");
-  if (!key) return fail(503, "not_configured", "Service IA non configuré.", false);
+async function mintToken(key: string, constraints: Record<string, unknown>): Promise<string | null> {
   const now = Date.now();
   const res = await fetch("https://generativelanguage.googleapis.com/v1beta/auth_tokens", {
     method: "POST",
@@ -106,23 +104,36 @@ async function sessionAction(l: Lesson): Promise<Response> {
       uses: 1,
       expireTime: new Date(now + 12 * 60_000).toISOString(),
       newSessionExpireTime: new Date(now + 60_000).toISOString(),
-      liveConnectConstraints: {
-        model: `models/${LIVE_MODEL}`,
-        config: {
-          responseModalities: ["AUDIO"],
-          systemInstruction: { parts: [{ text: tutorPrompt(l) }] },
-        },
-      },
+      ...constraints,
     }),
     signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) {
     console.error("auth_tokens", res.status, (await res.text()).slice(0, 600));
-    return fail(502, "token_failed", "KALYNO n'est pas disponible pour le moment. Réessaie.", true);
+    return null;
   }
   const data = await res.json();
-  if (!data?.name) return fail(502, "token_failed", "KALYNO n'est pas disponible pour le moment. Réessaie.", true);
-  return reply(200, { ok: true, token: data.name, model: LIVE_MODEL });
+  return typeof data?.name === "string" ? data.name : null;
+}
+
+async function sessionAction(l: Lesson): Promise<Response> {
+  const key = Deno.env.get("GEMINI_API_KEY");
+  if (!key) return fail(503, "not_configured", "Service IA non configuré.", false);
+  const prompt = tutorPrompt(l);
+  const model = `models/${LIVE_MODEL}`;
+  // 1) Jeton verrouillé : modèle et consignes restent côté serveur.
+  const locked = await mintToken(key, {
+    bidiGenerateContentSetup: {
+      model,
+      generationConfig: { responseModalities: ["AUDIO"] },
+      systemInstruction: { parts: [{ text: prompt }] },
+    },
+  });
+  if (locked) return reply(200, { ok: true, token: locked, model: LIVE_MODEL });
+  // 2) Repli : jeton simple (1 session, 12 min) ; les consignes sont alors envoyées à l'appli.
+  const plain = await mintToken(key, {});
+  if (plain) return reply(200, { ok: true, token: plain, model: LIVE_MODEL, system_instruction: prompt });
+  return fail(502, "token_failed", "KALYNO n'est pas disponible pour le moment. Réessaie.", true);
 }
 
 async function debriefAction(l: Lesson, body: Record<string, unknown>): Promise<Response> {

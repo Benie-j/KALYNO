@@ -52,7 +52,7 @@ class LiveVoiceClient(private val listener: Listener) {
 
     @Volatile private var modelSpeaking = false
 
-    fun start(token: String, model: String) {
+    fun start(token: String, model: String, systemInstruction: String? = null) {
         if (!running.compareAndSet(false, true)) return
         val url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta." +
             "GenerativeService.BidiGenerateContentConstrained?access_token=$token"
@@ -65,6 +65,12 @@ class LiveVoiceClient(private val listener: Listener) {
                         .put("inputAudioTranscription", JSONObject())
                         .put("outputAudioTranscription", JSONObject())
                 )
+                if (systemInstruction != null) {
+                    setup.getJSONObject("setup").put(
+                        "systemInstruction",
+                        JSONObject().put("parts", org.json.JSONArray().put(JSONObject().put("text", systemInstruction)))
+                    )
+                }
                 webSocket.send(setup.toString())
             }
 
