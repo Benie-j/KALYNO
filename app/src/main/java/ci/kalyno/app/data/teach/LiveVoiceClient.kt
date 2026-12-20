@@ -1,6 +1,10 @@
 package ci.kalyno.app.data.teach
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Build
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioRecord
@@ -25,7 +29,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Les consignes de KALYNO sont verrouillées dans le jeton côté serveur : l'appli n'envoie que le modèle.
  * Tous les rappels arrivent sur des threads d'arrière-plan : le ViewModel republie sur son StateFlow.
  */
-class LiveVoiceClient(private val listener: Listener) {
+class LiveVoiceClient(context: Context, private val listener: Listener) {
 
     interface Listener {
         fun onReady()
@@ -39,6 +43,11 @@ class LiveVoiceClient(private val listener: Listener) {
         .readTimeout(0, TimeUnit.MILLISECONDS)
         .pingInterval(20, TimeUnit.SECONDS)
         .build()
+
+    private val audioManager = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private var routed = false
+    private var previousMode = AudioManager.MODE_NORMAL
+    private var previousSpeaker = false
 
     private var socket: WebSocket? = null
     private val running = AtomicBoolean(false)
@@ -161,6 +170,7 @@ class LiveVoiceClient(private val listener: Listener) {
         if (NoiseSuppressor.isAvailable()) NoiseSuppressor.create(rec.audioSessionId)?.let { it.enabled = true; effects.add(it) }
         record = rec
 
+        routeToSpeaker()
         val minOut = AudioTrack.getMinBufferSize(OUT_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val out = AudioTrack.Builder()
             .setAudioAttributes(
@@ -208,6 +218,40 @@ class LiveVoiceClient(private val listener: Listener) {
         }, "kalyno-play").also { it.start() }
     }
 
+    /** Mode « appel » + haut-parleur, sauf si des écouteurs (filaires, Bluetooth, USB) sont branchés. */
+    private fun routeToSpeaker() {
+        previousMode = audioManager.mode
+        previousSpeaker = audioManager.isSpeakerphoneOn
+        audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+        routed = true
+        val headsetTypes = intArrayOf(
+            AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_USB_HEADSET
+        )
+        val headset = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in headsetTypes }
+        if (headset) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            audioManager.availableCommunicationDevices
+                .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+                ?.let { audioManager.setCommunicationDevice(it) }
+        } else {
+            @Suppress("DEPRECATION")
+            audioManager.isSpeakerphoneOn = true
+        }
+    }
+
+    private fun restoreRouting() {
+        if (!routed) return
+        routed = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            audioManager.clearCommunicationDevice()
+        } else {
+            @Suppress("DEPRECATION")
+            audioManager.isSpeakerphoneOn = previousSpeaker
+        }
+        audioManager.mode = previousMode
+    }
+
     /** Ferme proprement la conversation (idempotent). */
     fun stop() = finish(null, notify = false)
 
@@ -224,6 +268,7 @@ class LiveVoiceClient(private val listener: Listener) {
         runCatching { track?.release() }
         track = null
         playQueue.clear()
+        restoreRouting()
         if (notify) listener.onClosed(error)
     }
 

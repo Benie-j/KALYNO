@@ -54,7 +54,7 @@ class TeachViewModel(app: Application) : AndroidViewModel(app), LiveVoiceClient.
         viewModelScope.launch {
             try {
                 val session = repo.openSession(lesson)
-                client = LiveVoiceClient(this@TeachViewModel).also { it.start(session.token, session.model, session.systemInstruction) }
+                client = LiveVoiceClient(getApplication<Application>(), this@TeachViewModel).also { it.start(session.token, session.model, session.systemInstruction) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: TeachException) {
