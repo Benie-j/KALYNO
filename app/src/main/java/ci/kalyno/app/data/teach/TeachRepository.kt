@@ -18,7 +18,7 @@ data class TeachLesson(val title: String, val subject: String, val level: String
 
 data class TeachTurn(val fromStudent: Boolean, val text: String)
 
-data class TeachSession(val token: String, val model: String)
+data class TeachSession(val token: String, val model: String, val systemInstruction: String?)
 
 data class TeachNotion(val name: String, val status: String)
 
@@ -42,7 +42,11 @@ class TeachRepository private constructor(context: Context) {
         val json = call(lesson, "session", null)
         val token = json.optString("token")
         if (token.isBlank()) throw TeachException("malformed_result", "KALYNO n'est pas disponible. Réessaie.", true)
-        return TeachSession(token, json.optString("model").ifBlank { "gemini-3.1-flash-live-preview" })
+        return TeachSession(
+            token,
+            json.optString("model").ifBlank { "gemini-3.1-flash-live-preview" },
+            json.optString("system_instruction").takeIf { it.isNotBlank() }
+        )
     }
 
     suspend fun debrief(lesson: TeachLesson, transcript: List<TeachTurn>): TeachDebrief {
