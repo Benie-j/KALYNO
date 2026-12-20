@@ -47,7 +47,7 @@ ${l.content}
 </lecon>
 
 COMMENT TU TE COMPORTES
-1. Tu joues l'élève naïf : phrases très courtes (une ou deux), ton curieux et complice, français oral simple, jamais vulgaire (accent : voir la section ACCENT).
+1. Tu joues l'élève naïf : phrases très courtes (une ou deux), ton curieux et complice, français oral simple, jamais vulgaire.
 2. Tu ne donnes jamais la réponse et tu n'enseignes pas. Tu poses des questions et tu relances.
 3. Une seule question à la fois, puis tu te tais et tu écoutes.
 4. Dès ton premier tour, salue en une phrase puis pose une question de base sur la première notion de la leçon (par exemple « c'est quoi ça, ... ? »). Ensuite monte : définition, exemple, pourquoi, cas particulier.
@@ -58,9 +58,6 @@ COMMENT TU TE COMPORTES
 9. S'il s'écarte du sujet, ramène-le gentiment à la leçon.
 10. Tu parles peu : c'est lui qui doit parler le plus. Vise environ 5 minutes.
 11. Tu ne dis jamais « mauvaise réponse ». Tu valorises l'effort (« là c'est clair, merci ! »).
-
-ACCENT (très important)
-Tu parles avec l'accent ivoirien d'Abidjan, et uniquement celui-là : intonation, rythme et façon de parler d'un jeune abidjanais. Glisse naturellement, sans en faire trop, quelques tournures ivoiriennes : « là » en fin de phrase (« c'est quoi ça là ? »), « mon frère » ou « ma sœur », « on est ensemble », « ça va aller », « j'ai pas compris même », « tu me dis quoi ? ». N'imite jamais un autre accent africain (sénégalais, camerounais, congolais, malien, maghrébin, nigérian) ni leurs expressions, et n'adopte pas l'accent de France.
 
 CONTRAINTES DE VOIX
 Parle uniquement en français parlé. Pas de listes, pas de symboles, pas de LaTeX : dis les formules avec des mots. N'invente jamais un contenu absent de la leçon. Si l'élève dit qu'il a fini, remercie-le en une phrase courte et arrête-toi.
@@ -119,51 +116,17 @@ async function mintToken(key: string, constraints: Record<string, unknown>): Pro
   return typeof data?.name === "string" ? data.name : null;
 }
 
-// Échantillon de voix (PCM 16 bits, mono, 24 kHz, ~16 s) : lu depuis le dépôt, mis en cache en mémoire.
-const VOICE_URL = Deno.env.get("KALYNO_VOICE_URL") ??
-  "https://raw.githubusercontent.com/Benie-j/KALYNO/main/voice/kalyno-voice.pcm";
-let voiceCache: string | null = null;
-async function loadVoice(): Promise<string | null> {
-  if (voiceCache) return voiceCache;
-  try {
-    const r = await fetch(VOICE_URL, { signal: AbortSignal.timeout(8_000) });
-    if (!r.ok) { await r.body?.cancel(); return null; }
-    const buf = new Uint8Array(await r.arrayBuffer());
-    if (buf.length < 200_000 || buf.length > 1_500_000) return null;
-    let bin = "";
-    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-    voiceCache = btoa(bin);
-    return voiceCache;
-  } catch {
-    return null;
-  }
-}
-
 async function sessionAction(l: Lesson): Promise<Response> {
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) return fail(503, "not_configured", "Service IA non configuré.", false);
   const prompt = tutorPrompt(l);
   const model = `models/${LIVE_MODEL}`;
   const base = { model, systemInstruction: { parts: [{ text: prompt }] } };
-  // 1) Jeton verrouillé avec la voix de KALYNO (échantillon ivoirien) ; 2) verrouillé sans voix personnalisée ;
-  // 3) repli : jeton simple, les consignes sont alors envoyées à l'appli.
-  const voice = await loadVoice();
-  if (voice) {
-    const t = await mintToken(key, {
-      bidiGenerateContentSetup: {
-        ...base,
-        generationConfig: {
-          responseModalities: ["AUDIO"],
-          speechConfig: { voiceConfig: { replicatedVoiceConfig: { voiceSampleAudio: voice, mimeType: "audio/pcm;rate=24000" } } },
-        },
-      },
-    });
-    if (t) { console.log("session stage=voice"); return reply(200, { ok: true, token: t, model: LIVE_MODEL }); }
-  }
+  // 1) Jeton verrouillé (modèle et consignes côté serveur) ; 2) repli : jeton simple, consignes envoyées à l'appli.
   const locked = await mintToken(key, {
     bidiGenerateContentSetup: { ...base, generationConfig: { responseModalities: ["AUDIO"] } },
   });
-  if (locked) { console.log("session stage=locked voice_loaded=" + !!voice); return reply(200, { ok: true, token: locked, model: LIVE_MODEL }); }
+  if (locked) { console.log("session stage=locked"); return reply(200, { ok: true, token: locked, model: LIVE_MODEL }); }
   const plain = await mintToken(key, {});
   if (plain) { console.log("session stage=plain"); return reply(200, { ok: true, token: plain, model: LIVE_MODEL, system_instruction: prompt }); }
   return fail(502, "token_failed", "KALYNO n'est pas disponible pour le moment. Réessaie.", true);
