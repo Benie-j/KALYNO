@@ -38,7 +38,7 @@ class RetentionTunerTest {
 
     @Test fun eleveQuiOublieUnPeuPlus_cibleRelevee() {
         // 90 % prévus, 34 réussites sur 40 = 85 % réels : écart 0,05, moitié ajoutée
-        assertEquals(0.975, RetentionTuner.retentionFor(history(40, 6)), 1e-9)
+        assertEquals(0.945, RetentionTuner.retentionFor(history(40, 6)), 1e-9)
     }
 
     @Test fun eleveQuiOublieBeaucoup_cibleLimiteeAuPlafond() {
@@ -103,7 +103,7 @@ class RetentionTunerTest {
     }
 
     @Test fun examenProche_laCibleMonteEncoreSiLEleveOublie() {
-        // 90 % prévus, 34 réussites sur 40 = 85 % réels : 97 % + 2,5 points dépasse le plafond, qui s'applique
+        // 90 % prévus, 34 réussites sur 40 = 85 % réels : 95 % + 2,5 points dépasse le plafond, qui s'applique
         assertEquals(RetentionTuner.MAX, RetentionTuner.retentionFor(history(40, 6), daysToExam = 10), 1e-9)
         assertEquals(RetentionTuner.MAX, RetentionTuner.retentionFor(history(30, 15), daysToExam = 10), 1e-9)
     }

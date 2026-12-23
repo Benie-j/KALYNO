@@ -3,12 +3,11 @@ package ci.kalyno.app.data.srs
 /**
  * Rétention visée par FSRS pour un élève : la probabilité de se souvenir d'une carte le jour où elle revient.
  *
- * Plus elle est haute, plus les cartes reviennent tôt. FSRS propose 90 % par défaut, ce qui espace beaucoup
- * (une carte réussie 3 fois d'affilée ne revient qu'au bout de 51 jours) : trop pour préparer un examen.
- * KALYNO vise donc [BASE] = 95 % (1 à 2 jours, puis 3, 6, 13, 26 jours…).
+ * Plus elle est haute, plus les cartes reviennent tôt. KALYNO vise [BASE] = 92 % : un compromis entre des
+ * retours trop fréquents (qui découragent) et trop espacés (90 %, le défaut FSRS).
  *
  * Concours : dans les [EXAM_WINDOW_DAYS] derniers jours avant l'examen publié, la cible de départ monte à
- * [EXAM_BASE] = 97 % (1 à 2 jours, puis 2, 3, 5, 8, 13 jours) : l'objectif est de tout savoir le jour J.
+ * [EXAM_BASE] = 95 %.
  *
  * Réglage personnel : on compare ce que le modèle prédisait ([ReviewLogEntity.retrievabilityBefore]) à ce que
  * l'élève a réellement su. S'il oublie plus que prévu, la cible monte (jusqu'à [MAX]) et les cartes reviennent
@@ -17,16 +16,16 @@ package ci.kalyno.app.data.srs
 object RetentionTuner {
 
     /** Cible de départ et plancher. */
-    const val BASE = 0.95
+    const val BASE = 0.92
 
     /** Cible de départ quand l'examen est proche ([EXAM_WINDOW_DAYS] jours ou moins). */
-    const val EXAM_BASE = 0.97
+    const val EXAM_BASE = 0.95
 
     /** Fenêtre de préparation intensive avant l'examen. */
     const val EXAM_WINDOW_DAYS = 30
 
     /** Plafond : au-delà, les cartes reviendraient presque chaque jour. */
-    const val MAX = 0.98
+    const val MAX = 0.95
 
     /** Nombre de révisions espacées nécessaires avant de personnaliser (en dessous : [BASE]). */
     const val MIN_REVIEWS = 20

@@ -661,21 +661,15 @@ private fun MissionBlock(
                 lineHeight = 22.sp,
                 fontWeight = FontWeight.Medium
             )
-            if (state.urgentTotal > 0) {
-                val catchUp = ci.kalyno.app.data.dashboard.CatchUp.plan(
-                    state.urgentTotal, ci.kalyno.app.data.dashboard.SessionBudget.cardsFor(state.sessionMinutes)
+            if (state.urgentTotal == 0) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "Objectif du jour atteint. La suite t'attend demain.",
+                    color = KalynoAmberDeep,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
                 )
-                if (catchUp != null) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = "Rattrapage : à ${catchUp.perDay} cartes par jour, tu es à jour dans ${catchUp.days} " +
-                            (if (catchUp.days > 1) "jours." else "jour."),
-                        color = KalynoAmberDeep,
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+            } else {
                 Spacer(Modifier.height(12.dp))
                 ci.kalyno.app.ui.main.SessionLengthPicker(selected = state.sessionMinutes, onSelect = onSessionMinutes)
                 Spacer(Modifier.height(14.dp))

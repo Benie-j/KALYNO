@@ -1,5 +1,7 @@
 package ci.kalyno.app.ui.explorer
 
+import ci.kalyno.app.data.srs.DailyQuota
+import ci.kalyno.app.data.srs.SrsEngine
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -336,10 +338,16 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
 
         val now = System.currentTimeMillis()
         val chapterOfCard = playable.flatMap { chapter -> chapter.items.map { it.cardId to chapter.id } }.toMap()
-        val due = srs.getDueCards(studentId, now).filter { it.flashcardId in chapterOfCard }
+        val exposure = srs.subjectExposure(studentId).associate { it.subjectId to it.lastStudiedAt }
+        // Même charge du jour que le Dojo
+        val startOfDay = SrsEngine.startOfDay(now)
+        val due = DailyQuota.limit(
+            SrsEngine.prioritize(srs.getDueCards(studentId, now).filter { it.flashcardId in chapterOfCard }, now, exposure),
+            srs.cardsReviewedSince(studentId, startOfDay),
+            startOfDay
+        )
         if (due.isEmpty()) return emptyList()
 
-        val exposure = srs.subjectExposure(studentId).associate { it.subjectId to it.lastStudiedAt }
         val byId = playable.associateBy { it.id }
         return ForYouPlanner.rank(due, chapterOfCard, now, exposure).mapNotNull { rank ->
             byId[rank.chapterId]?.let { ForYouPick(it, rank.dueCardIds.toSet(), rank.relearnCount) }

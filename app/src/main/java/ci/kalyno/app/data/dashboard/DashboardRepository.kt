@@ -24,6 +24,7 @@ import ci.kalyno.app.data.srs.ReviewRating
 import ci.kalyno.app.data.srs.LearningBehavior
 import ci.kalyno.app.data.srs.LoadBalancer
 import ci.kalyno.app.data.srs.CardRescheduler
+import ci.kalyno.app.data.srs.DailyQuota
 import ci.kalyno.app.data.srs.RetentionTuner
 import ci.kalyno.app.data.srs.SrsEngine
 import ci.kalyno.app.data.srs.SubjectEntity
@@ -175,6 +176,10 @@ class DashboardRepository(context: Context) {
         )
             .filter { it.subjectId in levelSubjectIds && it.flashcardId in unlockedCardIds }
         if (content != null) due = due.filter { it.flashcardId in cardIndex }
+        // Charge du jour : le retard complet bloque les nouvelles cartes, mais on n'en affiche qu'une partie
+        val backlog = due.size
+        val startOfDay = SrsEngine.startOfDay(now)
+        due = DailyQuota.limit(due, srs.cardsReviewedSince(studentId, startOfDay), startOfDay)
 
         val entities: Map<String, FlashcardEntity> = due.map { it.flashcardId }
             .chunked(500)
@@ -212,10 +217,9 @@ class DashboardRepository(context: Context) {
             .take(SrsConfig.MAX_TOPICS)
 
         // ----- Mission du jour -----
-        val dueCount = urgentItems.size
         val startOfToday = SrsEngine.startOfDay(now)
         val introducedToday = dao.countIntroducedSince(studentId, startOfToday, levelId)
-        val allowedToday = SrsConfig.newCardQuota(dueCount)
+        val allowedToday = SrsConfig.newCardQuota(backlog)
         val introduced = dao.progressedCardIds(studentId).toSet()
         val lastIntroduced = dao.lastIntroductionBySubject(studentId).associate { it.subjectId to it.lastIntroducedAt }
 
@@ -384,12 +388,11 @@ class DashboardRepository(context: Context) {
     }
 
     /**
-     * Une seule fois par élève : rapproche les cartes déjà programmées avec l'ancien réglage (rétention 90 %) pour que
-     * le nouveau rythme joue tout de suite. Jamais de report, plafond de cartes par jour, plafond d'examen respecté
+     * Une seule fois par élève : réétale les cartes déjà programmées avec l'ancien rythme, trop serré
      * (voir [CardRescheduler]). Sans carte révisée (appareil neuf, données pas encore reçues), on attend le prochain passage.
      */
     private suspend fun replanForRetentionOnce(studentId: String, levelId: String?) {
-        val flag = "replan_retention_v1_$studentId"
+        val flag = "replan_spread_v2_$studentId"
         if (flags.getBoolean(flag, false)) return
         try {
             val now = System.currentTimeMillis()
@@ -445,7 +448,7 @@ class DashboardRepository(context: Context) {
 
                 // FSRS replanifie la carte ; la politique Dojo fait évoluer son niveau (QCM -> saisie libre)
                 val sameDay = current.lastReviewedAt?.let { SrsEngine.dateOf(it) == SrsEngine.dateOf(now) } == true
-                // Rétention visée : 95 % de base (97 % le dernier mois avant l'examen), relevée si l'élève oublie plus que prévu
+                // Rétention visée : 92 % de base (95 % le dernier mois avant l'examen), relevée si l'élève oublie plus que prévu
                 val params = RetentionTuner.paramsFor(
                     srs.recentReviews(studentId, RetentionTuner.WINDOW),
                     daysToExam = examDate?.let { SrsEngine.daysUntil(now, it) }

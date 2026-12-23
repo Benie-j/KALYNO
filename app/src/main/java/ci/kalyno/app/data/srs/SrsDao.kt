@@ -49,6 +49,10 @@ interface SrsDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun logReview(log: ReviewLogEntity)
 
+    /** Nombre de cartes différentes révisées depuis [sinceMs] : sert à la charge du jour ([DailyQuota]). */
+    @Query("SELECT COUNT(DISTINCT flashcardId) FROM review_log WHERE studentId = :studentId AND reviewedAt >= :sinceMs")
+    suspend fun cardsReviewedSince(studentId: String, sinceMs: Long): Int
+
     /** Dernières révisions de l'élève (les plus récentes d'abord) : sert à régler la rétention visée ([RetentionTuner]). */
     @Query("SELECT * FROM review_log WHERE studentId = :studentId ORDER BY reviewedAt DESC LIMIT :limit")
     suspend fun recentReviews(studentId: String, limit: Int): List<ReviewLogEntity>
