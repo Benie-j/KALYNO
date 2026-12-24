@@ -20,7 +20,6 @@ import ci.kalyno.app.ui.ai.FreeTextGrader
 import ci.kalyno.app.ui.ai.GradingState
 import ci.kalyno.app.data.dojo.AnswerContext
 import ci.kalyno.app.data.dojo.AnswerGrader
-import ci.kalyno.app.data.dojo.CalculatorPolicy
 import ci.kalyno.app.data.dojo.DojoStagePolicy
 import ci.kalyno.app.data.dojo.ExerciseKind
 import ci.kalyno.app.data.dojo.Interleaver
@@ -58,7 +57,6 @@ data class DojoExercise(
     val kind: ExerciseKind,
     val correctIndices: Set<Int>,
     val acceptedAnswers: List<String>,
-    val calculatorSuggested: Boolean,
     /** Niveau de répétition espacée de l'élève sur cette carte. */
     val stage: Int = 0,
     /** Réponse de référence de l'admin : affichée comme bonne réponse et conservée dans l'historique. */
@@ -111,7 +109,6 @@ data class DojoUiState(
     /** Tableau à compléter : saisie de chaque cellule à compléter, par clé de cellule (« r2c3 » -> « Variable »). */
     val tableTyped: Map<String, String> = emptyMap(),
     val hintShown: Boolean = false,
-    val calculatorUsed: Boolean = false,
     /** null tant que l'élève n'a pas validé : la correction reste cachée. */
     val result: DojoResult? = null,
     val correctCount: Int = 0,
@@ -138,9 +135,6 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
     private val studentId = StudentId.get(app)
     private val lessonProgress = LessonProgressRepository.get(app)
     private val attempts = KalynoDatabase.get(app).attemptDao()
-
-    /** Calculatrice conservée pendant toute la session (survit aux rotations d'écran). */
-    val calculator = CalculatorModel()
 
     private val writeLock = Mutex()
     private var lastWrite: Job? = null
@@ -242,7 +236,6 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
                 kind = ExerciseKind.TABLE,
                 correctIndices = emptySet(),
                 acceptedAnswers = emptyList(),
-                calculatorSuggested = CalculatorPolicy.suggested(listOf(table.statement) + fixedTexts),
                 stage = stage,
                 reference = item.answer,
                 lessonTitle = meta?.lessonTitle,
@@ -268,7 +261,6 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
             kind = kind,
             correctIndices = indices.toSet(),
             acceptedAnswers = AnswerGrader.acceptedAnswers(item.answer),
-            calculatorSuggested = CalculatorPolicy.suggested(listOf(item.front) + item.choices),
             stage = stage,
             reference = reference,
             promotedToFreeInput = promoted,
@@ -295,7 +287,6 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
                 typed = "",
                 tableTyped = emptyMap(),
                 hintShown = false,
-                calculatorUsed = false,
                 result = null,
                 canSkip = SessionSkip.canSkip(index, exercises.size, skips[exercises[index].item.cardId] ?: 0)
             )
@@ -345,12 +336,6 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(hintShown = true) }
     }
 
-    fun markCalculatorUsed() {
-        val s = _state.value
-        if (s.result != null || s.calculatorUsed) return
-        _state.update { it.copy(calculatorUsed = true) }
-    }
-
     /**
      * Valide la réponse : QCM -> comparaison des indices ; saisie libre -> comparaison aux mots-clés de l'admin.
      * Note FSRS automatique, puis écriture dans Room.
@@ -363,8 +348,7 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
         val context = AnswerContext(
             elapsedMs = SystemClock.elapsedRealtime() - shownAt,
             questionLength = exercise.promptLength,
-            hintUsed = s.hintShown,
-            calculatorUsed = s.calculatorUsed
+            hintUsed = s.hintShown
         )
 
         lastLatencyMs = context.elapsedMs

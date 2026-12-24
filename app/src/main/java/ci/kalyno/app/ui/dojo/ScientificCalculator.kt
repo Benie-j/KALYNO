@@ -44,7 +44,7 @@ import ci.kalyno.app.ui.theme.KalynoMuted
 import ci.kalyno.app.ui.theme.KalynoOutline
 import ci.kalyno.app.ui.theme.KalynoText
 
-/** État de la calculatrice (porté par le ViewModel du Dojo). */
+/** État de la calculatrice (exercices IA et défi de découverte). */
 class CalculatorModel {
     var expression by mutableStateOf("")
         private set
@@ -169,7 +169,7 @@ fun ScientificCalculatorDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "🧮 Calculatrice",
+                    text = "Calculatrice",
                     color = KalynoText,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold,

@@ -31,7 +31,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EmojiEvents
@@ -134,7 +133,6 @@ fun DojoSessionScreen(
     val dayStreak = remember { StreakStore(context.applicationContext).current() }
     val streakAfter = remember { StreakStore(context.applicationContext).projectedAfterCompletion() }
     val scope = rememberCoroutineScope()
-    var calculatorOpen by remember { mutableStateOf(false) }
     var closing by remember { mutableStateOf(false) }
     val report = rememberReportLayerState()
 
@@ -163,7 +161,6 @@ fun DojoSessionScreen(
                 total = state.total,
                 dayStreak = dayStreak,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                calculatorSuggested = state.exercise?.calculatorSuggested == true,
                 onReport = {
                     state.exercise?.let { ex ->
                         report.open(
@@ -179,11 +176,6 @@ fun DojoSessionScreen(
                 onClose = {
                     haptic()
                     close(false)
-                },
-                onCalculator = {
-                    haptic()
-                    vm.markCalculatorUsed()
-                    calculatorOpen = true
                 }
             )
         }
@@ -212,22 +204,10 @@ fun DojoSessionScreen(
             ReportLayer(report)
         }
     }
-
-    if (calculatorOpen) {
-        ScientificCalculatorDialog(
-            model = vm.calculator,
-            canUseResult = state.exercise?.kind == ExerciseKind.FREE_TEXT && state.result == null,
-            onUseResult = {
-                vm.onTyped(it)
-                calculatorOpen = false
-            },
-            onDismiss = { calculatorOpen = false }
-        )
-    }
 }
 
 // ---------------------------------------------------------------------------
-// Barre du haut : fermer, progression, compteur, calculatrice, flamme
+// Barre du haut : fermer, progression, compteur, flamme
 // ---------------------------------------------------------------------------
 
 @Composable
@@ -237,10 +217,8 @@ private fun TopBar(
     total: Int,
     dayStreak: Int,
     modifier: Modifier = Modifier,
-    calculatorSuggested: Boolean,
     onReport: () -> Unit,
-    onClose: () -> Unit,
-    onCalculator: () -> Unit
+    onClose: () -> Unit
 ) {
     val progress by animateFloatAsState(
         targetValue = if (total == 0) 0f else done.toFloat() / total,
@@ -291,29 +269,6 @@ private fun TopBar(
             Spacer(Modifier.weight(1f))
             ReportFlagButton(onClick = onReport)
             Spacer(Modifier.width(4.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(if (calculatorSuggested) KalynoAmberSoft else KalynoBlueSoft)
-                    .clickable(onClick = onCalculator)
-                    .padding(horizontal = 12.dp, vertical = 7.dp)
-            ) {
-                Icon(
-                    Icons.Rounded.Calculate,
-                    contentDescription = null,
-                    tint = if (calculatorSuggested) KalynoAmberDeep else KalynoBlue,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = "Calculatrice",
-                    color = if (calculatorSuggested) KalynoAmberDeep else KalynoBlue,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
-            Spacer(Modifier.width(8.dp))
             StreakBadge(count = dayStreak)
         }
     }

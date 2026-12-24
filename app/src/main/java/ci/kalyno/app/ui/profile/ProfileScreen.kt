@@ -264,6 +264,7 @@ fun ProfileScreen(
         // ----- F. Déconnexion -----
         if (isConnected) {
             LogoutButton(label = "Se déconnecter", onClick = { showLogoutDialog = true })
+            DeleteAccountAction()
         } else {
             KalynoPrimaryButton(label = "SE CONNECTER", onClick = onLoginClick)
         }

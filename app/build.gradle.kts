@@ -49,7 +49,7 @@ android {
     defaultConfig {
         applicationId = "ci.kalyno.app"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = gitCommitCount
         versionName = "1.0.$gitCommitCount"
 // Ajoute ceci pour filtrer les architectures et réduire drastiquement la taille :
