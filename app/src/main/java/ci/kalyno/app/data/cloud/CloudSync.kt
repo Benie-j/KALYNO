@@ -621,7 +621,21 @@ class CloudSync(context: Context) {
         if (signature == pushedSessionsSignature) return
 
         try {
-            done.chunked(200).forEach { chunk -> postSessionRows(chunk, userId, token) }
+            done.chunked(200).forEach { chunk ->
+                try {
+                    postSessionRows(chunk, userId, token)
+                } catch (e: IOException) {
+                    if (!isUnknownSession(e)) throw e
+                    // Une séance supprimée par l'admin fait refuser tout le lot : on envoie une à une et on l'ignore
+                    chunk.forEach { row ->
+                        try {
+                            postSessionRows(listOf(row), userId, token)
+                        } catch (single: IOException) {
+                            if (!isUnknownSession(single)) throw single
+                        }
+                    }
+                }
+            }
         } catch (e: IOException) {
             if (isMissingSchema(e)) {
                 Log.w(TAG, "Table lesson_session_progress absente côté Supabase : séances non envoyées")
@@ -631,6 +645,9 @@ class CloudSync(context: Context) {
         }
         pushedSessionsSignature = signature
     }
+
+    /** Violation de clé étrangère (23503) : la séance n'existe plus sur le serveur. */
+    private fun isUnknownSession(e: IOException): Boolean = e.message.orEmpty().contains("23503")
 
     private fun postSessionRows(rows: List<SessionProgressEntity>, userId: String, token: String) {
         fun send(asIso: Boolean) {
