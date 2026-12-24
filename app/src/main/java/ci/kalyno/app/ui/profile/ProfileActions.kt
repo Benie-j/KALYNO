@@ -10,10 +10,10 @@ import android.widget.Toast
  * Tant qu'une valeur est vide, le toucher affiche "Bientôt disponible" (rien ne plante).
  */
 object ProfileLinks {
-    const val SUPPORT_EMAIL = ""   // ex. "support@tondomaine.ci"
+    const val SUPPORT_EMAIL = "jrngoran36@gmail.com"   // ex. "support@tondomaine.ci"
     const val HELP_URL = ""        // page Centre d'aide / FAQ
-    const val TERMS_URL = ""       // CGU
-    const val PRIVACY_URL = ""     // Politique de confidentialité
+    const val TERMS_URL = "https://benie-j.github.io/KALYNO/legal/conditions.html"     // CGU
+    const val PRIVACY_URL = "https://benie-j.github.io/KALYNO/legal/confidentialite.html"     // Politique de confidentialité
 }
 
 private fun Context.soon() =
