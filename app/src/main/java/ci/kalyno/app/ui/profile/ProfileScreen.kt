@@ -282,30 +282,7 @@ fun ProfileScreen(
     }
 
     if (showLogoutDialog) {
-        AlertDialog(
-            onDismissRequest = { showLogoutDialog = false },
-            containerColor = KalynoSurface,
-            title = { Text("Se déconnecter ?", fontWeight = FontWeight.ExtraBold, color = KalynoText) },
-            text = {
-                Text(
-                    "Tu pourras te reconnecter à tout moment pour retrouver ta progression.",
-                    color = KalynoMuted
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showLogoutDialog = false
-                    onLogoutClick()
-                }) {
-                    Text("Se déconnecter", color = KalynoDanger, fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showLogoutDialog = false }) {
-                    Text("Annuler", color = KalynoMuted, fontWeight = FontWeight.Bold)
-                }
-            }
-        )
+        SignOutDialog(onDismiss = { showLogoutDialog = false })
     }
 }
 
