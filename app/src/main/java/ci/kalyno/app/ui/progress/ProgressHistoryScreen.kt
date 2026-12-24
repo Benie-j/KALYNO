@@ -71,6 +71,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ci.kalyno.app.data.dashboard.MasteredCard
 import ci.kalyno.app.data.dashboard.MasteredNotion
 import ci.kalyno.app.data.dashboard.MasteryTier
+import ci.kalyno.app.data.dashboard.SubjectProgress
+import ci.kalyno.app.ui.components.SectionHeader
 import ci.kalyno.app.ui.components.DriftingBlob
 import ci.kalyno.app.ui.components.KalynoCard
 import ci.kalyno.app.ui.components.KalynoPill
@@ -121,6 +123,13 @@ fun ProgressHistoryScreen(
     masteredNotions: List<MasteredNotion> = emptyList(),
     readiness: ci.kalyno.app.data.srs.ExamReadinessReport? = null,
     examLabel: String? = null,
+    dueCards: Int = 0,
+    waiting: String? = null,
+    streak: Int = 0,
+    streakDoneToday: Boolean = false,
+    streakShields: Int = 0,
+    subjectProgress: List<SubjectProgress> = emptyList(),
+    onReview: () -> Unit = {},
     // Un ViewModel par classe : changer de classe ne réutilise jamais l'historique de la précédente
     viewModel: ProgressHistoryViewModel = viewModel(key = "history-$levelId")
 ) {
@@ -145,6 +154,9 @@ fun ProgressHistoryScreen(
                 masteredCount = masteredCount,
                 masteredCards = masteredCards,
                 readiness = readiness,
+                today = TodayUi(dueCards, waiting, streak, streakDoneToday, streakShields),
+                subjects = subjectProgress,
+                onReview = onReview,
                 state = state,
                 onBack = onBack,
                 onOpen = { section = it }
@@ -188,6 +200,9 @@ private fun ProgressHub(
     masteredCount: Int?,
     masteredCards: List<MasteredCard>,
     readiness: ci.kalyno.app.data.srs.ExamReadinessReport?,
+    today: TodayUi,
+    subjects: List<SubjectProgress>,
+    onReview: () -> Unit,
     state: ProgressHistoryUiState,
     onBack: () -> Unit,
     onOpen: (ProgressSection) -> Unit
@@ -211,7 +226,33 @@ private fun ProgressHub(
             onOpenNotions = { onOpen(ProgressSection.NOTIONS) }
         )
 
-        // ----- 2. Préparation à l'examen (si une date d'examen est publiée), puis les trois portes d'entrée -----
+        // ----- 2. Aujourd'hui -----
+        SectionHeader("Aujourd'hui", side)
+        TodayCard(today, onReview, side.entrance(1))
+
+        // ----- 3. Ma maîtrise (la rétention est dans le héros) -----
+        SectionHeader("Ma maîtrise", side)
+        TierCard(masteredCards, side.entrance(2))
+
+        // ----- 4. Mes matières -----
+        if (subjects.isNotEmpty()) {
+            SectionHeader("Mes matières", side)
+            SubjectsCard(subjects, side.entrance(3))
+        }
+
+        // ----- 5. Mon activité -----
+        SectionHeader("Mon activité", side)
+        if (state.neverPlayed) {
+            EmptyState(side.entrance(4))
+        } else {
+            WeekCard(state.week, side.entrance(4))
+            if (summary != null && summary.total > 0) {
+                SuccessCard(summary, side.entrance(4))
+            }
+        }
+
+        // ----- 6. Détails -----
+        SectionHeader("Détails", side)
         if (readiness != null) {
             ProgressNavCard(
                 icon = "target",
@@ -222,7 +263,7 @@ private fun ProgressHub(
                 count = readiness.percent,
                 detail = "% prêt · objectif ${ci.kalyno.app.data.srs.ExamReadiness.TARGET_PERCENT} % · J-${readiness.daysLeft}",
                 onClick = { onOpen(ProgressSection.EXAM) },
-                modifier = side.entrance(1)
+                modifier = side.entrance(5)
             )
         }
         ProgressNavCard(
@@ -234,7 +275,7 @@ private fun ProgressHub(
             count = summary?.total,
             detail = summary?.takeIf { it.total > 0 }?.let { "${it.successes} succès · ${it.failures} échecs" },
             onClick = { onOpen(ProgressSection.HISTORY) },
-            modifier = side.entrance(2)
+            modifier = side.entrance(6)
         )
         ProgressNavCard(
             icon = "trophy",
@@ -245,7 +286,7 @@ private fun ProgressHub(
             count = masteredCards.size,
             detail = null,
             onClick = { onOpen(ProgressSection.CARDS) },
-            modifier = side.entrance(3)
+            modifier = side.entrance(7)
         )
         ProgressNavCard(
             icon = "layers",
@@ -256,21 +297,8 @@ private fun ProgressHub(
             count = summary?.learnedCards,
             detail = null,
             onClick = { onOpen(ProgressSection.SHEETS) },
-            modifier = side.entrance(4)
+            modifier = side.entrance(8)
         )
-
-        // ----- 3. Aperçu -----
-        if (summary != null && summary.total > 0) {
-            SuccessCard(summary, side.entrance(5))
-        }
-        if (masteredCards.isNotEmpty()) {
-            TierCard(masteredCards, side.entrance(6))
-        }
-        if (state.neverPlayed) {
-            EmptyState(side.entrance(5))
-        } else {
-            WeekCard(state.week, side.entrance(7))
-        }
         Spacer(Modifier.height(20.dp))
     }
 }

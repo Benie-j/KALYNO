@@ -72,6 +72,8 @@ class DashboardRepository(context: Context) {
         val masteredCards: List<MasteredCard> = emptyList(),
         /** Probabilite moyenne de retention (courbe de l'oubli FSRS), null si aucune carte revisee. */
         val retentionScore: Float?,
+        /** Avancement par matière pour « Ma progression ». */
+        val subjectProgress: List<SubjectProgress> = emptyList(),
         /** Derniere lecon ouverte dans l'Explorer ("Reprendre l'aventure"), null si aucune encore. */
         val lastLesson: LastLessonUi?,
         /** Score de préparation à l'examen (null tant qu'aucune date d'examen n'est publiée). */
@@ -319,6 +321,12 @@ class DashboardRepository(context: Context) {
             masteredNotions = masteredNotions,
             masteredCards = masteredCards,
             retentionScore = retentionScore,
+            subjectProgress = SubjectProgressCalculator.compute(
+                rows = srs.subjectCardRows(levelId),
+                published = content?.let { cardIndex.keys },
+                studied = introduced,
+                mastered = masteredCards.map { it.cardId }.toSet()
+            ),
             lastLesson = lastLessonOf(studentId, subjectNames, introduced, sessionLabels),
             readiness = readiness,
             weekly = weekly
