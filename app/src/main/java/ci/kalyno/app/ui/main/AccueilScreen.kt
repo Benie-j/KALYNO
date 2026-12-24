@@ -308,7 +308,7 @@ fun AccueilScreen(
                                 HomeModule.PROGRESS -> ProgressModule(
                                     masteredCount = state.masteredCount,
                                     retentionScore = state.retentionScore,
-                                    masteredNotions = state.masteredNotions,
+                                    masteredCards = state.masteredCards,
                                     loading = state.loading,
                                     onOpenDetail = onOpenProgress,
                                     modifier = slot
