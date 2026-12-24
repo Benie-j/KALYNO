@@ -314,7 +314,7 @@ internal fun ProgressModule(
                 )
                 if (masteredCount > 0) {
                     Text(
-                        text = if (masteredCount == 1) "dans 1 notion" else "dans $masteredCount notions",
+                        text = if (masteredCount == 1) "dans 1 notion commencée" else "dans $masteredCount notions commencées",
                         color = KalynoMuted,
                         fontSize = 11.sp
                     )

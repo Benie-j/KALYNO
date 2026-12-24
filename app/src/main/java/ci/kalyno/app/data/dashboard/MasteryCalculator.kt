@@ -1,6 +1,7 @@
 package ci.kalyno.app.data.dashboard
 
 import ci.kalyno.app.data.srs.MasteredCardRow
+import ci.kalyno.app.data.srs.MasteryRow
 import ci.kalyno.app.data.srs.SrsEngine
 
 /**
@@ -30,6 +31,21 @@ object MasteryCalculator {
         val stability = row.stability.takeIf { it > 0.0 } ?: return null
         return SrsEngine.retrievability((now - last) / DAY_MS.toDouble(), stability).toFloat()
     }
+
+    /**
+     * Rétention moyenne des cartes étudiées, ou null si aucune. Une carte oubliée et pas encore
+     * réussie depuis (répétitions à 0) compte pour 0 : juste après la révision, la courbe seule
+     * donnerait près de 100 % et la moyenne monterait après une erreur.
+     */
+    fun averageRetention(rows: List<MasteryRow>, now: Long): Double? =
+        rows.mapNotNull { row ->
+            val last = row.lastReviewedAt ?: return@mapNotNull null
+            val stability = row.stability.takeIf { it > 0.0 } ?: return@mapNotNull null
+            if (row.repetitions <= 0) 0.0
+            else SrsEngine.retrievability((now - last) / DAY_MS.toDouble(), stability)
+        }
+            .takeIf { it.isNotEmpty() }
+            ?.average()
 
     /** Cartes maîtrisées une à une, des plus solides aux plus récentes (l'ordre SQL par date est conservé à égalité). */
     fun cards(rows: List<MasteredCardRow>, now: Long): List<MasteredCard> =

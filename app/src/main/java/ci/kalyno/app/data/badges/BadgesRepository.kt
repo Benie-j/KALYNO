@@ -48,15 +48,8 @@ class BadgesRepository(private val context: Context) {
             }
         }
 
-        val retentionPercent = masteryRows
-            .mapNotNull { row ->
-                val last = row.lastReviewedAt ?: return@mapNotNull null
-                val stability = row.stability.takeIf { it > 0.0 } ?: return@mapNotNull null
-                val elapsedDays = (System.currentTimeMillis() - last) / 86_400_000.0
-                SrsEngine.retrievability(elapsedDays, stability)
-            }
-            .takeIf { it.isNotEmpty() }
-            ?.average()
+        val retentionPercent = ci.kalyno.app.data.dashboard.MasteryCalculator
+            .averageRetention(srs.studiedRows(studentId), System.currentTimeMillis())
             ?.let { (it * 100).toInt() }
 
         // "Major du Canton" : plus haute proportion de cartes déjà introduites, discipline par discipline.

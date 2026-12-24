@@ -189,7 +189,7 @@ internal fun MasteredDetailScreen(cards: List<MasteredCard>, onBack: () -> Unit)
         header = {
             DetailHeader(
                 icon = "trophy",
-                title = "Cartes apprises",
+                title = "Cartes maîtrisées",
                 count = cards.size,
                 countLabel = if (cards.size == 1) "carte validée par 3 répétitions" else "cartes validées par 3 répétitions",
                 onBack = onBack
@@ -218,7 +218,7 @@ internal fun SheetsDetailScreen(viewModel: ProgressHistoryViewModel, onBack: () 
 
     val all = learned
     if (all == null) {
-        DetailLoading(icon = "layers", title = "Fiches apprises", onBack = onBack)
+        DetailLoading(icon = "layers", title = "Fiches réussies", onBack = onBack)
         return
     }
 
@@ -230,7 +230,7 @@ internal fun SheetsDetailScreen(viewModel: ProgressHistoryViewModel, onBack: () 
         header = {
             DetailHeader(
                 icon = "layers",
-                title = "Fiches apprises",
+                title = "Fiches réussies",
                 count = all.size,
                 countLabel = if (all.size == 1) "fiche réussie au moins une fois" else "fiches réussies au moins une fois",
                 onBack = onBack
@@ -239,7 +239,7 @@ internal fun SheetsDetailScreen(viewModel: ProgressHistoryViewModel, onBack: () 
         emptyContent = {
             KalynoIconEmptyState(
                 icon = "layers",
-                title = "Aucune fiche apprise",
+                title = "Aucune fiche réussie",
                 text = "Une fiche apparaît ici dès que tu la réussis au Dojo. Touche-la ensuite pour la retourner et revoir la réponse."
             )
         },
@@ -699,16 +699,16 @@ internal fun MasteredNotionsDetailScreen(notions: List<MasteredNotion>, onBack: 
         header = {
             DetailHeader(
                 icon = "graduation-cap",
-                title = "Notions maîtrisées",
+                title = "Notions commencées",
                 count = notions.size,
-                countLabel = if (notions.size == 1) "notion validée par ton moteur de révision" else "notions validées par ton moteur de révision",
+                countLabel = if (notions.size == 1) "notion avec au moins une carte maîtrisée" else "notions avec au moins une carte maîtrisée",
                 onBack = onBack
             )
         },
         emptyContent = {
             KalynoIconEmptyState(
                 icon = "graduation-cap",
-                title = "Aucune notion maîtrisée",
+                title = "Aucune notion commencée",
                 text = "Une notion apparaît ici dès qu'une de ses cartes est validée par 3 répétitions réussies."
             )
         },

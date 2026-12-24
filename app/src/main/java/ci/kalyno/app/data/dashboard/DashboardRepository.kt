@@ -253,17 +253,7 @@ class DashboardRepository(context: Context) {
 
         // ----- KPI : score de rétention (niveau fiche, moyenne globale) -----
         val masteryRows = srs.masteryRowsForLevel(studentId, levelId)
-        val retentionScore = masteryRows
-            .mapNotNull { row ->
-                val last = row.lastReviewedAt ?: return@mapNotNull null
-                val stability = row.stability.takeIf { it > 0.0 } ?: return@mapNotNull null
-                // Courbe de l'oubli FSRS-6, la même que celle du moteur SRS.
-                val elapsedDays = (now - last) / DAY_MS.toDouble()
-                SrsEngine.retrievability(elapsedDays, stability)
-            }
-            .takeIf { it.isNotEmpty() }
-            ?.average()
-            ?.toFloat()
+        val retentionScore = MasteryCalculator.averageRetention(masteryRows, now)?.toFloat()
 
         // ----- Cartes et notions maîtrisées -----
         // Une carte est maîtrisée dès MASTERED_REPETITIONS répétitions réussies. Une "notion" = un chapitre

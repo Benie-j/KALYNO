@@ -261,7 +261,7 @@ internal fun ProgressHero(
                     KalynoSvgIcon(name = "graduation-cap", size = 16.dp, tint = Color.White)
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = if (masteredCount == 1) "1 notion maîtrisée" else "$masteredCount notions maîtrisées",
+                        text = if (masteredCount == 1) "1 notion commencée" else "$masteredCount notions commencées",
                         color = Color.White,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.ExtraBold

@@ -513,7 +513,7 @@ private fun DojoStats(streak: Int, mastered: Int?, retention: Float?) {
                 tint = KalynoBlue,
                 container = KalynoBlueSoft,
                 value = if (mastered != null) shownMastered.toString() else "—",
-                label = "maîtrisées",
+                label = "notions commencées",
                 modifier = Modifier.weight(1f)
             )
             StatDivider()
@@ -856,11 +856,11 @@ private fun BeltCard(mastered: Int?) {
                 )
                 Text(
                     text = when {
-                        mastered == null -> "Tes notions maîtrisées feront monter ta ceinture."
+                        mastered == null -> "Tes notions commencées feront monter ta ceinture."
                         next == null -> "Tu as atteint la plus haute ceinture."
                         else -> {
                             val left = next.from - count
-                            "${if (left == 1) "1 notion maîtrisée" else "$left notions maîtrisées"} pour la ceinture ${next.name}"
+                            "${if (left == 1) "1 notion commencée" else "$left notions commencées"} pour la ceinture ${next.name}"
                         }
                     },
                     color = KalynoMuted,

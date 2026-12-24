@@ -67,4 +67,18 @@ class MasteryCalculatorTest {
         val old = MasteryCalculator.cards(listOf(row("a", 3, last = now - 30 * day)), now).first().score!!
         assertTrue(old < recent)
     }
+
+    @Test
+    fun uneCarteOublieeFaitBaisserLaRetention() {
+        val now = 1_000_000_000L
+        val reussie = ci.kalyno.app.data.srs.MasteryRow(repetitions = 1, stability = 5.0, lastReviewedAt = now)
+        val oubliee = ci.kalyno.app.data.srs.MasteryRow(repetitions = 0, stability = 1.0, lastReviewedAt = now)
+        assertEquals(1.0, MasteryCalculator.averageRetention(listOf(reussie), now)!!, 1e-9)
+        assertEquals(0.5, MasteryCalculator.averageRetention(listOf(reussie, oubliee), now)!!, 1e-9)
+    }
+
+    @Test
+    fun aucuneCarteEtudieeAucuneRetention() {
+        assertEquals(null, MasteryCalculator.averageRetention(emptyList(), 0L))
+    }
 }

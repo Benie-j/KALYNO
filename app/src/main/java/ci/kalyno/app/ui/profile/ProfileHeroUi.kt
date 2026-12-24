@@ -225,7 +225,7 @@ internal fun ProfileStatsRow(
             iconBackground = KalynoBlueSoft,
             value = masteredCount,
             suffix = "",
-            label = if (masteredCount == 1) "notion maîtrisée" else "notions maîtrisées",
+            label = if (masteredCount == 1) "notion commencée" else "notions commencées",
             modifier = Modifier.weight(1f)
         )
         StatTile(
