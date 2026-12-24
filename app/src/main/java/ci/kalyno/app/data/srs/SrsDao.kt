@@ -178,6 +178,13 @@ interface SrsDao {
     )
     suspend fun masteryRows(studentId: String): List<MasteryRow>
 
+    /** Toutes les cartes étudiées, oubliées comprises : sert à la rétention. */
+    @Query(
+        "SELECT repetitions, stability, lastReviewedAt FROM card_progress " +
+            "WHERE studentId = :studentId AND lastReviewedAt IS NOT NULL"
+    )
+    suspend fun studiedRows(studentId: String): List<MasteryRow>
+
     /** Comme [masteryRows], mais limité aux cartes de la classe [levelId] : rien d'une autre classe ne s'y mélange. */
     @Query(
         """
@@ -185,7 +192,7 @@ interface SrsDao {
         FROM card_progress p
         INNER JOIN flashcards f ON f.id = p.flashcardId
         INNER JOIN subjects s ON s.id = f.subjectId
-        WHERE p.studentId = :studentId AND p.repetitions > 0 AND s.filiere = :levelId
+        WHERE p.studentId = :studentId AND p.lastReviewedAt IS NOT NULL AND s.filiere = :levelId
         """
     )
     suspend fun masteryRowsForLevel(studentId: String, levelId: String): List<MasteryRow>
