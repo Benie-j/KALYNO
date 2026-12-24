@@ -136,24 +136,15 @@ internal fun ExplorerTopBar(onOpenLeaderboard: () -> Unit, modifier: Modifier = 
 }
 
 // ---------------------------------------------------------------------------
-// Mission du jour : la raison de revenir chaque jour
+// En cours : la dernière leçon ouverte par l'élève
 // ---------------------------------------------------------------------------
 
-/**
- * Grande carte dégradée Deep Teal.
- * - cartes dues (FSRS) > 0 : « N à réviser » + bouton de révision immédiate ;
- * - sinon : reprise de la leçon en cours ;
- * - sinon : « Tout est à jour ».
- * Carte compacte : série, titre, leçon à reprendre et un seul bouton ; la flamme respire.
- */
+/** Carte unique de reprise : série de jours, dernière leçon ouverte et un seul bouton. */
 @Composable
-internal fun DailyMissionHero(
+internal fun InProgressHero(
     streak: Int,
     progress: Float,
-    dueCount: Int,
-    topPick: ForYouPick?,
     continueChapter: ExplorerChapter?,
-    onReview: (ForYouPick) -> Unit,
     onContinue: (ExplorerChapter) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -166,27 +157,17 @@ internal fun DailyMissionHero(
     val action: String?
     val onAction: (() -> Unit)?
     when {
-        dueCount > 0 && topPick != null -> {
-            headline = plural(dueCount, "carte à réviser", "cartes à réviser")
-            sub = "Quelques minutes maintenant, et ça reste gravé pour de bon."
-            detail = topPick.chapter.subjectName.takeIf { it.isNotBlank() }
-                ?.let { "$it · ${prettyTitle(topPick.chapter.title)}" }
-            action = "RÉVISER MAINTENANT"
-            onAction = { onReview(topPick) }
-        }
         continueChapter != null -> {
-            // « Reprendre » n'a de sens que pour une leçon déjà commencée ; sinon on propose de la commencer
-            val started = continueChapter.discovered > 0
-            headline = if (started) "Reprends où tu t'es arrêté" else "Commence ta prochaine leçon"
+            // La carte ne montre qu'une leçon déjà ouverte : on la reprend, même sans carte découverte
+            headline = "Reprends où tu t'es arrêté"
             sub = prettyTitle(continueChapter.title)
             val cards = when {
                 continueChapter.questionCount <= 0 -> null
-                started -> "${continueChapter.discovered}/${continueChapter.questionCount} cartes"
-                else -> plural(continueChapter.questionCount, "carte", "cartes")
+                else -> "${continueChapter.discovered}/${continueChapter.questionCount} cartes"
             }
             detail = listOfNotNull(continueChapter.subjectName.takeIf { it.isNotBlank() }, cards).joinToString(" · ")
                 .ifBlank { null }
-            action = if (started) "CONTINUER" else "COMMENCER"
+            action = "CONTINUER"
             onAction = { onContinue(continueChapter) }
         }
         else -> {
@@ -256,7 +237,7 @@ internal fun DailyMissionHero(
                 Spacer(Modifier.weight(1f))
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "MISSION DU JOUR",
+                    text = "EN COURS",
                     color = Color.White.copy(alpha = 0.75f),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -539,165 +520,6 @@ private fun DisciplineRow(
                     .background(if (selected) Color.White.copy(alpha = 0.2f) else chipBg)
                     .padding(horizontal = 11.dp, vertical = 6.dp)
             )
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// En cours : les leçons commencées, à reprendre d'un geste
-// ---------------------------------------------------------------------------
-
-@Composable
-internal fun InProgressRail(
-    chapters: List<ExplorerChapter>,
-    onOpen: (ExplorerChapter) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    if (chapters.isEmpty()) return
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ExplorerSectionTitle(
-            title = "En cours",
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-        if (chapters.size == 1) {
-            val only = chapters.first()
-            InProgressRow(
-                chapter = only,
-                onClick = { onOpen(only) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-            )
-        } else {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(chapters, key = { it.id }) { chapter ->
-                    InProgressCard(chapter = chapter, onClick = { onOpen(chapter) })
-                }
-            }
-        }
-    }
-}
-
-/** Leçon commencée quand il n'y en a qu'une : une ligne compacte (icône, titre, matière et cartes, barre). */
-@Composable
-private fun InProgressRow(chapter: ExplorerChapter, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val haptic = rememberHaptic()
-    KalynoCard(
-        modifier = modifier,
-        onClick = {
-            haptic()
-            onClick()
-        },
-        shape = RoundedCornerShape(22.dp),
-        contentPadding = 14.dp
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(KalynoAmberSoft),
-                contentAlignment = Alignment.Center
-            ) {
-                KalynoSvgIcon(name = iconAssetFor(chapter.subjectIconKey), size = 22.dp, tint = KalynoAmberDeep)
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = prettyTitle(chapter.title),
-                    color = KalynoText,
-                    fontSize = 15.sp,
-                    lineHeight = 19.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "${chapter.subjectName} · ${chapter.discovered}/${chapter.questionCount} cartes",
-                    color = KalynoMuted,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(8.dp))
-                KalynoProgressBar(
-                    progress = chapter.progress,
-                    height = 6.dp,
-                    color = KalynoLightBlue,
-                    track = KalynoAmberSoft
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            KalynoSvgIcon(name = "chevron-right", size = 20.dp, tint = KalynoMuted)
-        }
-    }
-}
-
-@Composable
-private fun InProgressCard(
-    chapter: ExplorerChapter,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier.width(236.dp)
-) {
-    val haptic = rememberHaptic()
-    KalynoCard(
-        modifier = modifier,
-        onClick = {
-            haptic()
-            onClick()
-        },
-        shape = RoundedCornerShape(22.dp),
-        contentPadding = 14.dp
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().height(112.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(KalynoAmberSoft),
-                    contentAlignment = Alignment.Center
-                ) {
-                    KalynoSvgIcon(name = iconAssetFor(chapter.subjectIconKey), size = 16.dp, tint = KalynoAmberDeep)
-                }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = chapter.subjectName,
-                    color = KalynoMuted,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Text(
-                text = prettyTitle(chapter.title),
-                color = KalynoText,
-                fontSize = 15.sp,
-                lineHeight = 19.sp,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Column {
-                KalynoProgressBar(
-                    progress = chapter.progress,
-                    height = 6.dp,
-                    color = KalynoLightBlue,
-                    track = KalynoAmberSoft
-                )
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    text = "${chapter.discovered}/${chapter.questionCount} cartes",
-                    color = KalynoMuted,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
         }
     }
 }

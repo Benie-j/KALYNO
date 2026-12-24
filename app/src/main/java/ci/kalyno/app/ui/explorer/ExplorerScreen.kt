@@ -293,24 +293,11 @@ private fun ExplorerHome(
         disciplineProgressOf(ui.chapters, ui.completedLessonIds, ui.completedSessionIds)
             .mapValues { it.value.fraction }
     }
-    val picks = ui.forYou.orEmpty()
-    val dueTotal = picks.sumOf { it.dueCount }
-    // Mission du jour : la leçon réellement consultée en dernier, jamais « la première du catalogue »
+    // En cours : la dernière leçon ouverte, sinon une autre leçon commencée et non terminée
     val lastConsultedId = remember(ui.chapters, ui.route) { viewModel.lastConsultedLessonId() }
-    // Priorité à une leçon réellement commencée : la dernière consultée si elle l'est, sinon la première commencée.
-    // Une leçon simplement ouverte (0 carte découverte) ne passe qu'en dernier recours : elle est alors proposée à « commencer ».
     val continueChapter = remember(ui.chapters, lastConsultedId) {
-        ui.chapters.firstOrNull { it.id == lastConsultedId && it.discovered > 0 && !it.isFinished() }
+        ui.chapters.firstOrNull { it.id == lastConsultedId && !it.isFinished() }
             ?: ui.chapters.firstOrNull { it.discovered > 0 && !it.isFinished() }
-            ?: ui.chapters.firstOrNull { it.id == lastConsultedId && !it.isFinished() }
-    }
-
-    // Leçons commencées (hors celle déjà proposée par la mission du jour), les plus avancées d'abord
-    val inProgress = remember(ui.chapters, continueChapter) {
-        ui.chapters
-            .filter { it.discovered > 0 && !it.isFinished() && it.id != continueChapter?.id }
-            .sortedByDescending { it.progress }
-            .take(8)
     }
 
     Column(
@@ -333,25 +320,14 @@ private fun ExplorerHome(
             }
         }
 
-        // Mission du jour : masquée pendant une recherche pour laisser la place aux résultats
+        // En cours : masquée pendant une recherche pour laisser la place aux résultats
         AnimatedVisibility(visible = !searching && ui.chapters.isNotEmpty()) {
-            DailyMissionHero(
+            InProgressHero(
                 streak = streak,
                 progress = overallProgress,
-                dueCount = dueTotal,
-                topPick = picks.firstOrNull(),
                 continueChapter = continueChapter,
-                onReview = { onStart(it.reviewChapter) },
                 onContinue = onOpenLesson,
                 modifier = Modifier.padding(bottom = 18.dp).entrance(index = 1)
-            )
-        }
-
-        AnimatedVisibility(visible = !searching && inProgress.isNotEmpty()) {
-            InProgressRail(
-                chapters = inProgress,
-                onOpen = onOpenLesson,
-                modifier = Modifier.padding(bottom = 18.dp)
             )
         }
 
