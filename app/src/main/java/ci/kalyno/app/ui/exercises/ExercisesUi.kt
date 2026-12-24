@@ -1,5 +1,10 @@
 package ci.kalyno.app.ui.exercises
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import ci.kalyno.app.ui.dojo.CalculatorModel
+import ci.kalyno.app.ui.dojo.ScientificCalculatorDialog
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -830,6 +835,10 @@ internal fun ExerciseSolveContent(
     onBack: () -> Unit,
     onNext: (() -> Unit)?
 ) {
+    // Position du bouton calculatrice (parts de l'espace libre) : gardée d'un défi à l'autre
+    var calculatorX by rememberSaveable { mutableStateOf(0f) }
+    var calculatorY by rememberSaveable { mutableStateOf(0.5f) }
+
     // Repart de zéro (défilement compris) à chaque nouveau défi
     key(exercise.optString("id")) {
         val kindRaw = exercise.optString("kind")
@@ -839,6 +848,8 @@ internal fun ExerciseSolveContent(
         val isQcm = kindRaw == "qcm" || kindRaw == "multiple_choice"
         val scroll = rememberScrollState()
         val haptic = rememberHaptic()
+        val calculator = remember { CalculatorModel() }
+        var calculatorOpen by remember { mutableStateOf(false) }
 
         // La correction arrive en haut de page
         LaunchedEffect(result) { scroll.animateScrollTo(0) }
@@ -1059,7 +1070,32 @@ internal fun ExerciseSolveContent(
                     onSubmit = onSubmit,
                     modifier = Modifier.align(Alignment.BottomCenter)
                 )
+                MovableCalculatorButton(
+                    x = calculatorX,
+                    y = calculatorY,
+                    onMove = { newX, newY ->
+                        calculatorX = newX
+                        calculatorY = newY
+                    },
+                    onClick = {
+                        haptic()
+                        calculatorOpen = true
+                    }
+                )
             }
+        }
+
+        if (calculatorOpen && result == null) {
+            ScientificCalculatorDialog(
+                model = calculator,
+                // Le résultat ne se recopie que dans une réponse rédigée
+                canUseResult = !isQcm && kindRaw != "table" && !loading,
+                onUseResult = {
+                    onFreeAnswer(it)
+                    calculatorOpen = false
+                },
+                onDismiss = { calculatorOpen = false }
+            )
         }
     }
 }
