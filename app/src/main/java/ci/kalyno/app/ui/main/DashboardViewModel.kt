@@ -201,6 +201,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                         masteredNotions = snapshot.masteredNotions,
                         masteredCards = snapshot.masteredCards,
                         retentionScore = snapshot.retentionScore,
+                        subjectProgress = snapshot.subjectProgress,
                         lastLesson = snapshot.lastLesson,
                         readiness = snapshot.readiness,
                         weekly = snapshot.weekly

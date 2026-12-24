@@ -164,6 +164,7 @@ data class DashboardUiState(
     val masteredCards: List<MasteredCard> = emptyList(),
     /** Score global de retention (0..1), derive de l'ease factor moyen des cartes. */
     val retentionScore: Float? = null,
+    val subjectProgress: List<SubjectProgress> = emptyList(),
     /** Derniere lecon consultee dans l'Explorer, pour "Reprendre l'aventure". */
     val lastLesson: LastLessonUi? = null,
     /** Intitulé de l'examen publié par l'admin (compte à rebours de l'Accueil). */

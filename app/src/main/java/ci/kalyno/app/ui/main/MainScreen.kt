@@ -190,7 +190,14 @@ fun MainScreen(
             masteredCards = state.masteredCards,
             masteredNotions = state.masteredNotions,
             readiness = state.readiness,
-            examLabel = state.examLabel
+            examLabel = state.examLabel,
+            dueCards = state.urgentTotal,
+            waiting = state.waiting,
+            streak = state.streak,
+            streakDoneToday = state.streakDoneToday,
+            streakShields = state.streakShields,
+            subjectProgress = state.subjectProgress,
+            onReview = viewModel::startUrgentReview
         )
     } else {
         BackHandler(enabled = tab != 0) {
