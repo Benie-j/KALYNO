@@ -25,6 +25,7 @@ import ci.kalyno.app.data.dojo.DojoStagePolicy
 import ci.kalyno.app.data.dojo.ExerciseKind
 import ci.kalyno.app.data.dojo.Interleaver
 import ci.kalyno.app.data.dojo.SessionRetry
+import ci.kalyno.app.data.dojo.SessionSkip
 import ci.kalyno.app.data.dojo.TableAnswers
 import ci.kalyno.app.data.dojo.TableAttempt
 import ci.kalyno.app.data.dojo.TableCodec
@@ -118,7 +119,9 @@ data class DojoUiState(
     /** Vrai si la session s'est vidée faute de leçon terminée : aucun bravo, aucune série créditée. */
     val lockedOut: Boolean = false,
     /** Correction IA en cours ou en échec : la réponse saisie reste conservée. */
-    val grading: GradingState = GradingState()
+    val grading: GradingState = GradingState(),
+    /** Vrai si la question affichée peut être repoussée à plus tard ([SessionSkip]). */
+    val canSkip: Boolean = false
 ) {
     val canSubmit: Boolean
         get() = !grading.busy && when (exercise?.kind) {
@@ -146,6 +149,8 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
     private var exercises: List<DojoExercise> = emptyList()
     /** Nombre de retours déjà faits par carte dans cette séance (voir [SessionRetry.MAX_RETRIES]). */
     private val retries = mutableMapOf<String, Int>()
+    /** Nombre de fois où chaque carte a été passée dans cette séance. */
+    private val skips = mutableMapOf<String, Int>()
     private var shownAt = 0L
 
     private var lastLatencyMs = 0L
@@ -172,6 +177,7 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
         sessionId = session.id
         this.levelId = levelId
         retries.clear()
+        skips.clear()
         _state.value = DojoUiState(title = session.title, total = session.items.size)
         if (session.items.isEmpty()) {
             _state.update { it.copy(finished = true) }
@@ -290,9 +296,20 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
                 tableTyped = emptyMap(),
                 hintShown = false,
                 calculatorUsed = false,
-                result = null
+                result = null,
+                canSkip = SessionSkip.canSkip(index, exercises.size, skips[exercises[index].item.cardId] ?: 0)
             )
         }
+    }
+
+    /** « Passer » : aucune note, aucune écriture ; la question revient plus loin dans la séance. */
+    fun skip() {
+        val s = _state.value
+        val exercise = s.exercise ?: return
+        if (s.result != null || s.grading.busy || !s.canSkip) return
+        skips[exercise.item.cardId] = (skips[exercise.item.cardId] ?: 0) + 1
+        exercises = SessionSkip.postpone(exercises, s.index)
+        show(s.index)
     }
 
     fun toggleChoice(index: Int) {

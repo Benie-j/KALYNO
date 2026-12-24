@@ -205,7 +205,7 @@ fun DojoSessionScreen(
                     onDone = { close(true) }
                 )
             } else if (exercise != null) {
-                key(state.index) {
+                key(state.index, exercise.item.cardId) {
                     ExercisePane(state = state, exercise = exercise, vm = vm, onOpenLesson = onOpenLesson)
                 }
             }
@@ -351,6 +351,22 @@ private fun ExercisePane(state: DojoUiState, exercise: DojoExercise, vm: DojoVie
                 Spacer(Modifier.height(10.dp))
             }
             QuestionCard(state = state, exercise = exercise, vm = vm)
+            if (result == null && state.canSkip && !state.grading.busy) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "Passer, j'y reviens plus tard",
+                    color = KalynoBlue,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(CircleShape)
+                        .background(KalynoBlueSoft)
+                        .clickable(onClick = vm::skip)
+                        .padding(vertical = 14.dp)
+                )
+            }
         }
 
         QuizStickyFooter(
