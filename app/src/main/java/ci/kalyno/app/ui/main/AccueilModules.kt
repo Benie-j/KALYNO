@@ -136,7 +136,8 @@ internal fun UrgentReviewModule(
     topics: List<UrgentTopic>,
     loading: Boolean,
     onReview: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    waiting: String? = null
 ) {
     val urgent = total > 0
     val shownTotal = rememberCountUp(total, durationMillis = 900)
@@ -172,14 +173,14 @@ internal fun UrgentReviewModule(
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Tout est à jour",
+                            text = if (waiting != null) "Petite pause" else "Tout est à jour",
                             color = KalynoCorrectText,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "Aucune notion à réviser pour l'instant.",
+                            text = waiting ?: "Aucune notion à réviser pour l'instant.",
                             color = KalynoMuted,
                             fontSize = 13.sp,
                             lineHeight = 18.sp

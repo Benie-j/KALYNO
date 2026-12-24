@@ -16,6 +16,8 @@ import ci.kalyno.app.data.dashboard.StudentId
 import ci.kalyno.app.data.srs.ReviewRating
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import ci.kalyno.app.data.srs.DaySlots
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -98,6 +100,26 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         refresh(levelId)
         refreshQuote(levelId)
         refreshHomeMessage(levelId)
+        watchSlots()
+    }
+
+    private var slotJob: Job? = null
+
+    /** Recharge les cartes quand un nouveau créneau (ou un nouveau jour) commence, application ouverte. */
+    private fun watchSlots() {
+        if (slotJob != null) return
+        slotJob = viewModelScope.launch {
+            fun slot() = java.time.LocalDateTime.now().let { it.toLocalDate() to DaySlots.currentStart(it.hour) }
+            var last = slot()
+            while (true) {
+                delay(60_000)
+                val current = slot()
+                if (current != last) {
+                    last = current
+                    loadedLevel?.let { refresh(it, silent = true) }
+                }
+            }
+        }
     }
 
     /** L'élève a vu l'annonce de bouclier : on la retire pour ne plus la remontrer. */
@@ -170,6 +192,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                         mission = snapshot.mission,
                         missionStatus = snapshot.missionStatus,
                         urgentTotal = snapshot.urgentTotal,
+                        waiting = snapshot.waiting,
                         urgentTopics = snapshot.urgentTopics,
                         urgentItems = snapshot.urgentItems,
                         examDaysLeft = snapshot.examDaysLeft,

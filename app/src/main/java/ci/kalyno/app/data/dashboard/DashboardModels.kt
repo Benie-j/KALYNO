@@ -147,6 +147,8 @@ data class DashboardUiState(
     val mission: MissionUi? = null,
     val missionStatus: MissionStatus = MissionStatus.EMPTY,
     val urgentTotal: Int = 0,
+    /** Message du prochain créneau de révision quand des cartes attendent. */
+    val waiting: String? = null,
     val urgentTopics: List<UrgentTopic> = emptyList(),
     val urgentItems: List<ReviewItem> = emptyList(),
     /** Jours avant l'examen publié par l'admin ; null tant qu'aucune date n'est publiée. */

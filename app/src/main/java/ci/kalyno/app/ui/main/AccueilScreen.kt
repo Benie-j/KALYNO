@@ -302,7 +302,8 @@ fun AccueilScreen(
                                     topics = state.urgentTopics,
                                     loading = state.loading,
                                     onReview = onReviewUrgent,
-                                    modifier = slot
+                                    modifier = slot,
+                                    waiting = state.waiting
                                 )
                                 HomeModule.PROGRESS -> ProgressModule(
                                     masteredCount = state.masteredCount,
@@ -815,6 +816,8 @@ private fun coachLine(state: DashboardUiState): String? {
                 "Ça fait des jours que tu tiens, respect, continue comme ça !",
                 "Série solide, le cerveau commence à kiffer la routine !"
             )
+        state.waiting != null ->
+            listOf("Petite pause. ${state.waiting}")
         else ->
             listOf(
                 "Tout est à jour, profite pour avancer dans l'Explorer !",

@@ -283,7 +283,7 @@ private fun DojoHero(state: DashboardUiState, onReview: () -> Unit) {
                         .shineSweep(color = Color.White.copy(alpha = 0.35f))
                 )
             } else {
-                CalmHero(loading = state.loading, retention = state.retentionScore)
+                CalmHero(loading = state.loading, retention = state.retentionScore, waiting = state.waiting)
             }
         }
     }
@@ -347,7 +347,7 @@ private fun CatchUpCard(state: DashboardUiState) {
         Spacer(Modifier.height(10.dp))
         Text(
             text = "Encore $sessionsLeft " + (if (sessionsLeft > 1) "sessions" else "session") +
-                " de ${state.sessionMinutes} min pour être à jour. Tu peux en enchaîner plusieurs.",
+                " de ${state.sessionMinutes} min pour finir ce créneau.",
             color = KalynoMuted,
             fontSize = 13.sp,
             lineHeight = 19.sp
@@ -436,7 +436,7 @@ private fun TopicRow(label: String, count: Int, fraction: Float, index: Int) {
 
 /** Rien d'urgent : l'anneau montre la rétention réelle (ou une coche tant qu'elle n'est pas calculée). */
 @Composable
-private fun CalmHero(loading: Boolean, retention: Float?) {
+private fun CalmHero(loading: Boolean, retention: Float?, waiting: String?) {
     val percent = retention?.let { (it * 100).roundToInt().coerceIn(0, 100) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         KalynoRing(
@@ -460,7 +460,7 @@ private fun CalmHero(loading: Boolean, retention: Float?) {
         Spacer(Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = if (loading) "Analyse de tes révisions…" else "Tout est à jour",
+                text = if (loading) "Analyse de tes révisions…" else if (waiting != null) "Petite pause" else "Tout est à jour",
                 color = Color.White,
                 fontSize = 24.sp,
                 lineHeight = 28.sp,
@@ -468,7 +468,9 @@ private fun CalmHero(loading: Boolean, retention: Float?) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = if (percent != null) {
+                text = if (waiting != null) {
+                    waiting
+                } else if (percent != null) {
                     "Voici la rétention actuelle de ta mémoire. Lance ta mission du jour pour la nourrir."
                 } else {
                     "Rien d'urgent. Lance ta mission du jour pour découvrir de nouvelles cartes."
@@ -664,7 +666,7 @@ private fun MissionBlock(
             if (state.urgentTotal == 0) {
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "Objectif du jour atteint. La suite t'attend demain.",
+                    text = state.waiting ?: "Tout est à jour.",
                     color = KalynoAmberDeep,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold

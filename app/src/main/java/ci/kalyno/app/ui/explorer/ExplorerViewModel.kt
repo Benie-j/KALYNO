@@ -340,12 +340,10 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         val chapterOfCard = playable.flatMap { chapter -> chapter.items.map { it.cardId to chapter.id } }.toMap()
         val exposure = srs.subjectExposure(studentId).associate { it.subjectId to it.lastStudiedAt }
         // Même charge du jour que le Dojo
-        val startOfDay = SrsEngine.startOfDay(now)
-        val due = DailyQuota.limit(
+        val due = DailyQuota.forNow(
             SrsEngine.prioritize(srs.getDueCards(studentId, now).filter { it.flashcardId in chapterOfCard }, now, exposure),
-            srs.cardsReviewedSince(studentId, startOfDay),
-            startOfDay
-        )
+            now
+        ) { srs.cardsReviewedSince(studentId, it) }
         if (due.isEmpty()) return emptyList()
 
         val byId = playable.associateBy { it.id }

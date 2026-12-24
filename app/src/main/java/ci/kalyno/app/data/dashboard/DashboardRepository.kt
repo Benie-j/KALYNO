@@ -25,6 +25,7 @@ import ci.kalyno.app.data.srs.LearningBehavior
 import ci.kalyno.app.data.srs.LoadBalancer
 import ci.kalyno.app.data.srs.CardRescheduler
 import ci.kalyno.app.data.srs.DailyQuota
+import ci.kalyno.app.data.srs.DaySlots
 import ci.kalyno.app.data.srs.RetentionTuner
 import ci.kalyno.app.data.srs.SrsEngine
 import ci.kalyno.app.data.srs.SubjectEntity
@@ -57,6 +58,8 @@ class DashboardRepository(context: Context) {
         val mission: MissionUi?,
         val missionStatus: MissionStatus,
         val urgentTotal: Int,
+        /** Message du prochain créneau quand des cartes attendent ; null sinon. */
+        val waiting: String? = null,
         val urgentTopics: List<UrgentTopic>,
         val urgentItems: List<ReviewItem>,
         /** Jours restants avant l'examen publié par l'admin (null si aucune date). */
@@ -178,8 +181,10 @@ class DashboardRepository(context: Context) {
         if (content != null) due = due.filter { it.flashcardId in cardIndex }
         // Charge du jour : le retard complet bloque les nouvelles cartes, mais on n'en affiche qu'une partie
         val backlog = due.size
-        val startOfDay = SrsEngine.startOfDay(now)
-        due = DailyQuota.limit(due, srs.cardsReviewedSince(studentId, startOfDay), startOfDay)
+        due = DailyQuota.forNow(due, now) { srs.cardsReviewedSince(studentId, it) }
+        val waiting = if (backlog > due.size) {
+            DaySlots.nextMessage(java.time.LocalTime.now().hour)
+        } else null
 
         val entities: Map<String, FlashcardEntity> = due.map { it.flashcardId }
             .chunked(500)
@@ -316,6 +321,7 @@ class DashboardRepository(context: Context) {
             },
             missionStatus = status,
             urgentTotal = urgentItems.size,
+            waiting = waiting,
             urgentTopics = topics,
             urgentItems = urgentItems.take(SessionBudget.MAX_CARDS),
             examDaysLeft = examDaysLeft,
