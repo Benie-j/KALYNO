@@ -268,7 +268,7 @@ fun MainScreen(
                             onChangeLevel = onChangeLevel,
                             onLoginClick = onLoginClick,
                             onLogoutClick = onLogoutClick,
-                            onOpenHelp = { faqOpen = true },
+                            onOpenHelp = { context.openLinkOrSoon(ProfileLinks.HELP_URL) },
                             onContactSupport = contactSupport,
                             onReportIssue = reportIssue,
                             onOpenMyReports = { myReportsOpen = true },
