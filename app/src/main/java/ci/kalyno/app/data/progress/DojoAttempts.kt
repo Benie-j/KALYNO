@@ -47,7 +47,9 @@ data class DojoAttemptEntity(
     val lessonTitle: String,
     val subjectName: String,
     /** Vrai pour une ligne reconstruite depuis l'ancien journal des révisions (sans réponse saisie). */
-    val isLegacy: Boolean = false
+    val isLegacy: Boolean = false,
+    /** Classe de la carte, remplie par le serveur et reçue à la synchro ; null pour une réponse donnée sur ce téléphone. */
+    val levelId: String? = null
 )
 
 /** Totaux de l'élève, calculés par SQL (aucune liste chargée en mémoire). */
@@ -74,6 +76,13 @@ abstract class AttemptDao {
     /** Import cloud idempotent : les doublons locaux sont ignorés par l'index unique. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract suspend fun insertAll(attempts: List<DojoAttemptEntity>)
+
+    /** Complète la classe des réponses déjà présentes sur le téléphone (l'import ignore les doublons). */
+    @Query(
+        "UPDATE dojo_attempts SET levelId = :levelId " +
+            "WHERE studentId = :studentId AND levelId IS NULL AND flashcardId IN (:flashcardIds)"
+    )
+    abstract suspend fun fillLevel(studentId: String, levelId: String, flashcardIds: List<String>)
 
     /** Toutes les tentatives de l'élève, triées de façon stable pour l'envoi cloud. */
     @Query("SELECT * FROM dojo_attempts WHERE studentId = :studentId ORDER BY attemptedAt ASC, id ASC")
@@ -107,7 +116,7 @@ abstract class AttemptDao {
         WHERE studentId = :studentId
           AND (:status = 0 OR (:status = 1 AND isSuccess = 1) OR (:status = 2 AND isSuccess = 0))
           AND (:subject IS NULL OR subjectName = :subject)
-          AND flashcardId IN (SELECT f.id FROM flashcards f INNER JOIN subjects s ON s.id = f.subjectId WHERE s.filiere = :levelId)
+          AND (flashcardId IN (SELECT f.id FROM flashcards f INNER JOIN subjects s ON s.id = f.subjectId WHERE s.filiere = :levelId) OR (levelId = :levelId AND flashcardId NOT IN (SELECT id FROM flashcards)))
         ORDER BY attemptedAt DESC, id DESC
         LIMIT :limit
         """
@@ -126,7 +135,7 @@ abstract class AttemptDao {
                COALESCE(SUM(CASE WHEN isSuccess = 1 THEN 1 ELSE 0 END), 0) AS successes,
                COUNT(DISTINCT CASE WHEN isSuccess = 1 THEN flashcardId END) AS learnedCards
         FROM dojo_attempts WHERE studentId = :studentId
-          AND flashcardId IN (SELECT f.id FROM flashcards f INNER JOIN subjects s ON s.id = f.subjectId WHERE s.filiere = :levelId)
+          AND (flashcardId IN (SELECT f.id FROM flashcards f INNER JOIN subjects s ON s.id = f.subjectId WHERE s.filiere = :levelId) OR (levelId = :levelId AND flashcardId NOT IN (SELECT id FROM flashcards)))
         """
     )
     abstract fun observeSummary(studentId: String, levelId: String): Flow<AttemptSummaryRow>
@@ -134,7 +143,7 @@ abstract class AttemptDao {
     @Query(
         "SELECT DISTINCT subjectName FROM dojo_attempts " +
             "WHERE studentId = :studentId AND subjectName <> '' " +
-            "AND flashcardId IN (SELECT f.id FROM flashcards f INNER JOIN subjects s ON s.id = f.subjectId WHERE s.filiere = :levelId) " +
+            "AND (flashcardId IN (SELECT f.id FROM flashcards f INNER JOIN subjects s ON s.id = f.subjectId WHERE s.filiere = :levelId) OR (levelId = :levelId AND flashcardId NOT IN (SELECT id FROM flashcards))) " +
             "ORDER BY subjectName COLLATE NOCASE"
     )
     abstract fun observeSubjects(studentId: String, levelId: String): Flow<List<String>>
@@ -149,7 +158,7 @@ abstract class AttemptDao {
         WHERE id IN (
             SELECT MAX(id) FROM dojo_attempts
             WHERE studentId = :studentId AND isSuccess = 1
-              AND flashcardId IN (SELECT f.id FROM flashcards f INNER JOIN subjects s ON s.id = f.subjectId WHERE s.filiere = :levelId)
+              AND (flashcardId IN (SELECT f.id FROM flashcards f INNER JOIN subjects s ON s.id = f.subjectId WHERE s.filiere = :levelId) OR (levelId = :levelId AND flashcardId NOT IN (SELECT id FROM flashcards)))
             GROUP BY flashcardId
         )
         ORDER BY attemptedAt DESC, id DESC
@@ -169,7 +178,7 @@ abstract class AttemptDao {
                COALESCE(SUM(CASE WHEN isSuccess = 1 THEN 1 ELSE 0 END), 0) AS successes
         FROM dojo_attempts
         WHERE studentId = :studentId AND attemptedAt >= :sinceMs
-          AND flashcardId IN (SELECT f.id FROM flashcards f INNER JOIN subjects s ON s.id = f.subjectId WHERE s.filiere = :levelId)
+          AND (flashcardId IN (SELECT f.id FROM flashcards f INNER JOIN subjects s ON s.id = f.subjectId WHERE s.filiere = :levelId) OR (levelId = :levelId AND flashcardId NOT IN (SELECT id FROM flashcards)))
         GROUP BY day
         ORDER BY day ASC
         """

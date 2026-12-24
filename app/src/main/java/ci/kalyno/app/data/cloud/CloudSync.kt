@@ -456,7 +456,7 @@ class CloudSync(context: Context) {
                     "GET",
                     "student_dojo_attempts?user_id=eq.$userId" +
                         "&select=flashcard_id,attempted_at,is_success,attempt_number,rating,kind,question," +
-                        "student_answer,reference_answer,lesson_title,subject_name,is_legacy" +
+                        "student_answer,reference_answer,lesson_title,subject_name,is_legacy,level_id" +
                         "&order=attempted_at.asc,client_attempt_id.asc&limit=$PAGE_SIZE&offset=$offset",
                     token
                 )
@@ -479,10 +479,17 @@ class CloudSync(context: Context) {
                     referenceAnswer = r.getString("reference_answer"),
                     lessonTitle = r.optString("lesson_title", ""),
                     subjectName = r.optString("subject_name", ""),
-                    isLegacy = r.optBoolean("is_legacy", false)
+                    isLegacy = r.optBoolean("is_legacy", false),
+                    levelId = if (r.isNull("level_id")) null else r.getString("level_id")
                 )
             }
             if (items.isNotEmpty()) attemptDao.insertAll(items)
+            items.filter { it.levelId != null }
+                .groupBy { it.levelId!! }
+                .forEach { (level, list) ->
+                    list.map { it.flashcardId }.distinct().chunked(500)
+                        .forEach { attemptDao.fillLevel(studentId, level, it) }
+                }
             offset += rows.length()
             if (rows.length() < PAGE_SIZE) break
         }

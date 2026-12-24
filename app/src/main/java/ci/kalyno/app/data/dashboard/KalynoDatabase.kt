@@ -47,7 +47,7 @@ import ci.kalyno.app.data.srs.SubjectEntity
         ReportEntity::class,
         FaqEntity::class
     ],
-    version = 15,
+    version = 16,
     exportSchema = false
 )
 abstract class KalynoDatabase : RoomDatabase() {
@@ -292,6 +292,13 @@ abstract class KalynoDatabase : RoomDatabase() {
             }
         }
 
+        /** Classe de chaque réponse du Dojo : une colonne ajoutée, aucune donnée touchée. */
+        private val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `dojo_attempts` ADD COLUMN `levelId` TEXT")
+            }
+        }
+
         /**
          * Séances : progression par séance (nouvelle table) et séance d'origine de chaque carte (nouvelle colonne,
          * remplie à la prochaine synchronisation du catalogue). Rien n'est supprimé ni réécrit.
@@ -313,7 +320,7 @@ abstract class KalynoDatabase : RoomDatabase() {
                     context.applicationContext,
                     KalynoDatabase::class.java,
                     "kalyno.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16)
                     .build().also { instance = it }
             }
     }
