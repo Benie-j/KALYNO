@@ -33,7 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ci.kalyno.app.data.dashboard.LastLessonUi
-import ci.kalyno.app.data.dashboard.MasteredNotion
+import ci.kalyno.app.data.dashboard.MasteredCard
 import ci.kalyno.app.data.dashboard.MasteryTier
 import ci.kalyno.app.data.dashboard.UrgentTopic
 import ci.kalyno.app.ui.components.KalynoCard
@@ -265,14 +265,15 @@ private fun TopicBar(topic: UrgentTopic, biggest: Int) {
 internal fun ProgressModule(
     masteredCount: Int?,
     retentionScore: Float?,
-    masteredNotions: List<MasteredNotion> = emptyList(),
+    masteredCards: List<MasteredCard> = emptyList(),
     loading: Boolean,
     modifier: Modifier = Modifier,
     onOpenDetail: () -> Unit = {}
 ) {
     val haptic = LocalHapticFeedback.current
     val hasData = masteredCount != null || retentionScore != null
-    val tiers = masteredNotions.groupingBy { it.tier }.eachCount()
+    // Même unité et même source que « Ton niveau de maîtrise » dans Ma progression : les cartes
+    val tiers = masteredCards.groupingBy { it.tier }.eachCount()
 
     KalynoCard(
         modifier = modifier,
@@ -297,7 +298,7 @@ internal fun ProgressModule(
             }
         } else {
             if (masteredCount != null) {
-                val shownMastered = rememberCountUp(masteredCount, durationMillis = 900)
+                val shownMastered = rememberCountUp(masteredCards.size, durationMillis = 900)
                 Text(
                     text = shownMastered.toString(),
                     color = KalynoText,
@@ -306,11 +307,18 @@ internal fun ProgressModule(
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
-                    text = if (masteredCount == 1) "notion maîtrisée" else "notions maîtrisées",
+                    text = if (masteredCards.size == 1) "carte maîtrisée" else "cartes maîtrisées",
                     color = KalynoMuted,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
                 )
+                if (masteredCount > 0) {
+                    Text(
+                        text = if (masteredCount == 1) "dans 1 notion" else "dans $masteredCount notions",
+                        color = KalynoMuted,
+                        fontSize = 11.sp
+                    )
+                }
                 if (tiers.isNotEmpty()) {
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
