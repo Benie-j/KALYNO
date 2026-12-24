@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
@@ -65,7 +67,7 @@ jobs:
           KALYNO_KEY_PASSWORD: ${{ secrets.KALYNO_KEY_PASSWORD }}
         run: |
           set -o pipefail
-          gradle assembleRelease 2>&1 | tee "$RUNNER_TEMP/build.log"
+          gradle assembleRelease bundleRelease 2>&1 | tee "$RUNNER_TEMP/build.log"
 
       - name: Erreurs de compilation (annotations)
         if: failure()
@@ -92,4 +94,11 @@ jobs:
         with:
           name: KALYNO
           path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Upload Play Store bundle (AAB)
+        uses: actions/upload-artifact@v6
+        with:
+          name: KALYNO-play
+          path: app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
