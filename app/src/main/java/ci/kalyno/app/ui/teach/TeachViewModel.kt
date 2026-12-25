@@ -133,6 +133,10 @@ class TeachViewModel(app: Application) : AndroidViewModel(app), LiveVoiceClient.
         _state.update { if (fromStudent) it.copy(studentLine = text) else it.copy(kofiLine = text) }
     }
 
+    override fun onUsage(model: String, durationMs: Long, usage: org.json.JSONObject) {
+        repo.logVoiceUsage(model, durationMs, usage)
+    }
+
     override fun onSpeaking(speaking: Boolean) {
         _state.update { it.copy(kofiSpeaking = speaking) }
     }

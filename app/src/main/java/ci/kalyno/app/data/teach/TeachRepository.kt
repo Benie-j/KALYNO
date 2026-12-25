@@ -5,6 +5,9 @@ import ci.kalyno.app.data.SupabaseConfig
 import ci.kalyno.app.data.cloud.CloudSync
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -37,6 +40,31 @@ class TeachException(val code: String, override val message: String, val retryab
 class TeachRepository private constructor(context: Context) {
 
     private val cloud = CloudSync(context.applicationContext)
+    // Survit à la fermeture de l'écran : la mesure part même si l'élève quitte la séance.
+    private val usageScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    fun logVoiceUsage(model: String, durationMs: Long, usage: JSONObject) {
+        usageScope.launch {
+            runCatching {
+                val token = cloud.validAccessToken() ?: return@runCatching
+                val body = JSONObject().put("p_model", model).put("p_duration_ms", durationMs).put("p_usage", usage)
+                val c = URL("${SupabaseConfig.BASE_URL}/rest/v1/rpc/log_voice_usage").openConnection() as HttpURLConnection
+                try {
+                    c.requestMethod = "POST"
+                    c.connectTimeout = 10_000
+                    c.readTimeout = 10_000
+                    c.setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                    c.setRequestProperty("Authorization", "Bearer $token")
+                    c.setRequestProperty("Content-Type", "application/json")
+                    c.doOutput = true
+                    c.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                    c.responseCode
+                } finally {
+                    c.disconnect()
+                }
+            }
+        }
+    }
 
     suspend fun openSession(lesson: TeachLesson): TeachSession {
         val json = call(lesson, "session", null)

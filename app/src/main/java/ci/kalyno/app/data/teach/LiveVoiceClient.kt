@@ -37,6 +37,8 @@ class LiveVoiceClient(context: Context, private val listener: Listener) {
         fun onTranscript(fromStudent: Boolean, key: String, text: String)
         fun onSpeaking(speaking: Boolean)
         fun onClosed(error: String?)
+        /** Jetons facturés pendant la séance, envoyés par Google. */
+        fun onUsage(model: String, durationMs: Long, usage: JSONObject)
     }
 
     private val http = OkHttpClient.Builder()
@@ -63,6 +65,9 @@ class LiveVoiceClient(context: Context, private val listener: Listener) {
 
     fun start(token: String, model: String, systemInstruction: String? = null) {
         if (!running.compareAndSet(false, true)) return
+        modelName = model
+        startedAt = System.currentTimeMillis()
+        synchronized(usage) { usage.clear() }
         val url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta." +
             "GenerativeService.BidiGenerateContentConstrained?access_token=$token"
         socket = http.newWebSocket(Request.Builder().url(url).build(), object : WebSocketListener() {
@@ -101,8 +106,30 @@ class LiveVoiceClient(context: Context, private val listener: Listener) {
     private var studentSeq = 0
     private var kofiSeq = 0
 
+    private var modelName = ""
+    private var startedAt = 0L
+    private val usage = HashMap<String, Long>() // cumul de la séance
+
+    private fun addUsage(u: JSONObject) = synchronized(usage) {
+        fun add(key: String, value: Long) { usage[key] = (usage[key] ?: 0L) + value }
+        add("messages", 1)
+        add("input", u.optLong("promptTokenCount"))
+        add("output", u.optLong("responseTokenCount"))
+        add("thoughts", u.optLong("thoughtsTokenCount"))
+        add("total", u.optLong("totalTokenCount"))
+        // Détail audio / texte : les deux n'ont pas le même prix
+        listOf("promptTokensDetails" to "input_", "responseTokensDetails" to "output_").forEach { (field, prefix) ->
+            u.optJSONArray(field)?.let { a ->
+                for (i in 0 until a.length()) a.optJSONObject(i)?.let {
+                    add(prefix + it.optString("modality").lowercase(), it.optLong("tokenCount"))
+                }
+            }
+        }
+    }
+
     private fun handle(raw: String) {
         val msg = runCatching { JSONObject(raw) }.getOrNull() ?: return
+        msg.optJSONObject("usageMetadata")?.let { addUsage(it) }
         if (msg.has("setupComplete")) {
             if (setupDone.compareAndSet(false, true)) {
                 startAudio()
@@ -269,6 +296,10 @@ class LiveVoiceClient(context: Context, private val listener: Listener) {
         track = null
         playQueue.clear()
         restoreRouting()
+        val report = synchronized(usage) {
+            if (usage.isEmpty()) null else JSONObject().also { j -> usage.forEach { (k, v) -> j.put(k, v) } }.also { usage.clear() }
+        }
+        report?.let { listener.onUsage(modelName, System.currentTimeMillis() - startedAt, it) }
         if (notify) listener.onClosed(error)
     }
 
