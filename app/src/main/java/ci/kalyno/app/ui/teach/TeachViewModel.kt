@@ -157,6 +157,6 @@ class TeachViewModel(app: Application) : AndroidViewModel(app), LiveVoiceClient.
     }
 
     private companion object {
-        const val MAX_SECONDS = 8 * 60
+        const val MAX_SECONDS = 5 * 60
     }
 }
