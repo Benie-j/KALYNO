@@ -94,7 +94,11 @@ class KalynoRepository private constructor(context: Context) : AiGateway {
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (code in 200..299) return@withContext text
-            throw KalynoResultParser.parseError(text) ?: KalynoException(
+            KalynoResultParser.parseError(text)?.let {
+                PaywallEvents.report(it.code)
+                throw it
+            }
+            throw KalynoException(
                 code = "http_$code",
                 message = if (code >= 500) "Le service IA est indisponible. Réessaie." else "Requête refusée.",
                 retryable = code >= 500 || code == 429

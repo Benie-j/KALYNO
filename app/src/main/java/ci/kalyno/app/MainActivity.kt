@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             KalynoTheme {
+                ci.kalyno.app.ui.profile.PaywallHost()
                 val ready by startup.ready.collectAsStateWithLifecycle()
 
                 // L'autorisation de notifier se demande une fois l'accueil visible, jamais par-dessus le splash

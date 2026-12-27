@@ -131,6 +131,7 @@ class TeachRepository private constructor(context: Context) {
             val json = runCatching { JSONObject(text) }.getOrNull()
             if (code in 200..299 && json?.optBoolean("ok") == true) return@withContext json
             val err = json?.optJSONObject("error")
+            ci.kalyno.app.data.ai.PaywallEvents.report(err?.optString("code").orEmpty())
             throw TeachException(
                 err?.optString("code").orEmpty().ifBlank { "http_$code" },
                 err?.optString("message").orEmpty().ifBlank { "KALYNO est indisponible. Réessaie." },

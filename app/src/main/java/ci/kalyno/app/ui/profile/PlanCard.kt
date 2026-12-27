@@ -96,7 +96,7 @@ fun PlanCard(modifier: Modifier = Modifier) {
     }
 }
 
-private suspend fun fetchAiStatus(context: Context): Result<JSONObject> = withContext(Dispatchers.IO) {
+internal suspend fun fetchAiStatus(context: Context): Result<JSONObject> = withContext(Dispatchers.IO) {
     runCatching {
         val token = CloudSync(context).validAccessToken() ?: error("non connecté")
         val connection = URL("${SupabaseConfig.BASE_URL}/rest/v1/rpc/my_ai_status").openConnection() as HttpURLConnection
