@@ -275,7 +275,7 @@ fun ScientificCalculatorDialog(
 private fun CalcKeyButton(key: CalcKey, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     val (container, content) = when (key.style) {
-        KeyStyle.NUMBER -> Color.White to KalynoText
+        KeyStyle.NUMBER -> KalynoSurface to KalynoText
         KeyStyle.OPERATOR -> KalynoBlueSoft to KalynoBlue
         KeyStyle.FUNCTION -> KalynoBackground to KalynoText
         KeyStyle.DANGER -> KalynoDangerSoft to KalynoDanger

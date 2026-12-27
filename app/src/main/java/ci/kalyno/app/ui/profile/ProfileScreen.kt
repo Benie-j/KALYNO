@@ -39,7 +39,7 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -299,29 +299,11 @@ fun ProfileScreen(
 private fun CloudStatusItem(userEmail: String?, onLoginClick: () -> Unit) {
     if (userEmail != null) {
         SettingsItem(
-            icon = Icons.Default.Sync,
-            title = "Synchronisation Cloud",
+            icon = Icons.Default.Person,
+            title = "Mon compte",
             subtitle = userEmail,
             iconBackground = KalynoCorrectSoft,
-            iconTint = KalynoCorrect,
-            trailing = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(KalynoCorrectSoft)
-                        .padding(start = 6.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
-                ) {
-                    PulseDot(color = KalynoCorrect, size = 7.dp)
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = "Actif",
-                        color = KalynoCorrect,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-            }
+            iconTint = KalynoCorrect
         )
     } else {
         SettingsItem(
