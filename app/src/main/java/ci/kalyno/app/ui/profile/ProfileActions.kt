@@ -11,9 +11,9 @@ import android.widget.Toast
  */
 object ProfileLinks {
     const val SUPPORT_EMAIL = "jrngoran36@gmail.com"   // ex. "support@tondomaine.ci"
-    const val HELP_URL = "https://kalyno-admin.vercel.app/legal/aide.html"        // page Centre d'aide / FAQ
-    const val TERMS_URL = "https://kalyno-admin.vercel.app/legal/conditions.html"     // CGU
-    const val PRIVACY_URL = "https://kalyno-admin.vercel.app/legal/confidentialite.html"     // Politique de confidentialité
+    const val HELP_URL = "https://www.kalyno.site/legal/aide.html"        // page Centre d'aide / FAQ
+    const val TERMS_URL = "https://www.kalyno.site/legal/conditions.html"     // CGU
+    const val PRIVACY_URL = "https://www.kalyno.site/legal/confidentialite.html"     // Politique de confidentialité
 }
 
 private fun Context.soon() =
