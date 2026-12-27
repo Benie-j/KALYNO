@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.progress
 
+import kotlin.math.roundToInt
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -111,7 +112,7 @@ internal fun ProgressHero(
 ) {
     val haptic = rememberHaptic()
     val retention = retentionScore?.coerceIn(0f, 1f)
-    val percent = retention?.let { (it * 100).toInt() }
+    val percent = retention?.let { (it * 100).roundToInt() }
     val shownPercent = rememberCountUp(percent ?: 0, durationMillis = 1100)
     val shape = RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)
 

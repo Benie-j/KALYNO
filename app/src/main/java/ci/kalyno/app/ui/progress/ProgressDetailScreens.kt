@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.progress
 
+import kotlin.math.roundToInt
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -719,7 +720,7 @@ internal fun MasteredNotionsDetailScreen(notions: List<MasteredNotion>, onBack: 
         lessonContent = { lessonKey, lesson ->
             lesson.items.forEach { notion ->
                 val detail = notion.tier.notionLabel() +
-                    (notion.score?.let { " · rétention ${(it * 100).toInt()} %" } ?: "")
+                    (notion.score?.let { " · rétention ${(it * 100).roundToInt()} %" } ?: "")
                 if (notion.sessions.isEmpty()) {
                     item(key = "$lessonKey-${notion.key}") {
                         NotionRow(

@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.progress
 
+import kotlin.math.roundToInt
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -226,7 +227,7 @@ internal fun MasteredCardItem(card: MasteredCard, modifier: Modifier = Modifier)
                     track = style.soft
                 ) {
                     Text(
-                        text = "${(clamped * 100).toInt()}",
+                        text = "${(clamped * 100).roundToInt()}",
                         color = style.tint,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold

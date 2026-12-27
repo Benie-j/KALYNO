@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.main
 
+import kotlin.math.roundToInt
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -333,7 +334,7 @@ internal fun ProgressModule(
             }
             if (retentionScore != null) {
                 val score = retentionScore.coerceIn(0f, 1f)
-                val shownPercent = rememberCountUp((score * 100).toInt(), durationMillis = 1100)
+                val shownPercent = rememberCountUp((score * 100).roundToInt(), durationMillis = 1100)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     KalynoRing(progress = score, diameter = 58.dp, strokeWidth = 7.dp) {
                         Text(
