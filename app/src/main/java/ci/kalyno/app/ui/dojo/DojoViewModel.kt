@@ -435,7 +435,7 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
                 correctCount = it.correctCount + if (verdict.correct) 1 else 0
             )
         }
-        persist(exercise.item.cardId, verdict.rating, attemptFor(exercise, answered, verdict, tableGrade), retryToday = !verdict.correct)
+        persist(exercise.item.cardId, verdict.rating, attemptFor(exercise, answered, verdict, tableGrade), retryToday = !verdict.correct, willReturn = retry)
     }
 
     /** Copie ce que l'élève a vu et répondu (question, réponse saisie, réponse attendue, leçon, discipline) pour l'historique. */
@@ -488,7 +488,7 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** SrsEngine (FSRS) recalcule stabilité, difficulté et échéance ; le résultat est écrit dans Room. */
-    private fun persist(cardId: String, rating: ReviewRating, attempt: DojoAttemptEntity? = null, retryToday: Boolean = false) {
+    private fun persist(cardId: String, rating: ReviewRating, attempt: DojoAttemptEntity? = null, retryToday: Boolean = false, willReturn: Boolean = false) {
         lastWrite = viewModelScope.launch {
             writeLock.withLock {
                 // Historique de « Ma progression » : une panne ici ne doit jamais empêcher la note FSRS
@@ -501,6 +501,11 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 try {
                     val days = repository.rate(studentId, cardId, rating, levelId, latencyMs = lastLatencyMs, retryToday = retryToday)
+                    // Note écrite : la carte sort de la séance à reprendre, sauf si elle doit revenir
+                    val session = sessionId
+                    if (session != null && !willReturn) {
+                        ci.kalyno.app.data.dashboard.SessionStore.markDone(getApplication<Application>(), session, cardId)
+                    }
                     _state.update { st ->
                         val current = st.result
                         if (current != null && st.exercise?.item?.cardId == cardId) {
