@@ -255,7 +255,8 @@ class DojoViewModel(app: Application) : AndroidViewModel(app) {
         val promoted = canPromote && DojoStagePolicy.requiresFreeInput(stage)
         val kind = if (promoted) ExerciseKind.FREE_TEXT else declared
 
-        val reference = adminReference ?: item.answer
+        // admin_reference est une note d'administration (lien du programme) : le corrigé est la réponse de la carte
+        val reference = item.answer
         return DojoExercise(
             item = item,
             kind = kind,

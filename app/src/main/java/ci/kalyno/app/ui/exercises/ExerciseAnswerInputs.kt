@@ -1,5 +1,7 @@
 package ci.kalyno.app.ui.exercises
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.IntrinsicSize
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -262,53 +264,108 @@ internal fun TableAnswer(
             KalynoProgressBar(progress = tableProgress, height = 7.dp, track = KalynoSurface)
         }
 
-        for (r in 0 until rows.length()) {
-            val row = rows.optJSONArray(r) ?: JSONArray()
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                for (c in 0 until row.length()) {
-                    val cell = row.optJSONObject(c) ?: JSONObject()
-                    if (cell.optString("type") == "blank") {
-                        val key = cell.optString("key")
-                        OutlinedTextField(
-                            value = answers[key] ?: "",
-                            onValueChange = { onAnswer(key, it) },
-                            label = { Text("Réponse") },
-                            placeholder = { Text("À compléter") },
-                            modifier = Modifier.weight(1f),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = kalynoFieldColors()
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(KalynoSurface)
-                                .border(1.dp, KalynoOutline, RoundedCornerShape(12.dp))
-                                .padding(12.dp),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            RichText(
-                                html = cell.optString("value"),
-                                color = KalynoText,
-                                fontSize = 14.sp,
-                                lineHeight = 20.sp
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        ResponsiveTable(rows, answers, onAnswer)
 
         if (rows.length() == 0) {
             Text(
                 text = "Le tableau ne contient aucune ligne.",
                 color = KalynoDanger,
                 fontSize = 14.sp
+            )
+        }
+    }
+}
+
+/** Largeur minimale d'une colonne lisible ; en dessous, chaque ligne du tableau devient un bloc vertical. */
+private val MIN_TABLE_COLUMN = 150.dp
+
+@Composable
+private fun ResponsiveTable(
+    rows: JSONArray,
+    answers: Map<String, String>,
+    onAnswer: (String, String) -> Unit
+) {
+    val lines = List(rows.length()) { r ->
+        val row = rows.optJSONArray(r) ?: JSONArray()
+        List(row.length()) { c -> row.optJSONObject(c) ?: JSONObject() }
+    }
+    val columns = lines.maxOfOrNull { it.size } ?: return
+    // La première ligne sert d'en-tête seulement si elle ne contient aucune case à remplir
+    val header = lines.firstOrNull()?.takeIf { first ->
+        lines.size > 1 && first.none { it.optString("type") == "blank" }
+    }
+    val fontScale = LocalDensity.current.fontScale
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val wide = maxWidth >= MIN_TABLE_COLUMN * columns * fontScale
+
+        Column(verticalArrangement = Arrangement.spacedBy(if (wide) 8.dp else 16.dp)) {
+            lines.forEachIndexed { index, line ->
+                // Ligne incomplète faite uniquement de cases : elle se range sous les dernières colonnes
+                val missing = columns - line.size
+                val shift = if (line.all { it.optString("type") == "blank" }) missing else 0
+
+                if (wide) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        repeat(shift) { Spacer(Modifier.weight(1f)) }
+                        line.forEach { cell ->
+                            TableCellItem(cell, null, answers, onAnswer, Modifier.weight(1f))
+                        }
+                        repeat(missing - shift) { Spacer(Modifier.weight(1f)) }
+                    }
+                } else if (header == null || index > 0) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        line.forEachIndexed { c, cell ->
+                            val title = header?.getOrNull(c + shift)?.optString("value")
+                            TableCellItem(cell, title, answers, onAnswer, Modifier.fillMaxWidth())
+                        }
+                    }
+                } else {
+                    // Écran étroit : la première case de l'en-tête peut porter la phrase à analyser
+                    header.firstOrNull()?.takeIf { it.optString("value").isNotBlank() }?.let {
+                        TableCellItem(it, null, answers, onAnswer, Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TableCellItem(
+    cell: JSONObject,
+    title: String?,
+    answers: Map<String, String>,
+    onAnswer: (String, String) -> Unit,
+    modifier: Modifier
+) {
+    if (cell.optString("type") == "blank") {
+        val key = cell.optString("key")
+        OutlinedTextField(
+            value = answers[key] ?: "",
+            onValueChange = { onAnswer(key, it) },
+            label = { Text(title?.takeIf { it.isNotBlank() } ?: "Réponse") },
+            modifier = modifier,
+            shape = RoundedCornerShape(12.dp),
+            colors = kalynoFieldColors()
+        )
+    } else {
+        Box(
+            modifier = modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(KalynoSurface)
+                .border(1.dp, KalynoOutline, RoundedCornerShape(12.dp))
+                .padding(12.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            RichText(
+                html = cell.optString("value"),
+                color = KalynoText,
+                fontSize = 14.sp,
+                lineHeight = 20.sp
             )
         }
     }
