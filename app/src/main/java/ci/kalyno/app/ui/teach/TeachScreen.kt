@@ -155,7 +155,7 @@ private fun IntroPane(micDenied: Boolean, onStart: () -> Unit) {
         )
         Tip("Mets des écouteurs si tu peux : KALYNO t'entendra mieux.")
         Tip("Parle comme à un ami. Tu n'as pas besoin de réciter le cours.")
-        Tip("La conversation dure environ 5 minutes, 8 minutes au maximum.")
+        Tip("La conversation dure 3 à 4 minutes, 5 minutes au maximum.")
         if (micDenied) {
             Text(
                 "Le micro est nécessaire pour parler à KALYNO. Autorise-le dans les réglages du téléphone, puis réessaie.",

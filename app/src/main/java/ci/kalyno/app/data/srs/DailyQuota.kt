@@ -28,10 +28,24 @@ object DailyQuota {
 
     /** [due] est déjà trié par urgence ; [doneToday] = cartes différentes déjà révisées sur la période. */
     fun limit(due: List<CardWithContext>, doneToday: Int, startOfToday: Long, cap: Int = REVIEWS): List<CardWithContext> {
-        var left = (cap - doneToday).coerceAtLeast(0)
-        return due.filter { card ->
-            val retry = (card.lastReviewedAt ?: 0L) >= startOfToday
-            retry || (left > 0).also { if (it) left-- }
+        val left = (cap - doneToday).coerceAtLeast(0)
+        val (retry, waiting) = due.partition { (it.lastReviewedAt ?: 0L) >= startOfToday }
+        if (waiting.size <= left) return due
+
+        // Une place sur trois va aux cartes en retard depuis le plus longtemps : sans cela, les moins
+        // urgentes (petit coefficient) passent toujours après les autres et ne s'affichent jamais.
+        val reserved = left / 3
+        val urgent = waiting.take(left - reserved)
+        val oldest = waiting.drop(urgent.size).sortedBy { it.dueDate }.take(reserved)
+
+        // On les alterne (2 urgentes, 1 ancienne) pour qu'une session courte en contienne aussi.
+        val mixed = ArrayList<CardWithContext>(left)
+        var u = 0
+        var o = 0
+        while (u < urgent.size || o < oldest.size) {
+            repeat(2) { if (u < urgent.size) mixed.add(urgent[u++]) }
+            if (o < oldest.size) mixed.add(oldest[o++])
         }
+        return retry + mixed
     }
 }

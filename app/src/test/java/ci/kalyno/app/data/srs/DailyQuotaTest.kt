@@ -12,8 +12,15 @@ class DailyQuotaTest {
 
     @Test fun grosRetard_seulesLesPlusUrgentesDuJour() {
         val due = List(98) { card(it) }
-        assertEquals(due.take(30), DailyQuota.limit(due, doneToday = 0, startOfToday = 100L))
+        assertEquals(30, DailyQuota.limit(due, doneToday = 0, startOfToday = 100L).size)
         assertEquals(10, DailyQuota.limit(due, doneToday = 20, startOfToday = 100L).size)
+    }
+
+    @Test fun carteAncienneEtPeuUrgente_finitParPasser() {
+        // Triées par urgence : la dernière est la moins urgente mais la plus en retard.
+        val due = List(40) { card(it).copy(dueDate = 50L) } + card(99).copy(dueDate = 1L)
+        val shown = DailyQuota.limit(due, doneToday = 0, startOfToday = 100L, cap = 10)
+        assertEquals("c99", shown[2].flashcardId)
     }
 
     @Test fun quotaAtteint_lesCartesRateesDuJourRestent() {

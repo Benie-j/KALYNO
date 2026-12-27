@@ -776,7 +776,7 @@ private fun MissionBlock(
             SectionTitle(icon = "target", title = "Mission du jour")
             Spacer(Modifier.height(12.dp))
             Text(
-                text = "Pas de mission pour l'instant. Termine une leçon dans Explorer (bouton « Terminer ») pour débloquer ses exercices.",
+                text = "Aucune nouvelle carte à découvrir pour l'instant. Termine une nouvelle leçon dans Explorer (bouton « Terminer ») pour débloquer d'autres exercices.",
                 color = KalynoMuted,
                 fontSize = 14.sp,
                 lineHeight = 20.sp
@@ -860,7 +860,7 @@ private fun BeltCard(mastered: Int?) {
                         next == null -> "Tu as atteint la plus haute ceinture."
                         else -> {
                             val left = next.from - count
-                            "${if (left == 1) "1 notion commencée" else "$left notions commencées"} pour la ceinture ${next.name}"
+                            "Encore ${if (left == 1) "1 notion" else "$left notions"} à commencer pour la ceinture ${next.name}"
                         }
                     },
                     color = KalynoMuted,

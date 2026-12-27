@@ -80,7 +80,7 @@ fun RegistrationChoiceScreen(
                 .widthIn(max = 420.dp) // reste lisible sur tablette
                 .fillMaxWidth(),
             shape = RoundedCornerShape(28.dp),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.surface,
             shadowElevation = 4.dp,
             border = BorderStroke(1.dp, KalynoOutline)
         ) {
@@ -103,7 +103,7 @@ fun RegistrationChoiceScreen(
                 Spacer(Modifier.height(20.dp))
 
                 Text(
-                    text = if (pseudo.isBlank()) "Félicitation !" else "Félicitation $pseudo !",
+                    text = if (pseudo.isBlank()) "Félicitations !" else "Félicitations $pseudo !",
                     style = MaterialTheme.typography.headlineSmall, // équivalent M3 de h5 (24sp)
                     color = KalynoText,
                     fontWeight = FontWeight.ExtraBold,
