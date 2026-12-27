@@ -860,7 +860,7 @@ private fun BeltCard(mastered: Int?) {
                         next == null -> "Tu as atteint la plus haute ceinture."
                         else -> {
                             val left = next.from - count
-                            "${if (left == 1) "1 notion commencée" else "$left notions commencées"} pour la ceinture ${next.name}"
+                            "Encore ${if (left == 1) "1 notion" else "$left notions"} à commencer pour la ceinture ${next.name}"
                         }
                     },
                     color = KalynoMuted,
