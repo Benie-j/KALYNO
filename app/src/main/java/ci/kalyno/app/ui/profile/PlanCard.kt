@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -89,24 +88,10 @@ fun PlanCard(modifier: Modifier = Modifier) {
 
     val plans = status?.optJSONArray("plans")
     if (showPlans && plans != null) {
-        AlertDialog(
-            onDismissRequest = { showPlans = false },
-            title = { Text("Les formules KALYNO") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    for (i in 0 until plans.length()) {
-                        val plan = plans.getJSONObject(i)
-                        val price = plan.optInt("price")
-                        Column {
-                            Text(plan.optString("name"), fontWeight = FontWeight.ExtraBold)
-                            Text(if (price == 0) "Gratuit" else "$price F CFA pour 30 jours", fontSize = 13.sp)
-                            Text("Voix comprise dans le crédit IA", fontSize = 13.sp, color = KalynoMuted)
-                        }
-                    }
-                    Text("L'abonnement dans l'appli arrive bientôt.", fontSize = 12.sp, color = KalynoMuted)
-                }
-            },
-            confirmButton = { TextButton(onClick = { showPlans = false }) { Text("Fermer") } }
+        PaywallSheet(
+            plans = plans,
+            currentName = status?.optString("name").orEmpty(),
+            onDismiss = { showPlans = false }
         )
     }
 }
