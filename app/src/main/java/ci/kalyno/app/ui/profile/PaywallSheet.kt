@@ -43,11 +43,11 @@ fun PaywallSheet(
     currentName: String,
     onDismiss: () -> Unit,
     title: String = "Va plus loin avec KALYNO",
-    subtitle: String = "Plus de corrections, plus d'explications, plus d'oral."
+    subtitle: String = "Plus de corrections, plus d'explications, plus d'oral.",
+    dismissLabel: String = "Plus tard"
 ) {
     val items = (0 until plans.length()).map { plans.getJSONObject(it) }
     if (items.isEmpty()) return
-    val free = items.first().optInt("budget")
     var selected by remember {
         // Présélection : la première formule au-dessus de la formule actuelle.
         val current = items.indexOfFirst { it.optString("name") == currentName }
@@ -68,55 +68,40 @@ fun PaywallSheet(
                 Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(title, color = KalynoText, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.ExtraBold)
+                Text(title, color = KalynoText, fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold)
                 Text(subtitle, color = KalynoMuted, fontSize = 14.sp)
 
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items.forEachIndexed { i, p ->
-                        val active = i == selected
-                        val value = p.optInt("price")
-                        Column(
-                            Modifier.weight(1f).fillMaxHeight()
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(if (active) Encre else KalynoSurface)
-                                .border(if (active) 2.dp else 1.dp, if (active) Soleil else KalynoOutline, RoundedCornerShape(20.dp))
-                                .selectable(selected = active, role = Role.RadioButton) { selected = i }
-                                .padding(vertical = 16.dp, horizontal = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            val ink = if (active) Color.White else KalynoText
-                            Text(short(p), color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                            Text(if (value == 0) "0 F" else "${money(value)} F", color = if (active) Soleil else ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                            Text(if (value == 0) "gratuit" else "30 jours", color = ink.copy(alpha = 0.7f), fontSize = 11.sp)
-                        }
+                // Une ligne par critère ; on touche le nom d'une formule pour la choisir.
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(KalynoSurface)
+                        .border(1.dp, KalynoOutline, RoundedCornerShape(20.dp)).padding(horizontal = 10.dp)
+                ) {
+                    CompareRow("", items, selected) { i, p ->
+                        Text(
+                            short(p), color = if (i == selected) Soleil else KalynoText, fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                                .selectable(selected = i == selected, role = Role.RadioButton) { selected = i }
+                                .padding(vertical = 8.dp)
+                        )
+                    }
+                    CompareRow("Prix, 30 jours", items, selected) { _, p -> Cell("${money(p.optInt("price"))} F", true) }
+                    CompareRow("Leçons et QCM", items, selected) { _, _ ->
+                        Icon(Icons.Rounded.Check, contentDescription = "Inclus", tint = Soleil, modifier = Modifier.size(20.dp))
+                    }
+                    CompareRow("Crédit IA", items, selected) { _, p -> Cell("${money(p.optInt("budget"))} F") }
+                    // Estimations : environ 83 F la séance orale, 0,13 F la réponse corrigée.
+                    CompareRow("Séances orales, environ", items, selected) { _, p -> Cell("${p.optInt("budget") / 83}") }
+                    CompareRow("ou réponses corrigées, environ", items, selected) { _, p ->
+                        Cell(money((p.optInt("budget") / 0.13).toInt() / 1000 * 1000))
+                    }
+                    CompareRow("Crédit épuisé", items, selected, last = true) { _, p ->
+                        Cell(if (p.optInt("price") == 0) "Attendre le mois suivant" else "Attendre la fin des 30 jours")
                     }
                 }
-
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(KalynoSurface)
-                        .border(1.dp, KalynoOutline, RoundedCornerShape(24.dp)).padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    val budget = plan.optInt("budget")
-                    Text(
-                        when (plan.optString("tier")) {
-                            "access" -> "On te corrige et on t'explique"
-                            "pro" -> "Le maximum pour préparer ton examen"
-                            else -> "Tu révises"
-                        },
-                        color = KalynoText, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold
-                    )
-                    Benefit("Leçons, QCM et tableaux du Dojo sans toucher au crédit")
-                    Benefit(
-                        if (free > 0 && budget > free) "${budget / free} fois plus de crédit IA que le gratuit"
-                        else "Crédit IA de départ chaque mois"
-                    )
-                    Benefit("Le crédit sert aux corrections des réponses rédigées, au tuteur et à l'oral")
-                }
-                if (price > 0) Text(
-                    "Soit environ ${(price + 29) / 30} F par jour.",
-                    color = KalynoMuted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+                Text(
+                    "Oral et écrit puisent dans le même crédit. La durée d'une séance change sa consommation.",
+                    color = KalynoMuted, fontSize = 12.sp
                 )
             }
             Spacer(Modifier.height(14.dp))
@@ -176,16 +161,38 @@ fun PaywallSheet(
                 )
             }
             TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Plus tard", color = KalynoMuted)
+                Text(dismissLabel, color = KalynoMuted)
             }
         }
     }
 }
 
 @Composable
-private fun Benefit(text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(Icons.Rounded.Check, contentDescription = "Inclus", tint = Soleil, modifier = Modifier.size(20.dp))
-        Text(text, color = KalynoText, fontSize = 14.sp)
+private fun CompareRow(
+    label: String,
+    items: List<JSONObject>,
+    selected: Int,
+    last: Boolean = false,
+    cell: @Composable (Int, JSONObject) -> Unit
+) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = KalynoText, fontSize = 12.sp, lineHeight = 15.sp, modifier = Modifier.weight(1.3f).padding(vertical = 10.dp))
+        items.forEachIndexed { i, p ->
+            Box(
+                Modifier.weight(1f).fillMaxHeight()
+                    .background(if (i == selected) Soleil.copy(alpha = 0.10f) else Color.Transparent)
+                    .padding(vertical = 10.dp, horizontal = 2.dp),
+                contentAlignment = Alignment.Center
+            ) { cell(i, p) }
+        }
     }
+    if (!last) HorizontalDivider(color = KalynoOutline)
+}
+
+@Composable
+private fun Cell(text: String, strong: Boolean = false) {
+    Text(
+        text, color = KalynoText, fontSize = if (strong) 15.sp else 12.sp, lineHeight = 17.sp,
+        fontWeight = if (strong) FontWeight.ExtraBold else FontWeight.Normal, textAlign = TextAlign.Center
+    )
 }

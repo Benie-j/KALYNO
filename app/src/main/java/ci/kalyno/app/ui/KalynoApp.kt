@@ -59,6 +59,7 @@ fun KalynoApp() {
             level = it.levelId
             nickname = it.nickname
             demoDone = true
+            prefs.welcomeOffers = false // compte existant : pas de présentation
             authViewModel.consumeRestored()
         }
     }
@@ -139,6 +140,7 @@ fun KalynoApp() {
         }
         // Compte obligatoire : tant que l'élève n'est pas connecté, il reste sur cet écran
         !auth.signedIn -> {
+            LaunchedEffect(Unit) { prefs.welcomeOffers = true }
             BackHandler {
                 if (auth.emailStage != null) authViewModel.cancelEmailFlow() else backToNickname()
             }
@@ -155,7 +157,16 @@ fun KalynoApp() {
                 errorMessage = auth.error
             )
         }
-        else -> MainScreen(
+        else -> {
+          LaunchedEffect(Unit) {
+              // Laisse le temps à la récupération d'un compte existant d'annuler la présentation
+              kotlinx.coroutines.delay(1_500)
+              if (prefs.welcomeOffers) {
+                  prefs.welcomeOffers = false
+                  ci.kalyno.app.data.ai.PaywallEvents.welcome()
+              }
+          }
+          MainScreen(
             levelId = current,
             nickname = name,
             onChangeLevel = {
@@ -171,6 +182,7 @@ fun KalynoApp() {
                 nickname = it
             },
             onLogoutClick = { authViewModel.signOut() }
-        )
+          )
+        }
     }
 }

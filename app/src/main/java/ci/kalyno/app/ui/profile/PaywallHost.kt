@@ -22,6 +22,8 @@ fun PaywallHost() {
         currentName = data.optString("name"),
         onDismiss = { PaywallEvents.title.value = null },
         title = current,
-        subtitle = "Ton crédit revient le ${data.optString("renews_on")}."
+        subtitle = if (current == PaywallEvents.WELCOME) "Ton compte est prêt. Voici ce que chaque formule t'apporte."
+            else "Ton crédit revient le ${data.optString("renews_on")}.",
+        dismissLabel = if (current == PaywallEvents.WELCOME) "Continuer gratuitement" else "Plus tard"
     )
 }
