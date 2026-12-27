@@ -38,7 +38,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -160,14 +159,6 @@ fun ProfileScreen(
         // ----- C. Mon compte -----
         SettingsGroup(title = "MON COMPTE", modifier = Modifier.entrance(index = 4)) {
             CloudStatusItem(userEmail = userEmail, onLoginClick = onLoginClick)
-            SettingsItem(
-                icon = Icons.Default.School,
-                title = "Changer de classe",
-                subtitle = Levels.label(levelId),
-                iconBackground = KalynoBlueSoft,
-                onClick = onChangeLevel,
-                showDivider = false
-            )
         }
 
         // ----- C bis. Rappels de révision -----
@@ -303,7 +294,8 @@ private fun CloudStatusItem(userEmail: String?, onLoginClick: () -> Unit) {
             title = "Mon compte",
             subtitle = userEmail,
             iconBackground = KalynoCorrectSoft,
-            iconTint = KalynoCorrect
+            iconTint = KalynoCorrect,
+            showDivider = false
         )
     } else {
         SettingsItem(
@@ -313,6 +305,7 @@ private fun CloudStatusItem(userEmail: String?, onLoginClick: () -> Unit) {
             iconBackground = SlateBubble,
             iconTint = KalynoMuted,
             onClick = onLoginClick,
+            showDivider = false,
             trailing = {
                 Text(
                     text = "Se connecter",
