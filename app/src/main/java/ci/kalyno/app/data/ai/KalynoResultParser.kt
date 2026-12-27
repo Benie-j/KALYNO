@@ -58,7 +58,8 @@ object KalynoResultParser {
         if (e == null) null
         else KalynoException(
             code = e.optString("code", "unknown"),
-            message = e.optString("message").ifBlank { "Le service IA a échoué." },
+            message = if (e.optString("code") == "budget_exhausted") PaywallEvents.EXHAUSTED
+                else e.optString("message").ifBlank { "Le service IA a échoué." },
             retryable = e.optBoolean("retryable", true)
         )
     } catch (ex: JSONException) {

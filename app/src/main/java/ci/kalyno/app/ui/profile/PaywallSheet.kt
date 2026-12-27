@@ -2,6 +2,7 @@ package ci.kalyno.app.ui.profile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -15,12 +16,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ci.kalyno.app.ui.theme.*
+import ci.kalyno.app.data.pay.PayApi
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -114,10 +120,48 @@ fun PaywallSheet(
                 )
             }
             Spacer(Modifier.height(14.dp))
-            // Le paiement n'est pas encore branché : bouton désactivé.
+            val context = LocalContext.current
+            val uri = LocalUriHandler.current
+            val scope = rememberCoroutineScope()
+            var method by remember { mutableStateOf("wave") }
+            var busy by remember { mutableStateOf(false) }
+            var message by remember { mutableStateOf<String?>(null) }
+            // Au retour de l'application de paiement, le serveur vérifie chez Jèko.
+            LifecycleResumeEffect(Unit) {
+                val job = scope.launch {
+                    PayApi.call(context, JSONObject().put("action", "check")).onSuccess {
+                        if (it.optBoolean("paid")) message = "Paiement reçu. Ta formule est active."
+                    }
+                }
+                onPauseOrDispose { job.cancel() }
+            }
+            val payable = price > 0 && !isCurrent
+            if (payable) Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf("wave" to "Wave", "orange" to "Orange", "mtn" to "MTN", "moov" to "Moov", "djamo" to "Djamo")
+                    .forEach { (code, label) ->
+                        FilterChip(selected = method == code, onClick = { method = code }, label = { Text(label) })
+                    }
+            }
+            message?.let {
+                Text(it, color = KalynoText, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            }
             Button(
-                onClick = {},
-                enabled = false,
+                onClick = {
+                    busy = true
+                    message = null
+                    scope.launch {
+                        val body = JSONObject().put("action", "create")
+                            .put("plan", plan.optString("name")).put("method", method)
+                        PayApi.call(context, body)
+                            .onSuccess { uri.openUri(it.getString("url")) }
+                            .onFailure { message = it.message }
+                        busy = false
+                    }
+                },
+                enabled = payable && !busy,
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth().height(56.dp)
             ) {
@@ -125,7 +169,8 @@ fun PaywallSheet(
                     when {
                         isCurrent -> "Ta formule actuelle"
                         price == 0 -> "Formule gratuite"
-                        else -> "${short(plan)} bientôt disponible"
+                        busy -> "Ouverture du paiement…"
+                        else -> "Payer ${money(price)} F"
                     },
                     fontWeight = FontWeight.Bold
                 )

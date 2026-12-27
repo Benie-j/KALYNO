@@ -124,6 +124,9 @@ private class GeneratedExerciseApi(private val context: Context) {
             val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
 
             if (code !in 200..299) {
+                ci.kalyno.app.data.ai.PaywallEvents.report(
+                    runCatching { JSONObject(response).getJSONObject("error").getString("code") }.getOrDefault("")
+                )
                 throw HttpStatusException(code, "Erreur serveur ($code) : $response", response)
             }
 

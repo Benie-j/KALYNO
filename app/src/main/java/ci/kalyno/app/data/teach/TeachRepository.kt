@@ -134,7 +134,8 @@ class TeachRepository private constructor(context: Context) {
             ci.kalyno.app.data.ai.PaywallEvents.report(err?.optString("code").orEmpty())
             throw TeachException(
                 err?.optString("code").orEmpty().ifBlank { "http_$code" },
-                err?.optString("message").orEmpty().ifBlank { "KALYNO est indisponible. Réessaie." },
+                if (err?.optString("code") == "budget_exhausted") ci.kalyno.app.data.ai.PaywallEvents.EXHAUSTED
+                else err?.optString("message").orEmpty().ifBlank { "KALYNO est indisponible. Réessaie." },
                 err?.optBoolean("retryable") ?: (code >= 500 || code == 429)
             )
         } catch (e: CancellationException) {
