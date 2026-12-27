@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,7 +29,7 @@ private val Soleil = Color(0xFFF77F00)
 
 private fun money(v: Int) = "%,d".format(v).replace(',', ' ').replace('.', ' ')
 
-/** Feuille d'offres. Noms, prix, crédit et séances viennent du serveur. */
+/** Feuille d'offres. Noms, prix et crédit viennent du serveur. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaywallSheet(
@@ -94,7 +93,6 @@ fun PaywallSheet(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     val budget = plan.optInt("budget")
-                    val voice = plan.optInt("voice")
                     Text(
                         when (plan.optString("tier")) {
                             "access" -> "On te corrige et on t'explique"
@@ -103,16 +101,12 @@ fun PaywallSheet(
                         },
                         color = KalynoText, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold
                     )
-                    Benefit("Leçons et Dojo", true)
+                    Benefit("Leçons, QCM et tableaux du Dojo sans toucher au crédit")
                     Benefit(
                         if (free > 0 && budget > free) "${budget / free} fois plus de crédit IA que le gratuit"
-                        else "Crédit IA de départ chaque mois",
-                        true
+                        else "Crédit IA de départ chaque mois"
                     )
-                    Benefit(
-                        if (voice > 0) "$voice séances « Explique à KALYNO » par mois" else "Séances « Explique à KALYNO »",
-                        voice > 0
-                    )
+                    Benefit("Le crédit sert aux corrections des réponses rédigées, au tuteur et à l'oral")
                 }
                 if (price > 0) Text(
                     "Soit environ ${(price + 29) / 30} F par jour.",
@@ -144,14 +138,9 @@ fun PaywallSheet(
 }
 
 @Composable
-private fun Benefit(text: String, included: Boolean) {
+private fun Benefit(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(
-            if (included) Icons.Rounded.Check else Icons.Rounded.Close,
-            contentDescription = if (included) "Inclus" else "Non inclus",
-            tint = if (included) Soleil else KalynoMuted,
-            modifier = Modifier.size(20.dp)
-        )
-        Text(text, color = if (included) KalynoText else KalynoMuted, fontSize = 14.sp)
+        Icon(Icons.Rounded.Check, contentDescription = "Inclus", tint = Soleil, modifier = Modifier.size(20.dp))
+        Text(text, color = KalynoText, fontSize = 14.sp)
     }
 }
