@@ -85,6 +85,9 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(nickname = nickname) }
         if (loadedLevel == levelId) return
         loadedLevel = levelId
+        // Séance interrompue par la fermeture de l'application : on la rouvre
+        ci.kalyno.app.data.dashboard.SessionStore.load(getApplication<Application>(), levelId)
+            ?.let { saved -> _state.update { it.copy(session = saved) } }
         // Affichage immédiat avec ce que le téléphone connaît déjà (marche hors connexion)
         val cachedQuote = quotes.cached(levelId)
         _state.update {
@@ -134,6 +137,16 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
             refreshQuote(it)
             refreshHomeMessage(it)
         }
+    }
+
+    /** Recharge en silence ; renvoie la tâche pour que le balayage sache quand s'arrêter. */
+    fun reload(): Job? {
+        val level = loadedLevel ?: return null
+        if (loadJob?.isActive == true) return loadJob // un chargement est déjà en cours : on le laisse finir
+        refresh(level, silent = true)
+        refreshQuote(level)
+        refreshHomeMessage(level)
+        return loadJob
     }
 
     override fun onCleared() {
@@ -265,6 +278,12 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(sessionMinutes = value) }
     }
 
+    private fun saveSession() {
+        val level = loadedLevel ?: return
+        val session = _state.value.session ?: return
+        ci.kalyno.app.data.dashboard.SessionStore.save(getApplication<Application>(), level, session)
+    }
+
     fun startMission() {
         val mission = _state.value.mission ?: return
         if (mission.items.isEmpty()) return
@@ -278,6 +297,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                 )
             )
         }
+        saveSession()
     }
 
     /** Lance une session sur une sélection de cartes (ex. un chapitre choisi dans Explorer). */
@@ -286,6 +306,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         _state.update {
             it.copy(session = ReviewSession(id = UUID.randomUUID().toString(), title = title, items = items))
         }
+        saveSession()
     }
 
     fun startUrgentReview() {
@@ -294,6 +315,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         _state.update {
             it.copy(session = ReviewSession(id = UUID.randomUUID().toString(), title = null, items = items))
         }
+        saveSession()
     }
 
     fun rate(cardId: String, rating: ReviewRating) {
@@ -312,6 +334,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Ferme la session ; [completed] = vrai si l'élève est allé jusqu'au bout (met à jour la série). */
     fun closeSession(completed: Boolean) {
+        ci.kalyno.app.data.dashboard.SessionStore.clear(getApplication<Application>())
         viewModelScope.launch {
             writeLock.withLock { }
             // Enregistrement local immédiat, puis synchronisation cloud (en attente si hors ligne)

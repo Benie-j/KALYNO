@@ -280,6 +280,11 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
         refresh()
     }
 
+    // Balayage ou retour dans l'appli : on redemande la liste (le premier passage est déjà couvert ci-dessus)
+    val refreshTick by ci.kalyno.app.ui.main.AppRefresh.tick.collectAsState()
+    val firstTick = remember { refreshTick }
+    LaunchedEffect(refreshTick) { if (refreshTick != firstTick && !loading) refresh() }
+
     // Noms des disciplines, leçons et séances : cache local d'abord, réseau seulement si une leçon reste inconnue
     var catalog by remember { mutableStateOf(ExerciseCatalog.EMPTY) }
     var catalogFetched by remember { mutableStateOf(false) }
