@@ -160,6 +160,9 @@ fun ProfileScreen(
         SettingsGroup(title = "MON COMPTE", modifier = Modifier.entrance(index = 4)) {
             CloudStatusItem(userEmail = userEmail, onLoginClick = onLoginClick)
         }
+        if (isConnected) {
+            PlanCard(modifier = Modifier.entrance(index = 4))
+        }
 
         // ----- C bis. Rappels de révision -----
         RemindersGroup(modifier = Modifier.entrance(index = 5))
