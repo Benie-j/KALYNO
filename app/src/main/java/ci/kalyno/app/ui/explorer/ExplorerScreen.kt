@@ -134,6 +134,9 @@ fun ExplorerScreen(
         }
     }
 
+    val refreshTick by ci.kalyno.app.ui.main.AppRefresh.tick.collectAsStateWithLifecycle()
+    LaunchedEffect(refreshTick) { viewModel.refresh(silent = true) }
+
     LaunchedEffect(levelId) {
         viewModel.load(levelId)
         while (true) {

@@ -1,5 +1,12 @@
 package ci.kalyno.app.ui.main
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
@@ -72,6 +79,7 @@ private val TABS = listOf(
     TabItem("user-round", "Profil")
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     levelId: String,
@@ -88,6 +96,31 @@ fun MainScreen(
     LaunchedEffect(levelId, nickname) { viewModel.load(levelId, nickname) }
 
     var tab by rememberSaveable { mutableStateOf(0) }
+
+    // Actualisation automatique : à chaque retour dans l'appli, puis chaque minute tant qu'elle est affichée
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner, levelId) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                viewModel.reload()
+                AppRefresh.request()
+                delay(60_000)
+            }
+        }
+    }
+    // Actualisation manuelle : balayage vers le bas
+    var pulling by remember { mutableStateOf(false) }
+    val refreshScope = rememberCoroutineScope()
+    val onPull: () -> Unit = {
+        pulling = true
+        refreshScope.launch {
+            AppRefresh.request()
+            val job = viewModel.reload()
+            delay(600)
+            job?.join()
+            pulling = false
+        }
+    }
     // Historique des onglets visités : le retour système revient à l'onglet précédent, puis à celui d'avant.
     // Règles : chaque onglet n'apparaît qu'une fois (pas de boucle A -> B -> A -> B), et l'Accueil est la racine :
     // y revenir vide l'historique, donc un retour depuis l'Accueil quitte l'app.
@@ -213,7 +246,9 @@ fun MainScreen(
             }
         ) { padding ->
             ReportSheetHost(reportLayer)
-            Box(
+            PullToRefreshBox(
+                isRefreshing = pulling,
+                onRefresh = onPull,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)

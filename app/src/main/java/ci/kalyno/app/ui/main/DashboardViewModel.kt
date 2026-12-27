@@ -139,6 +139,16 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Recharge en silence ; renvoie la tâche pour que le balayage sache quand s'arrêter. */
+    fun reload(): Job? {
+        val level = loadedLevel ?: return null
+        if (loadJob?.isActive == true) return loadJob // un chargement est déjà en cours : on le laisse finir
+        refresh(level, silent = true)
+        refreshQuote(level)
+        refreshHomeMessage(level)
+        return loadJob
+    }
+
     override fun onCleared() {
         repository.onBackgroundSyncChanged = null
         super.onCleared()
