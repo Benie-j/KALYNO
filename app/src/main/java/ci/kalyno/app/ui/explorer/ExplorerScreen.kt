@@ -241,6 +241,7 @@ fun ExplorerScreen(
             }
         }
     }
+}
 
 // ===========================================================================
 // ACCUEIL EXPLORER v3 : Mission du jour -> Recherche -> Disciplines (liste verticale) -> Résultats
