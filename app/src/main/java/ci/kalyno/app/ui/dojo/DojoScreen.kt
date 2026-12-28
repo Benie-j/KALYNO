@@ -802,7 +802,7 @@ private val Sun = Color(0xFFF77F00)
 private val HeroInk = Color(0xFF14213D)
 private val HeroTop = Color(0xFF1B2B52)
 private val HeroBottom = Color(0xFF0A1224)
-private val HeroBorder = Color(0xFF2D2D3A)
+private val HeroBorder = Color(0xFF2E3C5E)
 
 /** Ceinture atteinte à partir de [from] notions maîtrisées (le seuil est une règle de jeu, pas une statistique). */
 private data class Belt(val name: String, val from: Int, val color: Color, val lightColor: Boolean)

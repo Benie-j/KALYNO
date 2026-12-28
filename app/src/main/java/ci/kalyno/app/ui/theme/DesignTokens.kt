@@ -11,9 +11,9 @@ import androidx.compose.ui.graphics.luminance
  */
 
 // Surfaces : cartes, champs, feuilles (blanc en clair, ardoise en sombre)
-val KalynoSurface: Color get() = kc(0xFFFFFFFF, 0xFF1A1A26)
+val KalynoSurface: Color get() = kc(0xFFFFFFFF, 0xFF17213A)
 // Puces / fonds neutres (ex. #F1F5F9 en clair)
-val KalynoSurfaceVariant: Color get() = kc(0xFFF6ECDC, 0xFF232333)
+val KalynoSurfaceVariant: Color get() = kc(0xFFF6ECDC, 0xFF1F2B48)
 
 // Accent chaleureux : flammes, séries, trophées, indices
 val KalynoAmberSoft: Color get() = kc(0xFFFEF3C7, 0xFF3A2A0B)
@@ -32,11 +32,11 @@ val KalynoPurpleSoft: Color get() = kc(0xFFF3E4EE, 0xFF3A1F32)
 val KalynoBlueChipSoft: Color get() = kc(0xFFDBEAFE, 0xFF12284A)
 
 // Squelettes shimmer
-val KalynoShimmerBase: Color get() = kc(0xFFEFE3D0, 0xFF232333)
-val KalynoShimmerHighlight: Color get() = kc(0xFFF8F0E3, 0xFF2D2D3A)
+val KalynoShimmerBase: Color get() = kc(0xFFEFE3D0, 0xFF243050)
+val KalynoShimmerHighlight: Color get() = kc(0xFFF8F0E3, 0xFF2F3C5E)
 
 // Dégradé des bannières (encre -> encre plus sombre)
-val KalynoTealDark: Color get() = kc(0xFF0A1224, 0xFF1565C0)
+val KalynoTealDark: Color get() = kc(0xFF0A1224, 0xFF3E5390)
 
 // Ombre diffuse des cartes
 val KalynoShadow: Color get() = kc(0x1F14213D, 0x66000000)

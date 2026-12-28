@@ -32,13 +32,13 @@ internal fun kc(light: Long, dark: Long): Color =
     Color(if (KalynoThemeState.isDark) dark else light)
 
 // Palette de marque (clair -> sombre)
-val KalynoBlue: Color get() = kc(0xFF14213D, 0xFF2196F3)
+val KalynoBlue: Color get() = kc(0xFF14213D, 0xFF5B72B5)
 val KalynoLightBlue: Color get() = kc(0xFFF77F00, 0xFFFF9A2E)
 val KalynoGreen: Color get() = kc(0xFF15966A, 0xFF22B07D)
 val KalynoYellow: Color get() = kc(0xFFF59E0B, 0xFFF59E0B)
 val KalynoPurple: Color get() = kc(0xFF7A3E6B, 0xFFD98BB8)
-val KalynoBackground: Color get() = kc(0xFFFFF9F0, 0xFF0B0A10)
-val KalynoText: Color get() = kc(0xFF14213D, 0xFFF2F2F5)
+val KalynoBackground: Color get() = kc(0xFFFFF9F0, 0xFF0E1626)
+val KalynoText: Color get() = kc(0xFF14213D, 0xFFF4EFE6)
 
 private val LightColors = lightColorScheme(
     primary = Color(0xFF14213D),
@@ -52,17 +52,17 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF2196F3),
+    primary = Color(0xFF5B72B5),
     secondary = Color(0xFF22B07D),
     tertiary = Color(0xFFD98BB8),
-    background = Color(0xFF0B0A10),
-    surface = Color(0xFF1A1A26),
-    surfaceVariant = Color(0xFF232333),
+    background = Color(0xFF0E1626),
+    surface = Color(0xFF17213A),
+    surfaceVariant = Color(0xFF1F2B48),
     onPrimary = Color.White,
-    onBackground = Color(0xFFF2F2F5),
-    onSurface = Color(0xFFF2F2F5),
-    onSurfaceVariant = Color(0xFF9B9BA6),
-    outline = Color(0xFF2D2D3A)
+    onBackground = Color(0xFFF4EFE6),
+    onSurface = Color(0xFFF4EFE6),
+    onSurfaceVariant = Color(0xFF9AA6BF),
+    outline = Color(0xFF2E3C5E)
 )
 
 /** Police de l'application (Lexend, licence OFL), embarquée pour fonctionner hors connexion. */
