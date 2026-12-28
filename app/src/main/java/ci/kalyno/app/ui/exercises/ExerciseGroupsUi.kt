@@ -43,6 +43,7 @@ import ci.kalyno.app.ui.components.entrance
 import ci.kalyno.app.ui.components.rememberHaptic
 import ci.kalyno.app.ui.icons.KalynoSvgIcon
 import ci.kalyno.app.ui.icons.iconAssetFor
+import ci.kalyno.app.ui.explorer.disciplineAccent
 import ci.kalyno.app.ui.theme.KalynoBlue
 import ci.kalyno.app.ui.theme.KalynoBlueSoft
 import ci.kalyno.app.ui.theme.KalynoCorrect
@@ -79,6 +80,7 @@ internal fun GroupedExerciseList(
             Column(modifier = Modifier.entrance(index + 3, stepMillis = 40)) {
                 SubjectHeader(
                     subject = subject,
+                    accentIndex = index,
                     expanded = isExpanded,
                     onToggle = { onToggle(subject.key) }
                 )
@@ -109,6 +111,7 @@ internal fun GroupedExerciseList(
 @Composable
 private fun SubjectHeader(
     subject: ExerciseSubjectGroup,
+    accentIndex: Int,
     expanded: Boolean,
     onToggle: () -> Unit
 ) {
@@ -120,6 +123,8 @@ private fun SubjectHeader(
     )
     val progress = if (subject.total == 0) 0f else subject.done.toFloat() / subject.total
     val allDone = subject.total > 0 && subject.done == subject.total
+
+    val (accentSoft, accent) = disciplineAccent(accentIndex)
 
     KalynoCard(
         modifier = Modifier.fillMaxWidth(),
@@ -135,13 +140,13 @@ private fun SubjectHeader(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(if (allDone) KalynoCorrect.copy(alpha = 0.14f) else KalynoBlueSoft),
+                    .background(if (allDone) KalynoCorrect.copy(alpha = 0.14f) else accentSoft),
                 contentAlignment = Alignment.Center
             ) {
                 KalynoSvgIcon(
                     name = if (allDone) "check-circle" else iconAssetFor(subject.iconKey),
                     size = 22.dp,
-                    tint = if (allDone) KalynoCorrect else KalynoBlue
+                    tint = if (allDone) KalynoCorrect else accent
                 )
             }
             Spacer(Modifier.width(12.dp))
@@ -165,13 +170,13 @@ private fun SubjectHeader(
                 KalynoProgressBar(
                     progress = progress,
                     height = 5.dp,
-                    color = if (allDone) KalynoCorrect else KalynoBlue,
-                    track = KalynoBlueSoft
+                    color = if (allDone) KalynoCorrect else accent,
+                    track = accentSoft
                 )
             }
             Spacer(Modifier.width(10.dp))
             Box(modifier = Modifier.graphicsLayer { rotationZ = rotation }) {
-                KalynoSvgIcon(name = "chevron-down", size = 20.dp, tint = KalynoBlue)
+                KalynoSvgIcon(name = "chevron-down", size = 20.dp, tint = accent)
             }
         }
     }

@@ -80,6 +80,8 @@ import ci.kalyno.app.ui.components.rememberCountUp
 import ci.kalyno.app.ui.components.rememberHaptic
 import ci.kalyno.app.ui.components.sheen
 import ci.kalyno.app.ui.explorer.RichText
+import ci.kalyno.app.ui.theme.KalynoPurpleSoft
+import ci.kalyno.app.ui.explorer.disciplineAccent
 import ci.kalyno.app.ui.icons.KalynoSvgIcon
 import ci.kalyno.app.ui.theme.KalynoAmberDeep
 import ci.kalyno.app.ui.theme.KalynoAmberSoft
@@ -646,7 +648,8 @@ internal fun ExerciseCard(
 ) {
     val kind = kindInfo(exercise.optString("kind"))
     val level = difficultyLevel(exercise.optString("difficulty"))
-    val accent = if (done) KalynoCorrect else KalynoBlue
+    // Une couleur par défi, comme les matières de l'onglet Cours
+    val (accentSoft, accent) = if (done) KalynoCorrectSoft to KalynoCorrect else disciplineAccent(number - 1)
     val title = exercise.optString("title").ifBlank { "Défi $number" }
     val statement = exercise.optString("statement")
 
@@ -662,18 +665,13 @@ internal fun ExerciseCard(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(
-                            Brush.linearGradient(
-                                if (done) listOf(KalynoCorrect, KalynoCorrectText)
-                                else listOf(KalynoBlue, KalynoTealDark)
-                            )
-                        ),
+                        .background(accentSoft),
                     contentAlignment = Alignment.Center
                 ) {
                     KalynoSvgIcon(
                         name = if (done) "check" else kind.icon,
                         size = 24.dp,
-                        tint = Color.White
+                        tint = accent
                     )
                 }
                 Spacer(Modifier.height(6.dp))
@@ -980,7 +978,7 @@ internal fun ExerciseSolveContent(
                     contentPadding = 16.dp
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        KalynoPill(text = "ÉNONCÉ", fontSize = 11)
+                        KalynoPill(text = "ÉNONCÉ", container = KalynoAmberSoft, content = KalynoAmberDeep, fontSize = 11)
                         Spacer(Modifier.width(8.dp))
                         Text(text = "Lis attentivement", color = KalynoMuted, fontSize = 12.sp)
                     }
@@ -1007,7 +1005,7 @@ internal fun ExerciseSolveContent(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "TA MISSION",
-                                    color = KalynoBlue,
+                                    color = KalynoPurple,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 0.6.sp
@@ -1019,7 +1017,7 @@ internal fun ExerciseSolveContent(
                                     fontWeight = FontWeight.ExtraBold
                                 )
                             }
-                            KalynoPill(text = kind.badge, fontSize = 11)
+                            KalynoPill(text = kind.badge, container = KalynoPurpleSoft, content = KalynoPurple, fontSize = 11)
                         }
                         Spacer(Modifier.height(12.dp))
                         Box(

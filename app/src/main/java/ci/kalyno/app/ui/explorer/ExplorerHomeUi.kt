@@ -368,7 +368,7 @@ internal fun DisciplineList(
 private val ROW_HEIGHT = 92.dp
 
 /** Couleur d'accent d'une matière (fond doux, teinte forte) : soleil, encre, vert, prune, en alternance. */
-private fun disciplineAccent(index: Int): Pair<Color, Color> = when (index % 4) {
+internal fun disciplineAccent(index: Int): Pair<Color, Color> = when (index % 4) {
     0 -> KalynoAmberSoft to KalynoAmberDeep
     1 -> KalynoBlueSoft to KalynoBlue
     2 -> KalynoCorrectSoft to KalynoCorrect
