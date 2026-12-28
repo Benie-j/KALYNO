@@ -2,7 +2,6 @@ package ci.kalyno.app.ui.profile
 
 import android.app.ActivityManager
 import android.content.Context
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -12,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import ci.kalyno.app.data.SupabaseConfig
@@ -29,16 +27,14 @@ import java.net.URL
 
 /** Suppression définitive du compte : sur le serveur d'abord, puis effacement de toutes les données du téléphone. */
 @Composable
-internal fun DeleteAccountAction() {
+internal fun DeleteAccountAction(trigger: @Composable (open: () -> Unit) -> Unit) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     var confirming by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
 
-    TextButton(onClick = { failed = false; confirming = true }, modifier = Modifier.fillMaxWidth()) {
-        Text("Supprimer mon compte", color = KalynoMuted, fontWeight = FontWeight.Bold)
-    }
+    trigger { failed = false; confirming = true }
     if (!confirming) return
 
     AlertDialog(
