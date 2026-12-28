@@ -41,7 +41,8 @@ object ConnectivityMonitor {
             }
         }
         trySend(isOnline(context))
-        cm.registerDefaultNetworkCallback(callback)
+        if (android.os.Build.VERSION.SDK_INT >= 24) cm.registerDefaultNetworkCallback(callback)
+        else cm.registerNetworkCallback(android.net.NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), callback)
         awaitClose { cm.unregisterNetworkCallback(callback) }
     }.distinctUntilChanged()
 }

@@ -48,7 +48,7 @@ android {
 
     defaultConfig {
         applicationId = "ci.kalyno.app"
-        minSdk = 24
+        minSdk = 23
         targetSdk = 36
         versionCode = gitCommitCount
         versionName = "1.0.$gitCommitCount"
