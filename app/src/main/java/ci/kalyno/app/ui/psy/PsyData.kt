@@ -24,7 +24,7 @@ internal class PsyApi(context: Context) {
     private suspend fun call(path: String, body: JSONObject? = null): String = withContext(Dispatchers.IO) {
         var session = store.session() ?: throw PsySignedOutException("Connecte-toi pour accéder aux tests.")
         if (session.expiresAtMillis <= System.currentTimeMillis() + 60_000L) {
-            session = SupabaseAuthApi().refresh(session.refreshToken).also { store.saveSession(it) }
+            session = store.refreshSession(session.accessToken)
         }
         val c = URL("${SupabaseConfig.BASE_URL}/rest/v1/$path").openConnection() as HttpURLConnection
         try {

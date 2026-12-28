@@ -11,11 +11,11 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 
 /**
- * Transition unique entre les pages : fondu doux et très léger glissement.
+ * Transition unique entre les pages : glissement visible accompagné d'un fondu.
  * [direction] : 1 pour avancer, -1 pour revenir.
  */
 fun kalynoPageTransition(direction: Int = 1): ContentTransform =
-    (fadeIn(tween(280, delayMillis = 60, easing = LinearOutSlowInEasing)) +
-        slideInHorizontally(tween(340, easing = FastOutSlowInEasing)) { it / 20 * direction }) togetherWith
-        (fadeOut(tween(120)) +
-            slideOutHorizontally(tween(340, easing = FastOutSlowInEasing)) { -it / 30 * direction })
+    (fadeIn(tween(300, delayMillis = 60, easing = LinearOutSlowInEasing)) +
+        slideInHorizontally(tween(380, easing = FastOutSlowInEasing)) { it / 4 * direction }) togetherWith
+        (fadeOut(tween(160)) +
+            slideOutHorizontally(tween(380, easing = FastOutSlowInEasing)) { -it / 6 * direction })

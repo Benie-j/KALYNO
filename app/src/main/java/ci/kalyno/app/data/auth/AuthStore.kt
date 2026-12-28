@@ -1,6 +1,10 @@
 package ci.kalyno.app.data.auth
 
 import android.content.Context
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Session Supabase obtenue après la connexion Google. */
 data class AuthSession(
@@ -73,6 +77,26 @@ class AuthStore(context: Context) {
             .apply()
     }
 
+    /**
+     * Point unique de renouvellement : un seul appel à la fois, car chaque jeton de renouvellement ne sert qu'une fois.
+     * Si le serveur ne reconnaît plus le jeton, les jetons sont effacés et l'app redemande la connexion
+     * (la progression locale et les repères de synchronisation sont conservés).
+     */
+    suspend fun refreshSession(staleAccessToken: String): AuthSession = refreshLock.withLock {
+        val current = session() ?: throw AuthException("Reconnecte-toi à ton compte.", sessionRevoked = true)
+        // Un autre appel a déjà renouvelé la session pendant l'attente
+        if (current.accessToken != staleAccessToken) return@withLock current
+        try {
+            SupabaseAuthApi().refresh(current.refreshToken).also { saveSession(it) }
+        } catch (e: AuthException) {
+            if (e.sessionRevoked) {
+                prefs.edit().remove(KEY_ACCESS_TOKEN).remove(KEY_REFRESH_TOKEN).remove(KEY_EXPIRES_AT).apply()
+                expired.tryEmit(Unit)
+            }
+            throw e
+        }
+    }
+
     /** Déconnexion : efface la session, garde le choix d'inscription déjà fait. */
     fun signOut() {
         prefs.edit()
@@ -124,17 +148,23 @@ class AuthStore(context: Context) {
         prefs.edit().putString(KEY_PROFILE_SIGNATURE, value).apply()
     }
 
-    private companion object {
-        const val KEY_USER_ID = "user_id"
-        const val KEY_EMAIL = "email"
-        const val KEY_NAME = "name"
-        const val KEY_ACCESS_TOKEN = "access_token"
-        const val KEY_REFRESH_TOKEN = "refresh_token"
-        const val KEY_EXPIRES_AT = "expires_at"
-        const val KEY_LAST_PUSH = "sync_last_push"
-        const val KEY_LAST_PULL = "sync_last_pull"
-        const val KEY_PROFILE_SIGNATURE = "sync_profile_signature"
-        const val KEY_LOG_PUSH_ID = "sync_log_push_id"
-        const val KEY_LOG_PULL_AT = "sync_log_pull_at"
+    companion object {
+        private val refreshLock = Mutex()
+        private val expired = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+        /** Émis quand la session enregistrée est refusée définitivement par le serveur. */
+        val sessionExpired = expired.asSharedFlow()
+
+        private const val KEY_USER_ID = "user_id"
+        private const val KEY_EMAIL = "email"
+        private const val KEY_NAME = "name"
+        private const val KEY_ACCESS_TOKEN = "access_token"
+        private const val KEY_REFRESH_TOKEN = "refresh_token"
+        private const val KEY_EXPIRES_AT = "expires_at"
+        private const val KEY_LAST_PUSH = "sync_last_push"
+        private const val KEY_LAST_PULL = "sync_last_pull"
+        private const val KEY_PROFILE_SIGNATURE = "sync_profile_signature"
+        private const val KEY_LOG_PUSH_ID = "sync_log_push_id"
+        private const val KEY_LOG_PULL_AT = "sync_log_pull_at"
     }
 }

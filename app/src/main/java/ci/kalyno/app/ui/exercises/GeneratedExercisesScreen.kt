@@ -66,10 +66,7 @@ private class GeneratedExerciseApi(private val context: Context) {
             ?: throw IllegalStateException("Reconnecte-toi à ton compte pour accéder aux exercices.")
 
         return try {
-            val renewed = ci.kalyno.app.data.auth.SupabaseAuthApi()
-                .refresh(oldSession.refreshToken)
-            authStore.saveSession(renewed)
-            renewed
+            authStore.refreshSession(oldSession.accessToken)
         } catch (e: Exception) {
             throw IllegalStateException(
                 "Ta session ne peut plus être renouvelée. Déconnecte-toi puis reconnecte-toi.",

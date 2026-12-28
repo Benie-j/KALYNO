@@ -686,8 +686,7 @@ class CloudSync(context: Context) {
             return@withLock session.accessToken
         }
         try {
-            val renewed = authApi.refresh(session.refreshToken)
-            store.saveSession(renewed)
+            val renewed = store.refreshSession(session.accessToken)
             renewed.accessToken
         } catch (e: CancellationException) {
             throw e

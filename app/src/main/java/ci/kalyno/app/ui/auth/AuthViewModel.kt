@@ -48,6 +48,14 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(AuthUiState(signedIn = store.isSignedIn()))
     val state: StateFlow<AuthUiState> = _state.asStateFlow()
 
+    init {
+        viewModelScope.launch {
+            AuthStore.sessionExpired.collect {
+                _state.value = AuthUiState(signedIn = false, error = "Ta session a expiré. Reconnecte-toi.")
+            }
+        }
+    }
+
     fun clearError() {
         _state.update { it.copy(error = null) }
     }

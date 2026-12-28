@@ -10,7 +10,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** Erreur d'authentification avec un message prêt à être affiché à l'élève. */
-class AuthException(message: String) : Exception(message)
+class AuthException(message: String, val sessionRevoked: Boolean = false) : Exception(message)
 
 class SupabaseAuthApi {
 
@@ -115,7 +115,9 @@ class SupabaseAuthApi {
 
                 if (code !in 200..299) {
                     Log.w(TAG, "Supabase auth HTTP $code: $text")
-                    throw AuthException(friendlyMessage(code, text))
+                    val revoked = grantType == "refresh_token" &&
+                        (text.contains("refresh_token_not_found") || text.contains("refresh_token_already_used"))
+                    throw AuthException(friendlyMessage(code, text), revoked)
                 }
                 parseSession(text)
             } finally {

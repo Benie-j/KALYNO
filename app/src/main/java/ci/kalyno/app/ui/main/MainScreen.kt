@@ -187,136 +187,152 @@ fun MainScreen(
     }
     val session = state.session
 
-    if (session != null) {
-        BackHandler { viewModel.closeSession(false) }
-        DojoSessionScreen(
-            session = session,
-            levelId = levelId,
-            onClose = { completed -> viewModel.closeSession(completed) },
-            onOpenLesson = { lessonId ->
-                // Ouvre l'Explorer directement sur la leçon qui pose problème
-                ExplorerDeepLink.openLessonId.value = lessonId
-                viewModel.closeSession(false)
-                selectTab(3)
-            }
-        )
-    } else if (myReportsOpen) {
-        BackHandler { myReportsOpen = false }
-        MyReportsScreen(onBack = { myReportsOpen = false })
-    } else if (faqOpen) {
-        BackHandler { faqOpen = false }
-        Box(Modifier.fillMaxSize()) {
-            FaqScreen(
-                onBack = { faqOpen = false },
-                onContactSupport = contactSupport,
-                onReportIssue = reportIssue
-            )
-            ReportSheetHost(reportLayer)
-            ReportSnackbarHost(reportLayer, Modifier.align(Alignment.BottomCenter))
-        }
-    } else if (progressOpen) {
-        BackHandler { progressOpen = false }
-        ProgressHistoryScreen(
-            levelId = levelId,
-            retentionScore = state.retentionScore,
-            onBack = { progressOpen = false },
-            masteredCount = state.masteredCount,
-            masteredCards = state.masteredCards,
-            masteredNotions = state.masteredNotions,
-            readiness = state.readiness,
-            examLabel = state.examLabel
-        )
-    } else {
-        BackHandler(enabled = tab != 0) {
-            tab = if (tabHistory.isNotEmpty()) tabHistory.removeAt(tabHistory.lastIndex) else 0
-            if (tab == 0) tabHistory.clear()
-        }
+    val screenKey = when {
+        session != null -> "session"
+        myReportsOpen -> "reports"
+        faqOpen -> "faq"
+        progressOpen -> "progress"
+        else -> "tabs"
+    }
 
-        Scaffold(
-            containerColor = KalynoBackground,
-            snackbarHost = { ReportSnackbarHost(reportLayer) },
-            bottomBar = {
-                KalynoBottomBar(
-                    items = TABS.mapIndexed { index, tabItem ->
-                        // Badge du Dojo : cartes à réviser + nouvelles cartes
-                        BottomBarItem(tabItem.icon, tabItem.label, badge = if (index == 1) state.dojoCardsAvailable else 0)
-                    },
-                    selected = tab,
-                    onSelect = selectTab
-                )
-            }
-        ) { padding ->
-            ReportSheetHost(reportLayer)
-            PullToRefreshBox(
-                isRefreshing = pulling,
-                onRefresh = onPull,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-            ) {
-                AnimatedContent(
-                    targetState = tab,
-                    transitionSpec = { tabTransition(initialState, targetState) },
-                    label = "tabContent"
-                ) { current ->
-                when (current) {
-                    0 -> AccueilScreen(
-                        state = state,
-                        onStartMission = viewModel::startMission,
-                        onReviewUrgent = viewModel::startUrgentReview,
-                        onRetry = viewModel::retry,
-                        onResumeLastLesson = { lesson ->
-                            // Ouvre l'onglet Explorer directement sur la leçon à reprendre
-                            ExplorerDeepLink.openLessonId.value = lesson.lessonId
-                            selectTab(3)
-                        },
-                        nickname = nickname,
-                        onOpenExplorer = { selectTab(3) },
-                        onShuffleQuote = viewModel::shuffleQuote,
-                        onToggleFavoriteQuote = viewModel::toggleFavorite,
-                        onSessionMinutes = viewModel::setSessionMinutes,
-                        onOpenProgress = { progressOpen = true },
-                        onShieldEventSeen = viewModel::consumeShieldEvent
-                    )
-                    1 -> DojoScreen(
-                        levelId = levelId,
-                        state = state,
-                        onStartMission = viewModel::startMission,
-                        onReviewUrgent = viewModel::startUrgentReview,
-                        onRetry = viewModel::retry,
-                        onSessionMinutes = viewModel::setSessionMinutes
-                    )
-                    // Clé = classe : l'écran repart de zéro quand la classe change (aucun état d'une autre classe)
-                    2 -> key(levelId) { GeneratedExercisesScreen(levelId = levelId) }
-                    3 -> ExplorerScreen(
-                        levelId = levelId,
-                        onStartChapter = viewModel::startCustomSession
-                    )
-                    else -> {
-                        val context = LocalContext.current
-                        ProfileScreen(
-                            levelId = levelId,
-                            nickname = nickname,
-                            streak = state.streak,
-                            streakGoals = state.streakGoals,
-                            userEmail = if (signedIn) (accountLabel ?: "Compte connecté") else null,
-                            onNicknameChange = onNicknameChange,
-                            onChangeLevel = onChangeLevel,
-                            onLoginClick = onLoginClick,
-                            onLogoutClick = onLogoutClick,
-                            onOpenHelp = { context.openLinkOrSoon(ProfileLinks.HELP_URL) },
-                            onContactSupport = contactSupport,
-                            onReportIssue = reportIssue,
-                            onOpenMyReports = { myReportsOpen = true },
-                            unreadReplies = unreadReplies,
-                            onOpenTerms = { context.openLinkOrSoon(ProfileLinks.TERMS_URL) },
-                            onOpenPrivacy = { context.openLinkOrSoon(ProfileLinks.PRIVACY_URL) },
-                            retentionScore = state.retentionScore,
-                            masteredCount = state.masteredCount,
-                            onOpenProgress = { progressOpen = true }
-                        )
-                    }
+    // La séance voyage avec la clé : l'écran sortant reste affiché pendant la transition
+    AnimatedContent(
+        targetState = screenKey to state.session,
+        contentKey = { it.first },
+        transitionSpec = { kalynoPageTransition(if (targetState.first == "tabs") -1 else 1) },
+        label = "mainScreen"
+    ) { (screen, session) ->
+        if (session != null) {
+            BackHandler { viewModel.closeSession(false) }
+            DojoSessionScreen(
+                session = session,
+                levelId = levelId,
+                onClose = { completed -> viewModel.closeSession(completed) },
+                onOpenLesson = { lessonId ->
+                    // Ouvre l'Explorer directement sur la leçon qui pose problème
+                    ExplorerDeepLink.openLessonId.value = lessonId
+                    viewModel.closeSession(false)
+                    selectTab(3)
                 }
+            )
+        } else if (screen == "reports") {
+            BackHandler { myReportsOpen = false }
+            MyReportsScreen(onBack = { myReportsOpen = false })
+        } else if (screen == "faq") {
+            BackHandler { faqOpen = false }
+            Box(Modifier.fillMaxSize()) {
+                FaqScreen(
+                    onBack = { faqOpen = false },
+                    onContactSupport = contactSupport,
+                    onReportIssue = reportIssue
+                )
+                ReportSheetHost(reportLayer)
+                ReportSnackbarHost(reportLayer, Modifier.align(Alignment.BottomCenter))
+            }
+        } else if (screen == "progress") {
+            BackHandler { progressOpen = false }
+            ProgressHistoryScreen(
+                levelId = levelId,
+                retentionScore = state.retentionScore,
+                onBack = { progressOpen = false },
+                masteredCount = state.masteredCount,
+                masteredCards = state.masteredCards,
+                masteredNotions = state.masteredNotions,
+                readiness = state.readiness,
+                examLabel = state.examLabel
+            )
+        } else {
+            BackHandler(enabled = tab != 0) {
+                tab = if (tabHistory.isNotEmpty()) tabHistory.removeAt(tabHistory.lastIndex) else 0
+                if (tab == 0) tabHistory.clear()
+            }
+
+            Scaffold(
+                containerColor = KalynoBackground,
+                snackbarHost = { ReportSnackbarHost(reportLayer) },
+                bottomBar = {
+                    KalynoBottomBar(
+                        items = TABS.mapIndexed { index, tabItem ->
+                            // Badge du Dojo : cartes à réviser + nouvelles cartes
+                            BottomBarItem(tabItem.icon, tabItem.label, badge = if (index == 1) state.dojoCardsAvailable else 0)
+                        },
+                        selected = tab,
+                        onSelect = selectTab
+                    )
+                }
+            ) { padding ->
+                ReportSheetHost(reportLayer)
+                PullToRefreshBox(
+                    isRefreshing = pulling,
+                    onRefresh = onPull,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                ) {
+                    AnimatedContent(
+                        targetState = tab,
+                        transitionSpec = { tabTransition(initialState, targetState) },
+                        label = "tabContent"
+                    ) { current ->
+                    when (current) {
+                        0 -> AccueilScreen(
+                            state = state,
+                            onStartMission = viewModel::startMission,
+                            onReviewUrgent = viewModel::startUrgentReview,
+                            onRetry = viewModel::retry,
+                            onResumeLastLesson = { lesson ->
+                                // Ouvre l'onglet Explorer directement sur la leçon à reprendre
+                                ExplorerDeepLink.openLessonId.value = lesson.lessonId
+                                selectTab(3)
+                            },
+                            nickname = nickname,
+                            onOpenExplorer = { selectTab(3) },
+                            onShuffleQuote = viewModel::shuffleQuote,
+                            onToggleFavoriteQuote = viewModel::toggleFavorite,
+                            onSessionMinutes = viewModel::setSessionMinutes,
+                            onOpenProgress = { progressOpen = true },
+                            onShieldEventSeen = viewModel::consumeShieldEvent
+                        )
+                        1 -> DojoScreen(
+                            levelId = levelId,
+                            state = state,
+                            onStartMission = viewModel::startMission,
+                            onReviewUrgent = viewModel::startUrgentReview,
+                            onRetry = viewModel::retry,
+                            onSessionMinutes = viewModel::setSessionMinutes
+                        )
+                        // Clé = classe : l'écran repart de zéro quand la classe change (aucun état d'une autre classe)
+                        2 -> key(levelId) { GeneratedExercisesScreen(levelId = levelId) }
+                        3 -> ExplorerScreen(
+                            levelId = levelId,
+                            onStartChapter = viewModel::startCustomSession
+                        )
+                        else -> {
+                            val context = LocalContext.current
+                            ProfileScreen(
+                                levelId = levelId,
+                                nickname = nickname,
+                                streak = state.streak,
+                                streakGoals = state.streakGoals,
+                                userEmail = if (signedIn) (accountLabel ?: "Compte connecté") else null,
+                                onNicknameChange = onNicknameChange,
+                                onChangeLevel = onChangeLevel,
+                                onLoginClick = onLoginClick,
+                                onLogoutClick = onLogoutClick,
+                                onOpenHelp = { context.openLinkOrSoon(ProfileLinks.HELP_URL) },
+                                onContactSupport = contactSupport,
+                                onReportIssue = reportIssue,
+                                onOpenMyReports = { myReportsOpen = true },
+                                unreadReplies = unreadReplies,
+                                onOpenTerms = { context.openLinkOrSoon(ProfileLinks.TERMS_URL) },
+                                onOpenPrivacy = { context.openLinkOrSoon(ProfileLinks.PRIVACY_URL) },
+                                retentionScore = state.retentionScore,
+                                masteredCount = state.masteredCount,
+                                onOpenProgress = { progressOpen = true }
+                            )
+                        }
+                    }
+                    }
                 }
             }
         }
