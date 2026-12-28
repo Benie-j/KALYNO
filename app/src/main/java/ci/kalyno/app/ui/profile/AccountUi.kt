@@ -167,41 +167,6 @@ internal fun AccountHeader(nickname: String, classLabel: String, onEditNickname:
 }
 
 @Composable
-internal fun JoinClassCard(onClick: () -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(AccountColors.Join)
-            .border(1.dp, AccountColors.BlueSoft, shape)
-            .clickable(onClick = onClick)
-            .padding(18.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(AccountColors.BlueSoft),
-            contentAlignment = Alignment.Center
-        ) { Icon(Icons.Outlined.GridView, null, tint = AccountColors.Blue) }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text("Rejoindre une classe", color = AccountColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Accédez à davantage de ressources et bénéficiez de l'accompagnement d'encadreurs professionnels.",
-                color = AccountColors.Muted,
-                fontSize = 13.sp,
-                lineHeight = 18.sp
-            )
-        }
-        Spacer(Modifier.width(10.dp))
-        Box(Modifier.size(38.dp).clip(CircleShape).background(AccountColors.Blue), contentAlignment = Alignment.Center) {
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = Color.White)
-        }
-    }
-}
-
-@Composable
 internal fun AccountSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(22.dp)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

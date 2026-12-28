@@ -56,6 +56,12 @@ class CloudSync(context: Context) {
         else rows.getJSONObject(0).let { RemoteProfile(it.getString("nickname"), it.getString("level_id")) }
     }
 
+    /** Classement de la semaine de la classe de l'élève (JSON), ou null s'il n'est pas connecté. */
+    suspend fun fetchWeeklyLeaderboard(): String? = withContext(Dispatchers.IO) {
+        val token = accessToken() ?: return@withContext null
+        SupabaseRest.request("POST", "rpc/weekly_leaderboard", token, "{}")
+    }
+
     /** Envoie pseudo et classe, seulement s'ils ont changé depuis le dernier envoi. */
     /**
      * Prochain envoi : toutes les cartes, pas seulement celles révisées depuis le dernier. Sert quand des échéances

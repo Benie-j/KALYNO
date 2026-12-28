@@ -4,8 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.key
 import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Book
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SupportAgent
 import androidx.compose.material.icons.outlined.Info
@@ -41,6 +39,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -96,7 +98,9 @@ fun ProfileScreen(
     var page by rememberSaveable { mutableStateOf(ProfilePage.MAIN) }
     val isConnected = userEmail != null
     val context = LocalContext.current
-    val soon: () -> Unit = { context.openLinkOrSoon("") }
+    val appVersion = remember {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+    }
 
     BackHandler(enabled = page != ProfilePage.MAIN) { page = ProfilePage.MAIN }
 
@@ -113,12 +117,8 @@ fun ProfileScreen(
             when (page) {
                 ProfilePage.MAIN -> {
                     AccountHeader(nickname, Levels.label(levelId), onEditNickname = { showNicknameDialog = true })
-                    JoinClassCard(onClick = soon)
-
                     AccountSection("MON COMPTE") {
                         AccountRow(Icons.Outlined.Person, "Informations personnelles", { page = ProfilePage.INFO })
-                        AccountRow(Icons.Outlined.Book, "Gérer mes classes", soon)
-                        AccountRow(Icons.Outlined.CalendarMonth, "Ajouter mon emploi du temps", soon)
                         AccountRow(Icons.Outlined.Settings, "Paramètres et préférences", { page = ProfilePage.SETTINGS }, divider = false)
                     }
                     AccountSection("SUPPORT") {
@@ -136,6 +136,13 @@ fun ProfileScreen(
                             AccountRow(Icons.AutoMirrored.Outlined.Login, "Se connecter", onLoginClick, divider = false)
                         }
                     }
+                    Text(
+                        "KALYNO · version $appVersion",
+                        color = KalynoMuted,
+                        fontSize = 12.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
                 ProfilePage.INFO -> {

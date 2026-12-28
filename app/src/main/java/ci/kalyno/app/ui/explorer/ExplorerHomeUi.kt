@@ -148,7 +148,7 @@ internal fun InProgressHero(
     onContinue: (ExplorerChapter) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(22.dp)
     val flame = rememberPulse(min = 1f, max = 1.18f, durationMillis = 800)
 
     val headline: String
@@ -167,7 +167,7 @@ internal fun InProgressHero(
             }
             detail = listOfNotNull(continueChapter.subjectName.takeIf { it.isNotBlank() }, cards).joinToString(" · ")
                 .ifBlank { null }
-            action = "CONTINUER"
+            action = "Continuer"
             onAction = { onContinue(continueChapter) }
         }
         else -> {
@@ -206,102 +206,69 @@ internal fun InProgressHero(
                 }
         )
 
-        Column(modifier = Modifier.padding(20.dp)) {
-            // Série du jour et libellé de la mission sur une seule ligne
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.16f))
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier.graphicsLayer {
-                            scaleX = flame
-                            scaleY = flame
-                        }
-                    ) {
-                        KalynoSvgIcon(name = "flame", size = 16.dp, tint = KalynoYellow)
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.graphicsLayer { scaleX = flame; scaleY = flame }) {
+                        KalynoSvgIcon(name = "flame", size = 13.dp, tint = KalynoYellow)
                     }
-                    Spacer(Modifier.width(7.dp))
+                    Spacer(Modifier.width(6.dp))
                     Text(
                         text = if (streak > 0) plural(streak, "jour d'affilée", "jours d'affilée")
                         else "Lance ta série aujourd'hui",
-                        color = Color.White,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1
                     )
                 }
-                Spacer(Modifier.weight(1f))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "EN COURS",
-                    color = Color.White.copy(alpha = 0.75f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.2.sp,
-                    maxLines = 1
-                )
-            }
-
-            Spacer(Modifier.height(14.dp))
-
-            Text(
-                text = headline,
-                color = Color.White,
-                fontSize = 21.sp,
-                lineHeight = 26.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = sub,
-                color = Color.White.copy(alpha = 0.86f),
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (detail != null) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = detail,
-                    color = KalynoLightBlue,
+                    text = headline,
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = sub,
+                    color = Color.White.copy(alpha = 0.86f),
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
+                    lineHeight = 16.sp,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (detail != null) {
+                    Text(
+                        text = detail,
+                        color = KalynoLightBlue,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
-
             if (action != null && onAction != null) {
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.width(12.dp))
                 val haptic = rememberHaptic()
-                Row(
+                Text(
+                    text = "Continuer",
+                    color = HeroInk,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(CircleShape)
                         .background(KalynoLightBlue)
                         .clickable {
                             haptic()
                             onAction()
                         }
-                        .padding(vertical = 14.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = action,
-                        color = HeroInk,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.6.sp
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    KalynoSvgIcon(name = "chevron-right", size = 16.dp, tint = HeroInk)
-                }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                )
             }
         }
     }

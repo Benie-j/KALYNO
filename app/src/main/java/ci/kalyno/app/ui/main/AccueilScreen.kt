@@ -101,44 +101,10 @@ import ci.kalyno.app.ui.theme.KalynoText
 import ci.kalyno.app.ui.theme.KalynoYellow
 
 /**
- * Les trois modules de la grille, dans l'ordre d'affichage. Sur téléphone, Révisions occupe toute
- * la largeur (contenu riche) ; Progression et Citation se partagent une ligne. La reprise de la
- * dernière leçon est portée par la carte « Ta session du jour » (SessionHero).
- */
-private enum class HomeModule(val fullWidth: Boolean) {
-    URGENT(true),
-    PROGRESS(false),
-    QUOTE(false)
-}
-
-/** Répartit les modules en lignes : [columns] colonnes, sauf les modules pleine largeur sur téléphone. */
-private fun homeRows(modules: List<HomeModule>, columns: Int, wide: Boolean): List<List<HomeModule>> {
-    val rows = mutableListOf<List<HomeModule>>()
-    val pending = mutableListOf<HomeModule>()
-    fun flush() {
-        if (pending.isNotEmpty()) {
-            rows.add(pending.toList())
-            pending.clear()
-        }
-    }
-    modules.forEach { module ->
-        if (module.fullWidth && !wide) {
-            flush()
-            rows.add(listOf(module))
-        } else {
-            pending.add(module)
-            if (pending.size == columns) flush()
-        }
-    }
-    flush()
-    return rows
-}
-
-/**
  * Écran d'Accueil (Command Center).
  *
- * - Adaptatif : 2 modules par ligne, 1 seule colonne sous 340 dp, contenu centré et plafonné
- *   à 840 dp sur tablette / pliable pour ne jamais s'étirer.
+ * - Sans défilement sur un téléphone courant : la citation prend la place restante et défile dans sa
+ *   propre carte. Contenu plafonné à 840 dp sur tablette.
  * - Aucune mention de classe ou de niveau (rôle du Profil), aucun emoji, aucune donnée en dur :
  *   tout vient de [DashboardUiState] (série, révisions, examen, citation, message du coach publiés
  *   par l'admin) ou du catalogue de badges (paliers de série). Seules les phrases du coach ont un
@@ -209,24 +175,25 @@ fun AccueilScreen(
             .fillMaxSize()
             .background(KalynoBackground)
     ) {
-        val columns = if (maxWidth < 340.dp) 1 else 2
         val wide = maxWidth >= 600.dp
-        val gap = if (wide) 18.dp else 14.dp
+        // Écran courant : tout tient sans défiler. Très petit écran (ou mode partagé) : on laisse défiler.
+        val fits = maxHeight >= 600.dp
+        val dense = maxHeight < 780.dp
+        val gap = if (dense) 10.dp else 14.dp
         val sidePadding = if (wide) 32.dp else 20.dp
-        // Largeur utile d'une carte : décide si le footer de la citation affiche le bouton shuffle
-        val cardInnerWidth = (minOf(maxWidth, 840.dp) - sidePadding * 2 - gap * (columns - 1)) / columns - 36.dp
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState())),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
                 modifier = Modifier
                     .widthIn(max = 840.dp)
                     .fillMaxWidth()
-                    .padding(horizontal = sidePadding, vertical = 16.dp),
+                    .then(if (fits) Modifier.weight(1f) else Modifier)
+                    .padding(horizontal = sidePadding, vertical = if (dense) 8.dp else 16.dp),
                 verticalArrangement = Arrangement.spacedBy(gap)
             ) {
                 if (!rememberIsOnline()) OfflineBanner()
@@ -242,6 +209,7 @@ fun AccueilScreen(
                 SessionHero(
                     state = state,
                     onReviewUrgent = onReviewUrgent,
+                    dense = dense,
                     onSessionMinutes = onSessionMinutes,
                     onResume = onResumeLastLesson,
                     onExplore = onOpenExplorer,
@@ -270,52 +238,23 @@ fun AccueilScreen(
 
                 state.error?.let { KalynoErrorCard(message = it, onRetry = onRetry) }
 
-                val modules = buildList {
-                    // Les révisions urgentes vivent dans le Dojo (badge de l'onglet) : l'Accueil reste léger
-                    add(HomeModule.PROGRESS)
-                    if (state.dailyQuote != null || !state.quoteReady) add(HomeModule.QUOTE)
-                }
+                ProgressStrip(
+                    masteredCards = state.masteredCards.size,
+                    retentionScore = state.retentionScore,
+                    onOpenDetail = onOpenProgress,
+                    modifier = Modifier.entrance(3)
+                )
 
-                // Grille maison : modules pleine largeur ou par paires, de même hauteur dans une ligne.
-                homeRows(modules, columns, wide).forEach { rowModules ->
-                    Row(
+                if (state.dailyQuote != null || !state.quoteReady) {
+                    QuoteModule(
+                        state = state,
+                        onShuffle = onShuffleQuote,
+                        onToggleFavorite = onToggleFavoriteQuote,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(IntrinsicSize.Max),
-                        horizontalArrangement = Arrangement.spacedBy(gap)
-                    ) {
-                        rowModules.forEach { module ->
-                            val slot = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .entrance(3 + modules.indexOf(module))
-                            when (module) {
-                                HomeModule.QUOTE -> QuoteModule(
-                                    state = state,
-                                    onShuffle = onShuffleQuote,
-                                    onToggleFavorite = onToggleFavoriteQuote,
-                                    showShuffle = cardInnerWidth >= 140.dp,
-                                    modifier = slot
-                                )
-                                HomeModule.URGENT -> UrgentReviewModule(
-                                    total = state.urgentTotal,
-                                    topics = state.urgentTopics,
-                                    loading = state.loading,
-                                    onReview = onReviewUrgent,
-                                    modifier = slot,
-                                    waiting = state.waiting
-                                )
-                                HomeModule.PROGRESS -> ProgressModule(
-                                    masteredCount = state.masteredCount,
-                                    retentionScore = state.retentionScore,
-                                    masteredCards = state.masteredCards,
-                                    loading = state.loading,
-                                    onOpenDetail = onOpenProgress,
-                                    modifier = slot
-                                )
-                            }
-                        }
-                    }
+                            .then(if (fits) Modifier.weight(1f) else Modifier.height(200.dp))
+                            .entrance(4)
+                    )
                 }
             }
         }
@@ -527,7 +466,8 @@ private fun SessionHero(
     onSessionMinutes: (Int) -> Unit,
     onResume: (LastLessonUi) -> Unit,
     onExplore: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    dense: Boolean = false
 ) {
     val urgent = state.urgentTotal
     val lastLesson = state.lastLesson
@@ -586,7 +526,7 @@ private fun SessionHero(
                     )
                 }
         )
-        Column(modifier = Modifier.padding(22.dp)) {
+        Column(modifier = Modifier.padding(if (dense) 16.dp else 22.dp)) {
             Text(
                 text = "TA SESSION DU JOUR",
                 color = Color.White.copy(alpha = 0.8f),
@@ -598,11 +538,11 @@ private fun SessionHero(
             Text(
                 text = title,
                 color = Color.White,
-                fontSize = 26.sp,
-                lineHeight = 30.sp,
+                fontSize = if (dense) 21.sp else 26.sp,
+                lineHeight = if (dense) 25.sp else 30.sp,
                 fontWeight = FontWeight.ExtraBold
             )
-            if (subtitle != null) {
+            if (subtitle != null && !dense) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = subtitle,
@@ -628,11 +568,11 @@ private fun SessionHero(
                 Spacer(Modifier.height(6.dp))
                 SessionLengthPicker(selected = state.sessionMinutes, onSelect = onSessionMinutes, onDark = true)
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(if (dense) 12.dp else 18.dp))
             KalynoPrimaryButton(
                 label = cta,
                 onClick = action,
-                height = 52.dp,
+                height = if (dense) 46.dp else 52.dp,
                 container = KalynoLightBlue,
                 content = SunInk
             )
@@ -749,7 +689,7 @@ private fun ExamStrip(
                     color = KalynoMuted,
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
-                    maxLines = 3,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }

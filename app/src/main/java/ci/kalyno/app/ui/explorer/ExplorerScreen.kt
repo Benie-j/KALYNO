@@ -40,11 +40,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -117,7 +113,6 @@ fun ExplorerScreen(
     val ui by viewModel.state.collectAsStateWithLifecycle()
 
     var showLeaderboard by rememberSaveable { mutableStateOf(false) }
-    var showPsy by rememberSaveable { mutableStateOf(false) }
     // Hissé ici pour retrouver la même position de scroll en revenant de la liste des leçons
     val homeScroll = rememberScrollState()
 
@@ -160,8 +155,9 @@ fun ExplorerScreen(
         }
     }
 
-    if (showPsy && levelId == "TLE_A3") {
-        ci.kalyno.app.ui.psy.PsyTestsScreen(levelId) { showPsy = false }
+    if (showLeaderboard) {
+        BackHandler { showLeaderboard = false }
+        LeaderboardScreen(levelLabel = Levels.label(levelId), onBack = { showLeaderboard = false })
         return
     }
 
@@ -182,8 +178,7 @@ fun ExplorerScreen(
                 scroll = homeScroll,
                 onStart = start,
                 onOpenLesson = { viewModel.onLessonClick(it) },
-                onOpenLeaderboard = { showLeaderboard = true },
-                onOpenPsy = { showPsy = true }
+                onOpenLeaderboard = { showLeaderboard = true }
             )
 
             is ExplorerRoute.DisciplineLessons -> {
@@ -247,26 +242,6 @@ fun ExplorerScreen(
         }
     }
 
-    if (showLeaderboard) {
-        AlertDialog(
-            onDismissRequest = { showLeaderboard = false },
-            confirmButton = {
-                TextButton(onClick = { showLeaderboard = false }) {
-                    Text("OK", color = KalynoBlue, fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            title = { Text("Classement en direct", fontWeight = FontWeight.ExtraBold) },
-            text = {
-                Text(
-                    "Le classement inter-classes s'ouvrira avec le premier tournoi publié par ton école. " +
-                        "Continue à t'entraîner : ta progression comptera !"
-                )
-            },
-            containerColor = KalynoSurface
-        )
-    }
-}
-
 // ===========================================================================
 // ACCUEIL EXPLORER v3 : Mission du jour -> Recherche -> Disciplines (liste verticale) -> Résultats
 // ===========================================================================
@@ -279,14 +254,11 @@ private fun ExplorerHome(
     scroll: ScrollState,
     onStart: (ExplorerChapter) -> Unit,
     onOpenLesson: (ExplorerChapter) -> Unit,
-    onOpenLeaderboard: () -> Unit,
-    onOpenPsy: () -> Unit
+    onOpenLeaderboard: () -> Unit
 ) {
     val context = LocalContext.current
     // Lue à chaque retour sur l'accueil Explorer : reflète la série réelle du compte
     val streak = remember { StreakStore(context.applicationContext).current() }
-    val searching = ui.query.isNotBlank()
-
     val overallProgress = remember(ui.chapters) {
         val total = ui.chapters.sumOf { it.questionCount }
         if (total == 0) 0f else ui.chapters.sumOf { it.discovered }.toFloat() / total
@@ -313,18 +285,12 @@ private fun ExplorerHome(
         ExplorerTopBar(onOpenLeaderboard = onOpenLeaderboard, modifier = Modifier.entrance(index = 0))
         Spacer(Modifier.height(16.dp))
 
-        if (levelId == "TLE_A3") {
-            ci.kalyno.app.ui.components.KalynoCard(
-                onClick = onOpenPsy,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)
-            ) {
-                androidx.compose.material3.Text("Préparation CAFOP-IA CIV", fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
-                androidx.compose.material3.Text("Tests psychotechniques et questionnaires de personnalité ›")
-            }
-        }
+        CompetitionCard(
+            onClick = onOpenLeaderboard,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+        )
 
-        // En cours : masquée pendant une recherche pour laisser la place aux résultats
-        AnimatedVisibility(visible = !searching && ui.chapters.isNotEmpty()) {
+        AnimatedVisibility(visible = ui.chapters.isNotEmpty()) {
             InProgressHero(
                 streak = streak,
                 progress = overallProgress,
@@ -334,7 +300,7 @@ private fun ExplorerHome(
             )
         }
 
-        AnimatedVisibility(visible = !searching && ui.banners.isNotEmpty()) {
+        AnimatedVisibility(visible = ui.banners.isNotEmpty()) {
             HeroBannerCarousel(
                 banners = ui.banners,
                 chapters = ui.chapters,
@@ -343,14 +309,7 @@ private fun ExplorerHome(
             )
         }
 
-        // Recherche : au-dessus des disciplines, pour retrouver un cours ou une leçon
-        SearchField(
-            value = ui.query,
-            onValueChange = viewModel::onQueryChange,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 18.dp).entrance(index = 2)
-        )
-
-        AnimatedVisibility(visible = !searching && (ui.loading || ui.disciplines.isNotEmpty())) {
+        AnimatedVisibility(visible = (ui.loading || ui.disciplines.isNotEmpty())) {
             DisciplineList(
                 disciplines = ui.disciplines,
                 progressById = progressByDiscipline,
@@ -381,8 +340,6 @@ private fun ExplorerHome(
             }
         }
 
-        val visible = ui.visibleChapters
-
         when {
             // Le chargement est déjà montré par la liste des disciplines
             ui.loading -> Unit
@@ -399,170 +356,7 @@ private fun ExplorerHome(
                 text = "Tes profs préparent de nouveaux parcours pour toi. Reviens vite, on est ensemble."
             )
 
-            visible.isEmpty() -> KalynoIconEmptyState(
-                icon = "search",
-                title = "Rien trouvé",
-                text = "Essaie un autre mot-clé ou une autre matière, ça va sortir."
-            )
-
-            searching -> SearchResultsBlock(chapters = visible, onStart = onStart, onOpen = onOpenLesson)
-
             else -> Unit
         }
     }
 }
-
-// ===========================================================================
-// RECHERCHE
-// ===========================================================================
-
-@Composable
-private fun SearchField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val keyboard = LocalSoftwareKeyboardController.current
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth().height(52.dp),
-        singleLine = true,
-        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = ci.kalyno.app.ui.theme.KalynoFont, fontSize = 14.sp),
-        shape = RoundedCornerShape(18.dp),
-        placeholder = { Text("Rechercher un cours ou une leçon…", color = KalynoMuted, fontSize = 14.sp) },
-        leadingIcon = { KalynoSvgIcon(name = "search", size = 18.dp, tint = KalynoMuted) },
-        trailingIcon = {
-            if (value.isNotEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable { onValueChange("") }
-                        .padding(10.dp)
-                ) {
-                    KalynoSvgIcon(name = "x", size = 16.dp, tint = KalynoMuted)
-                }
-            }
-        },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = KalynoSurface,
-            unfocusedContainerColor = KalynoSurface,
-            focusedBorderColor = KalynoBlue,
-            unfocusedBorderColor = KalynoOutline,
-            cursorColor = KalynoBlue,
-            focusedTextColor = KalynoText,
-            unfocusedTextColor = KalynoText
-        )
-    )
-}
-
-// ===========================================================================
-// COMMUNAUTÉ (conservée ; accessible via le trophée de l'en-tête)
-// ===========================================================================
-
-
-/** Bannière "Tournoi Inter-Classes" : mini-graphique de progression par matière + accès classement. */
-@Composable
-private fun CommunityBanner(
-    progress: List<SubjectProgress>,
-    levelLabel: String,
-    onOpenLeaderboard: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(24.dp)
-    val haptic = rememberHaptic()
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(KalynoBlue, KalynoTealDark)))
-            .padding(20.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(KalynoAmberSoft),
-                contentAlignment = Alignment.Center
-            ) {
-                KalynoSvgIcon(name = "trophy", size = 28.dp, tint = KalynoAmberDeep)
-            }
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text(
-                    text = "Tournoi Inter-Classes",
-                    color = Color.White,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    text = "Représente ta classe · $levelLabel",
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 13.sp
-                )
-            }
-        }
-
-        if (progress.isNotEmpty()) {
-            Spacer(Modifier.height(18.dp))
-            Text(
-                text = "TA PROGRESSION",
-                color = Color.White.copy(alpha = 0.8f),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.sp
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                progress.take(5).forEach { subject ->
-                    val barHeight by animateDpAsState(
-                        targetValue = 8.dp + 56.dp * subject.progress.coerceIn(0f, 1f),
-                        label = "bar"
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(barHeight)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color.White.copy(alpha = 0.92f))
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        KalynoSvgIcon(name = iconAssetFor(subject.iconKey), size = 18.dp, tint = Color.White)
-                    }
-                }
-            }
-        }
-
-        Spacer(Modifier.height(18.dp))
-        Text(
-            text = "VOIR LE CLASSEMENT",
-            color = KalynoBlue,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 0.5.sp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(KalynoSurface)
-                .clickable {
-                    haptic()
-                    onOpenLeaderboard()
-                }
-                .padding(vertical = 15.dp),
-            textAlign = TextAlign.Center
-        )
-    }
-}
-

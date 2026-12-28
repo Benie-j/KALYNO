@@ -260,136 +260,34 @@ private fun TopicBar(topic: UrgentTopic, biggest: Int) {
     }
 }
 
-// ---------- Carte Progression : maîtrise, paliers et rétention (moteur de révision) ----------
+// ---------- Bandeau Progression : une seule ligne, le détail est dans « Ma progression » ----------
 
 @Composable
-internal fun ProgressModule(
-    masteredCount: Int?,
+internal fun ProgressStrip(
+    masteredCards: Int,
     retentionScore: Float?,
-    masteredCards: List<MasteredCard> = emptyList(),
-    loading: Boolean,
     modifier: Modifier = Modifier,
     onOpenDetail: () -> Unit = {}
 ) {
-    val haptic = LocalHapticFeedback.current
-    val hasData = masteredCount != null || retentionScore != null
-    // Même unité et même source que « Ton niveau de maîtrise » dans Ma progression : les cartes
-    val tiers = masteredCards.groupingBy { it.tier }.eachCount()
-
     KalynoCard(
-        modifier = modifier,
-        // La carte ouvre toujours la page « Ma progression » (historique complet), même sans statistiques
-        onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-            onOpenDetail()
-        }
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        contentPadding = 12.dp,
+        onClick = onOpenDetail
     ) {
-        ModuleHeader(icon = "target", title = "Ma progression")
-        Spacer(Modifier.height(14.dp))
-        if (!hasData) {
-            if (loading) {
-                SkeletonLines()
-            } else {
-                Text(
-                    text = "Tes statistiques apparaîtront après tes premières révisions.",
-                    color = KalynoMuted,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp
-                )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(KalynoBlueSoft),
+                contentAlignment = Alignment.Center
+            ) { KalynoSvgIcon(name = "target", size = 20.dp, tint = KalynoBlue) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Ma progression", color = KalynoText, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                val cards = if (masteredCards <= 1) "$masteredCards carte maîtrisée" else "$masteredCards cartes maîtrisées"
+                val retention = retentionScore?.let { " · ${(it.coerceIn(0f, 1f) * 100).roundToInt()}% de rétention" }.orEmpty()
+                Text(cards + retention, color = KalynoMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-        } else {
-            if (masteredCount != null) {
-                val shownMastered = rememberCountUp(masteredCards.size, durationMillis = 900)
-                Text(
-                    text = shownMastered.toString(),
-                    color = KalynoText,
-                    fontSize = 34.sp,
-                    lineHeight = 36.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    text = if (masteredCards.size == 1) "carte maîtrisée" else "cartes maîtrisées",
-                    color = KalynoMuted,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                if (masteredCount > 0) {
-                    Text(
-                        text = if (masteredCount == 1) "dans 1 notion commencée" else "dans $masteredCount notions commencées",
-                        color = KalynoMuted,
-                        fontSize = 11.sp
-                    )
-                }
-                if (tiers.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TierCount("check-circle", tiers[MasteryTier.SOLIDE] ?: 0, KalynoCorrectText, KalynoCorrectSoft)
-                        TierCount("target", tiers[MasteryTier.AVANCEE] ?: 0, KalynoBlue, KalynoBlueSoft)
-                        TierCount("trophy", tiers[MasteryTier.EXPERTE] ?: 0, KalynoAmberDeep, KalynoAmberSoft)
-                    }
-                }
-            }
-            if (masteredCount != null && retentionScore != null) {
-                Spacer(Modifier.height(14.dp))
-            }
-            if (retentionScore != null) {
-                val score = retentionScore.coerceIn(0f, 1f)
-                val shownPercent = rememberCountUp((score * 100).roundToInt(), durationMillis = 1100)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    KalynoRing(progress = score, diameter = 58.dp, strokeWidth = 7.dp) {
-                        Text(
-                            text = "$shownPercent%",
-                            color = KalynoText,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = "rétention estimée",
-                        color = KalynoMuted,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Spacer(Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "Voir le détail",
-                    color = KalynoBlue,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Spacer(Modifier.width(4.dp))
-                KalynoSvgIcon(name = "chevron-right", size = 14.dp, tint = KalynoBlue)
-            }
+            KalynoSvgIcon(name = "chevron-right", size = 18.dp, tint = KalynoBlue)
         }
-    }
-}
-
-/** Nombre de notions d'un palier de maîtrise (solide, avancée, experte) : icône + compte. */
-@Composable
-private fun TierCount(icon: String, count: Int, tint: Color, soft: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(22.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(soft),
-            contentAlignment = Alignment.Center
-        ) {
-            KalynoSvgIcon(name = icon, size = 13.dp, tint = tint)
-        }
-        Spacer(Modifier.width(4.dp))
-        Text(
-            text = count.toString(),
-            color = tint,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.ExtraBold
-        )
     }
 }

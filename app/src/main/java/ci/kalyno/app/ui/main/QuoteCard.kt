@@ -40,6 +40,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -113,7 +115,6 @@ internal fun QuoteModule(
     state: DashboardUiState,
     onShuffle: () -> Unit,
     onToggleFavorite: (DailyQuote) -> Unit,
-    showShuffle: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val quote = state.shuffledQuote ?: state.dailyQuote
@@ -214,14 +215,60 @@ internal fun QuoteModule(
             }
         }
 
-        Column(modifier = Modifier.fillMaxHeight().padding(18.dp)) {
-            ModuleHeader(
-                icon = "lightbulb",
-                title = "Citation du jour",
-                tint = KalynoAmberDeep,
-                container = KalynoAmberSoft
-            )
-            Spacer(Modifier.height(14.dp))
+        Column(modifier = Modifier.fillMaxHeight().padding(14.dp)) {
+            // Titre et actions sur une seule ligne : toute la hauteur restante va au texte
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Citation du jour",
+                    color = KalynoAmberDeep,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (quote != null) {
+                    QuoteActionButton(
+                        icon = if (isFavorite) "heart-filled" else "heart",
+                        label = if (isFavorite) "Retirer des favoris" else "Ajouter aux favoris",
+                        tint = if (isFavorite) KalynoYellow else KalynoMuted,
+                        container = if (isFavorite) KalynoAmberSoft else NeutralChip,
+                        onClick = toggleFavorite,
+                        size = 30.dp,
+                        scale = { pop.value }
+                    )
+                    QuoteActionButton(
+                        icon = "share",
+                        label = "Partager sur WhatsApp",
+                        tint = KalynoBlue,
+                        container = KalynoBlueSoft,
+                        onClick = share,
+                        size = 30.dp
+                    )
+                    QuoteActionButton(
+                        icon = "shuffle",
+                        label = "Autre citation",
+                        tint = KalynoMuted,
+                        container = NeutralChip,
+                        onClick = shuffle,
+                        size = 30.dp,
+                        rotation = { spin.value }
+                    )
+                    QuoteActionButton(
+                        icon = "history",
+                        label = "Historique de la semaine",
+                        tint = KalynoMuted,
+                        container = NeutralChip,
+                        onClick = openHistory,
+                        size = 30.dp
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
 
             if (quote == null) {
                 SkeletonLines()
@@ -230,80 +277,31 @@ internal fun QuoteModule(
                     targetState = quote,
                     transitionSpec = {
                         (fadeIn(tween(240, delayMillis = 90)) + slideInVertically(tween(280)) { it / 5 }) togetherWith
-                            (fadeOut(tween(120)) + slideOutVertically(tween(200)) { -it / 6 }) using
-                            SizeTransform(clip = false)
+                            (fadeOut(tween(120)) + slideOutVertically(tween(200)) { -it / 6 })
                     },
                     label = "quoteSwap",
                     modifier = Modifier.weight(1f)
                 ) { q ->
-                    Column(Modifier.fillMaxWidth()) {
+                    // Une longue citation défile dans la carte, jamais l'écran entier
+                    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                         Text(
                             text = q.text,
                             color = KalynoText,
                             fontFamily = QuoteSerif,
                             fontStyle = FontStyle.Italic,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 16.sp,
-                            lineHeight = 24.sp,
-                            maxLines = 8,
-                            overflow = TextOverflow.Ellipsis
+                            fontSize = 15.sp,
+                            lineHeight = 21.sp
                         )
                         if (q.author != null) {
-                            Spacer(Modifier.height(10.dp))
+                            Spacer(Modifier.height(6.dp))
                             Text(
                                 text = q.author,
                                 color = KalynoMuted,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                fontWeight = FontWeight.Bold
                             )
                         }
-                    }
-                }
-
-                Spacer(Modifier.height(12.dp))
-
-                // Micro-footer d'action : 4 boutons si la place le permet, 3 sur petit écran
-                // (le shuffle reste alors accessible d'un simple toucher sur la carte).
-                Box(Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        QuoteActionButton(
-                            icon = if (isFavorite) "heart-filled" else "heart",
-                            label = if (isFavorite) "Retirer des favoris" else "Ajouter aux favoris",
-                            tint = if (isFavorite) KalynoYellow else KalynoMuted,
-                            container = if (isFavorite) KalynoAmberSoft else NeutralChip,
-                            onClick = toggleFavorite,
-                            scale = { pop.value }
-                        )
-                        QuoteActionButton(
-                            icon = "share",
-                            label = "Partager sur WhatsApp",
-                            tint = KalynoBlue,
-                            container = KalynoBlueSoft,
-                            onClick = share
-                        )
-                        if (showShuffle) {
-                            QuoteActionButton(
-                                icon = "shuffle",
-                                label = "Autre citation",
-                                tint = KalynoMuted,
-                                container = NeutralChip,
-                                onClick = shuffle,
-                                rotation = { spin.value }
-                            )
-                        }
-                        QuoteActionButton(
-                            icon = "history",
-                            label = "Historique de la semaine",
-                            tint = KalynoMuted,
-                            container = NeutralChip,
-                            onClick = openHistory
-                        )
                     }
                 }
             }
