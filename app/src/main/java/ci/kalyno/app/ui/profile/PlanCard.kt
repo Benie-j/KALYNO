@@ -40,7 +40,6 @@ import org.json.JSONObject
 @Composable
 fun PlanCard(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    var showPlans by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(0) }
     val state by produceState<Result<JSONObject>?>(initialValue = null, attempt) {
         value = null
@@ -79,20 +78,10 @@ fun PlanCard(modifier: Modifier = Modifier) {
                 trackColor = KalynoOutline
             )
             Text("Ce crédit sert à toute l'IA, voix comprise.", color = KalynoText, fontSize = 13.sp)
-            Text("Renouvellement le ${status.optString("renews_on")}", color = KalynoMuted, fontSize = 12.sp)
-            TextButton(onClick = { showPlans = true }) {
-                Text("Voir les formules", color = KalynoBlue, fontWeight = FontWeight.ExtraBold)
-            }
+            Text(
+                if (status.optString("access") == "expired") "Accès IA suspendu"
+                else "Valable jusqu'au ${status.optString("renews_on")}", color = KalynoMuted, fontSize = 12.sp)
         }
-    }
-
-    val plans = status?.optJSONArray("plans")
-    if (showPlans && plans != null) {
-        PaywallSheet(
-            plans = plans,
-            currentName = status?.optString("name").orEmpty(),
-            onDismiss = { showPlans = false }
-        )
     }
 }
 
