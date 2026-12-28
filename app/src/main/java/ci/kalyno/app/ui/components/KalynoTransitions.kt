@@ -1,5 +1,14 @@
 package ci.kalyno.app.ui.components
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -19,3 +28,18 @@ fun kalynoPageTransition(direction: Int = 1): ContentTransform =
         slideInHorizontally(tween(340, easing = FastOutSlowInEasing)) { it / 20 * direction }) togetherWith
         (fadeOut(tween(120)) +
             slideOutHorizontally(tween(340, easing = FastOutSlowInEasing)) { -it / 30 * direction })
+
+/** Apparition douce d'un écran : rejouée à chaque changement de [screen], sans recréer le contenu. */
+@Composable
+fun KalynoScreenFade(screen: String, content: @Composable () -> Unit) {
+    val progress = remember(screen) { Animatable(0f) }
+    LaunchedEffect(progress) { progress.animateTo(1f, tween(320, easing = LinearOutSlowInEasing)) }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                alpha = progress.value
+                translationY = (1f - progress.value) * 12.dp.toPx()
+            }
+    ) { content() }
+}

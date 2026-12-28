@@ -14,6 +14,7 @@ import ci.kalyno.app.data.faq.FaqRepository
 import ci.kalyno.app.data.auth.findActivity
 import ci.kalyno.app.ui.auth.AuthViewModel
 import ci.kalyno.app.ui.challenge.ChallengeScreen
+import ci.kalyno.app.ui.components.KalynoScreenFade
 import ci.kalyno.app.ui.home.HomeScreen
 import ci.kalyno.app.ui.auth.KalynoAuthScreen
 import ci.kalyno.app.ui.main.MainScreen
@@ -81,6 +82,16 @@ fun KalynoApp() {
     }
     val accountLabel = if (auth.signedIn) (authStore.userEmail() ?: authStore.userName()) else null
 
+    val screenKey = when {
+        showLogin -> "login"
+        current == null -> "level"
+        name == null -> "nickname"
+        !demoDone && !skipDemo -> "demo"
+        !auth.signedIn -> "registration"
+        else -> "main"
+    }
+
+    KalynoScreenFade(screenKey) {
     when {
         showLogin -> {
             BackHandler {
@@ -184,5 +195,6 @@ fun KalynoApp() {
             onLogoutClick = { authViewModel.signOut() }
           )
         }
+    }
     }
 }

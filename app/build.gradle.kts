@@ -48,7 +48,7 @@ android {
 
     defaultConfig {
         applicationId = "ci.kalyno.app"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 36
         versionCode = gitCommitCount
         versionName = "1.0.$gitCommitCount"
@@ -109,6 +109,6 @@ dependencies {
     testImplementation("org.json:json:20260814")
 
 
-implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
+implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
 implementation("com.google.firebase:firebase-messaging")
 }
