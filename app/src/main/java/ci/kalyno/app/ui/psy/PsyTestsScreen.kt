@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.psy
 
+import ci.kalyno.app.ui.components.kalynoPageTransition
 import ci.kalyno.app.ui.theme.KalynoSurface
 import ci.kalyno.app.ui.icons.KalynoSvgIcon
 import ci.kalyno.app.ui.theme.KalynoMuted
@@ -232,8 +233,7 @@ internal fun PsyTestsScreen(levelId: String, onBack: () -> Unit) {
             modifier = Modifier.fillMaxSize().background(Page),
             transitionSpec = {
                 val dir = if (depth(targetState) > depth(initialState)) 1 else -1
-                (slideInHorizontally(tween(300)) { it / 4 * dir } + fadeIn(tween(300))) togetherWith
-                    (slideOutHorizontally(tween(300)) { -it / 6 * dir } + fadeOut(tween(180)))
+                kalynoPageTransition(dir)
             },
             label = "psyRoute"
         ) { current ->
@@ -558,8 +558,7 @@ private fun TestRunner(api: PsyApi, levelId: String, category: String, test: JSO
             targetState = index,
             transitionSpec = {
                 val dir = if (targetState > initialState) 1 else -1
-                (slideInHorizontally(tween(320)) { it / 2 * dir } + fadeIn(tween(320))) togetherWith
-                    (slideOutHorizontally(tween(260)) { -it / 2 * dir } + fadeOut(tween(200)))
+                kalynoPageTransition(dir)
             },
             label = "psyQuestion"
         ) { i ->

@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.explorer
 
+import ci.kalyno.app.ui.components.kalynoPageTransition
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -169,8 +170,7 @@ fun ExplorerScreen(
         transitionSpec = {
             val forward = targetState.depth > initialState.depth
             val dir = if (forward) 1 else -1
-            (slideInHorizontally(tween(300)) { it / 4 * dir } + fadeIn(tween(300))) togetherWith
-                (slideOutHorizontally(tween(300)) { -it / 6 * dir } + fadeOut(tween(180)))
+            kalynoPageTransition(dir)
         },
         label = "explorerRoute"
     ) { route ->

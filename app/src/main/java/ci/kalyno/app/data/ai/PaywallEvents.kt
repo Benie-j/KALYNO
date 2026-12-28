@@ -2,7 +2,7 @@ package ci.kalyno.app.data.ai
 
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Demandes d'ouverture de la fiche des formules. */
+/** Signale qu'une fonction IA est indisponible. */
 object PaywallEvents {
     val title = MutableStateFlow<String?>(null)
 
@@ -11,7 +11,7 @@ object PaywallEvents {
     fun welcome() { title.value = WELCOME }
 
     /** Vrai pour le gratuit comme pour un abonnement. */
-    const val EXHAUSTED = "Ton crédit IA est terminé. La date de renouvellement est sur la fiche des formules."
+    const val EXHAUSTED = "Ton crédit IA est terminé. Ta progression est conservée."
 
     fun report(code: String) {
         when (code) {

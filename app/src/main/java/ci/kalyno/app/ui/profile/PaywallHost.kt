@@ -1,29 +1,22 @@
 package ci.kalyno.app.ui.profile
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ci.kalyno.app.data.ai.PaywallEvents
-import org.json.JSONObject
 
-/** Ouvre la feuille des formules par-dessus n'importe quel écran. */
+/** Informe que la fonction est indisponible. Aucun achat ni renvoi vers un achat depuis l'application. */
 @Composable
 fun PaywallHost() {
     val title by PaywallEvents.title.collectAsStateWithLifecycle()
     val current = title ?: return
-    val context = LocalContext.current
-    val status by produceState<JSONObject?>(initialValue = null, current) {
-        value = fetchAiStatus(context).getOrNull()
-    }
-    val data = status ?: return
-    val plans = data.optJSONArray("plans") ?: return
-    PaywallSheet(
-        plans = plans,
-        currentName = data.optString("name"),
-        onDismiss = { PaywallEvents.title.value = null },
-        title = current,
-        subtitle = if (current == PaywallEvents.WELCOME) "Ton compte est prêt. Voici ce que chaque formule t'apporte."
-            else "Ton crédit revient le ${data.optString("renews_on")}.",
-        dismissLabel = if (current == PaywallEvents.WELCOME) "Continuer gratuitement" else "Plus tard"
+    val close = { PaywallEvents.title.value = null }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(current) },
+        text = { Text(if (current == PaywallEvents.WELCOME) "Ton essai gratuit de 7 jours commence." else "Tes leçons et ta progression restent disponibles.") },
+        confirmButton = { TextButton(onClick = close) { Text("D'accord") } }
     )
 }
