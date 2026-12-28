@@ -1,8 +1,5 @@
 package ci.kalyno.app.ui.explorer
 
-import android.net.Uri
-import android.widget.MediaController
-import android.widget.VideoView
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -36,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -58,7 +54,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -183,10 +178,6 @@ private fun LessonReader(
     val rows = remember(chapter, sessionId) { if (sessionId == null) buildLessonRows(chapter) else buildSessionRows(chapter, sessionId) }
     val hasComplement = sessionId == null && !chapter.complement.isNullOrBlank()
     val revealed = remember(chapter.id) { HashSet<String>() }
-    // Vidéo pédagogique : uniquement dans la vue complète (pas dans une séance isolée).
-    val videoUrl = remember(chapter, sessionId) {
-        if (sessionId == null) chapter.capsules.firstNotNullOfOrNull { it.videoUrl?.takeIf { url -> url.isNotBlank() } } else null
-    }
 
     // Une page par bloc ; l'en-tête d'une séance est affiché au-dessus de son premier bloc.
     val pages = remember(rows, hasComplement) {
@@ -342,10 +333,6 @@ private fun LessonReader(
                         if (index == 0) {
                             LessonHero(chapter)
                             Spacer(Modifier.height(20.dp))
-                            if (videoUrl != null) {
-                                LessonVideoPlayer(url = videoUrl)
-                                Spacer(Modifier.height(20.dp))
-                            }
                         }
                         when (page) {
                             is LessonPage.Block -> {
@@ -663,33 +650,4 @@ private fun LessonHero(chapter: ExplorerChapter) {
             }
         }
     }
-}
-
-
-/** Lecteur de la vidéo pédagogique (VideoView + MediaController) ; la lecture est arrêtée à la fermeture de l'écran. */
-@Composable
-private fun LessonVideoPlayer(url: String) {
-    val context = LocalContext.current
-    val videoView = remember(url) { VideoView(context) }
-    DisposableEffect(videoView) {
-        onDispose {
-            videoView.stopPlayback()
-        }
-    }
-    AndroidView(
-        factory = {
-            videoView.apply {
-                val controller = MediaController(context)
-                controller.setAnchorView(this)
-                setMediaController(controller)
-                setVideoURI(Uri.parse(url))
-                setOnPreparedListener { seekTo(1) }
-            }
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(220.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.Black)
-    )
 }

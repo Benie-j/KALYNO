@@ -69,7 +69,6 @@ import ci.kalyno.app.ui.report.ReportTarget
 import ci.kalyno.app.ui.report.rememberReportLayerState
 import ci.kalyno.app.data.reports.ReportRepository
 import ci.kalyno.app.ui.report.MyReportsScreen
-import ci.kalyno.app.ui.components.KalynoScreenFade
 
 private data class TabItem(val icon: String, val label: String)
 
@@ -188,15 +187,6 @@ fun MainScreen(
     }
     val session = state.session
 
-    val screenKey = when {
-        session != null -> "session"
-        myReportsOpen -> "reports"
-        faqOpen -> "faq"
-        progressOpen -> "progress"
-        else -> "tabs"
-    }
-
-    KalynoScreenFade(screenKey) {
     if (session != null) {
         BackHandler { viewModel.closeSession(false) }
         DojoSessionScreen(
@@ -234,14 +224,7 @@ fun MainScreen(
             masteredCards = state.masteredCards,
             masteredNotions = state.masteredNotions,
             readiness = state.readiness,
-            examLabel = state.examLabel,
-            dueCards = state.urgentTotal,
-            waiting = state.waiting,
-            streak = state.streak,
-            streakDoneToday = state.streakDoneToday,
-            streakShields = state.streakShields,
-            subjectProgress = state.subjectProgress,
-            onReview = viewModel::startUrgentReview
+            examLabel = state.examLabel
         )
     } else {
         BackHandler(enabled = tab != 0) {
@@ -337,7 +320,6 @@ fun MainScreen(
                 }
             }
         }
-    }
     }
 }
 

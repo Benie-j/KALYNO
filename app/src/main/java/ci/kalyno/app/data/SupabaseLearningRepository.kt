@@ -153,9 +153,7 @@ data class LearningCapsule(
     /** Séance de la leçon à laquelle appartient le bloc ; null = bloc hors séance (leçons créées avant les séances). */
     val sessionId: String? = null,
     /** Figures du bloc, dans l'ordre d'affichage (vide si aucune ou si la vue `capsule_figures_v` n'existe pas encore). */
-    val figures: List<LearningFigure> = emptyList(),
-    /** URL d'une vidéo pédagogique (Supabase Storage) ; null si aucune ou si la colonne `video_url` n'existe pas encore. */
-    val videoUrl: String? = null
+    val figures: List<LearningFigure> = emptyList()
 )
 
 /** Séance d'une leçon (Séance 1, Séance 2…) : étape chronologique regroupant plusieurs blocs. */
@@ -237,8 +235,7 @@ class SupabaseLearningRepository {
                                                         it.isBlank() || it.equals("null", ignoreCase = true)
                                                     } ?: "text",
                                                 sessionId = capsule.textOrNull("session_id"),
-                                                figures = figuresByCapsule[capsuleId].orEmpty(),
-                                                videoUrl = capsule.textOrNull("video_url")
+                                                figures = figuresByCapsule[capsuleId].orEmpty()
                                             )
                                         )
                                     }
@@ -465,9 +462,9 @@ class SupabaseLearningRepository {
     private fun JSONObject.textOrNull(key: String): String? =
         optString(key).takeUnless { it.isBlank() || it.equals("null", ignoreCase = true) }
 
-    /** Colonnes que la table `capsules` sait servir : 3 = kind + session_id + video_url, 2 = kind + session_id, 1 = kind, 0 = rien (HTTP 400 = colonne inconnue). */
+    /** Colonnes que la table `capsules` sait servir : 2 = kind + session_id, 1 = kind, 0 = rien (HTTP 400 = colonne inconnue). */
     @Volatile
-    private var capsuleColumnsLevel = 3
+    private var capsuleColumnsLevel = 2
 
     /**
      * Charge les blocs d'une leçon. On demande d'abord `kind` et `session_id` ; si le back-end ne les
@@ -477,7 +474,6 @@ class SupabaseLearningRepository {
         val filter = "&chapter_id=eq.${enc(chapterId)}&order=position.asc"
         while (true) {
             val columns = when (capsuleColumnsLevel) {
-                3 -> "id,title,body,minutes,position,kind,session_id,video_url"
                 2 -> "id,title,body,minutes,position,kind,session_id"
                 1 -> "id,title,body,minutes,position,kind"
                 else -> "id,title,body,minutes,position"
