@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -186,7 +187,6 @@ private fun LessonReader(
     val videoUrl = remember(chapter, sessionId) {
         if (sessionId == null) chapter.capsules.firstNotNullOfOrNull { it.videoUrl?.takeIf { url -> url.isNotBlank() } } else null
     }
-    val videoOffset = if (videoUrl != null) 1 else 0
 
     // Une page par bloc ; l'en-tête d'une séance est affiché au-dessus de son premier bloc.
     val pages = remember(rows, hasComplement) {
@@ -342,6 +342,10 @@ private fun LessonReader(
                         if (index == 0) {
                             LessonHero(chapter)
                             Spacer(Modifier.height(20.dp))
+                            if (videoUrl != null) {
+                                LessonVideoPlayer(url = videoUrl)
+                                Spacer(Modifier.height(20.dp))
+                            }
                         }
                         when (page) {
                             is LessonPage.Block -> {
