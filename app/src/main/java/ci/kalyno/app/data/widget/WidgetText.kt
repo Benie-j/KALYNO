@@ -1,7 +1,8 @@
 package ci.kalyno.app.data.widget
 
 /** Les deux lignes affichées par le widget de l'écran d'accueil. */
-data class WidgetContent(val title: String, val subtitle: String)
+/** [badge] : le chiffre de la pastille ronde (série en cours, « 99+ » au-delà). */
+data class WidgetContent(val badge: String, val title: String, val subtitle: String)
 
 /**
  * Texte du widget, sans aucune dépendance Android (testable sur la JVM).
@@ -13,6 +14,7 @@ object WidgetText {
 
     fun compute(streak: Int, doneToday: Boolean, urgent: Int, hour: Int): WidgetContent {
         val jours = if (streak == 1) "1 jour" else "$streak jours"
+        val badge = if (streak > 99) "99+" else streak.coerceAtLeast(0).toString()
         val cartes = when {
             urgent <= 0 -> null
             urgent == 1 -> "1 carte à revoir"
@@ -20,20 +22,24 @@ object WidgetText {
         }
         return when {
             doneToday -> WidgetContent(
+                badge = badge,
                 title = "Série de $jours",
                 subtitle = cartes?.let { "$it, si tu veux continuer" } ?: "Journée validée. À demain !"
             )
             streak > 0 && hour >= LATE_HOUR -> WidgetContent(
+                badge = badge,
                 title = "Il se fait tard",
                 subtitle = "Sauve ta série de $jours" + (cartes?.let { " · $it" } ?: "")
             )
             streak > 0 -> WidgetContent(
+                badge = badge,
                 title = "Série de $jours",
                 subtitle = cartes ?: "Une leçon ou une session et c'est validé"
             )
             else -> WidgetContent(
-                title = "Lève ton soleil",
-                subtitle = cartes ?: "Commence une leçon aujourd'hui"
+                badge = badge,
+                title = "Aucune série en cours",
+                subtitle = cartes ?: "Une leçon aujourd'hui et ta série démarre"
             )
         }
     }
