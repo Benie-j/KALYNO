@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.progress
 
+import ci.kalyno.app.ui.components.kalynoPageTransition
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -134,8 +135,7 @@ fun ProgressHistoryScreen(
         targetState = section,
         transitionSpec = {
             val dir = if (targetState != ProgressSection.HUB) 1 else -1
-            (slideInHorizontally(tween(300)) { it / 4 * dir } + fadeIn(tween(300))) togetherWith
-                (slideOutHorizontally(tween(300)) { -it / 6 * dir } + fadeOut(tween(180)))
+            kalynoPageTransition(dir)
         },
         label = "progressSection"
     ) { current ->

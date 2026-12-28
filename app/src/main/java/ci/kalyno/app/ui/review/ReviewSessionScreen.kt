@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.review
 
+import ci.kalyno.app.ui.components.kalynoPageTransition
 import ci.kalyno.app.ui.theme.KalynoSurface
 import ci.kalyno.app.ui.theme.KalynoAmberBorder
 import androidx.compose.animation.AnimatedContent
@@ -133,8 +134,7 @@ fun ReviewSessionScreen(
                 .weight(1f)
                 .fillMaxWidth(),
             transitionSpec = {
-                (slideInHorizontally(tween(320)) { it / 2 } + fadeIn(tween(320))) togetherWith
-                    (slideOutHorizontally(tween(260)) { -it / 2 } + fadeOut(tween(200)))
+                kalynoPageTransition()
             },
             label = "dojoCard"
         ) { i ->

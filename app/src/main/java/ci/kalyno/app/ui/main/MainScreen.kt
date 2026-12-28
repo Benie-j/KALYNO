@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.main
 
+import ci.kalyno.app.ui.components.kalynoPageTransition
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.lifecycle.Lifecycle
@@ -322,6 +323,6 @@ fun MainScreen(
     }
 }
 
-/** Transition entre onglets : fondu + léger glissement dans le sens de la navigation. */
+/** Transition entre onglets, dans le sens de la navigation. */
 private fun tabTransition(from: Int, to: Int): ContentTransform =
-    fadeIn(tween(150)) togetherWith fadeOut(tween(90))
+    kalynoPageTransition(if (to > from) 1 else -1)
