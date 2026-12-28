@@ -428,7 +428,7 @@ private fun SearchField(
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth().height(52.dp),
         singleLine = true,
-        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
+        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = ci.kalyno.app.ui.theme.KalynoFont, fontSize = 14.sp),
         shape = RoundedCornerShape(18.dp),
         placeholder = { Text("Rechercher un cours ou une leçon…", color = KalynoMuted, fontSize = 14.sp) },
         leadingIcon = { KalynoSvgIcon(name = "search", size = 18.dp, tint = KalynoMuted) },

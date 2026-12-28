@@ -8,7 +8,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.Typography
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import ci.kalyno.app.R
 
 /**
  * Mode clair / sombre automatique (suit le réglage du téléphone).
@@ -57,6 +65,38 @@ private val DarkColors = darkColorScheme(
     outline = Color(0xFF2E3C5E)
 )
 
+/** Police de l'application (Lexend, licence OFL), embarquée pour fonctionner hors connexion. */
+val KalynoFont = FontFamily(
+    Font(R.font.lexend_regular, FontWeight.Normal),
+    Font(R.font.lexend_medium, FontWeight.Medium),
+    Font(R.font.lexend_semibold, FontWeight.SemiBold),
+    Font(R.font.lexend_bold, FontWeight.Bold),
+    Font(R.font.lexend_extrabold, FontWeight.ExtraBold)
+)
+
+private val KalynoTypography = Typography().run {
+    Typography(
+        displayLarge = displayLarge.copy(fontFamily = KalynoFont),
+        displayMedium = displayMedium.copy(fontFamily = KalynoFont),
+        displaySmall = displaySmall.copy(fontFamily = KalynoFont),
+        headlineLarge = headlineLarge.copy(fontFamily = KalynoFont),
+        headlineMedium = headlineMedium.copy(fontFamily = KalynoFont),
+        headlineSmall = headlineSmall.copy(fontFamily = KalynoFont),
+        titleLarge = titleLarge.copy(fontFamily = KalynoFont),
+        titleMedium = titleMedium.copy(fontFamily = KalynoFont),
+        titleSmall = titleSmall.copy(fontFamily = KalynoFont),
+        bodyLarge = bodyLarge.copy(fontFamily = KalynoFont),
+        bodyMedium = bodyMedium.copy(fontFamily = KalynoFont),
+        bodySmall = bodySmall.copy(fontFamily = KalynoFont),
+        labelLarge = labelLarge.copy(fontFamily = KalynoFont),
+        labelMedium = labelMedium.copy(fontFamily = KalynoFont),
+        labelSmall = labelSmall.copy(fontFamily = KalynoFont)
+    )
+}
+
+/** Taille des cartes, marges et icônes (1 = taille d'origine). Le texte garde sa taille. */
+private const val UI_SCALE = 0.92f
+
 @Composable
 fun KalynoTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
@@ -64,6 +104,12 @@ fun KalynoTheme(content: @Composable () -> Unit) {
     KalynoThemeState.isDark = dark
     MaterialTheme(
         colorScheme = if (dark) DarkColors else LightColors,
-        content = content
-    )
+        typography = KalynoTypography
+    ) {
+        val density = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(density.density * UI_SCALE, density.fontScale / UI_SCALE),
+            content = content
+        )
+    }
 }

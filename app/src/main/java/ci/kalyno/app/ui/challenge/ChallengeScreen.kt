@@ -588,7 +588,7 @@ private fun ChallengeQuestionCard(
                 singleLine = false,
                 minLines = 2,
                 shape = RoundedCornerShape(16.dp),
-                textStyle = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold),
+                textStyle = TextStyle(fontFamily = ci.kalyno.app.ui.theme.KalynoFont, fontSize = 20.sp, fontWeight = FontWeight.Bold),
                 placeholder = {
                     Text(
                         "Écris ta réponse ici…",

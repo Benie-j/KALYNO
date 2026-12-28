@@ -428,7 +428,7 @@ private fun FrontFace(
                     enabled = enabled,
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
-                    textStyle = androidx.compose.ui.text.TextStyle(
+                    textStyle = androidx.compose.ui.text.TextStyle(fontFamily = ci.kalyno.app.ui.theme.KalynoFont, 
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     ),

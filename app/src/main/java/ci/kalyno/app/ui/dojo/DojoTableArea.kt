@@ -182,7 +182,7 @@ private fun BlankCell(
             enabled = !locked,
             readOnly = locked,
             singleLine = true,
-            textStyle = TextStyle(color = QuizColors.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold),
+            textStyle = TextStyle(fontFamily = ci.kalyno.app.ui.theme.KalynoFont, color = QuizColors.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold),
             cursorBrush = SolidColor(QuizColors.Primary),
             keyboardOptions = KeyboardOptions(imeAction = if (isLast) ImeAction.Done else ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { onNext() }, onDone = { onDone() }),
