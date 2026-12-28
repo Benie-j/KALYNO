@@ -11,9 +11,9 @@ import androidx.compose.ui.graphics.luminance
  */
 
 // Surfaces : cartes, champs, feuilles (blanc en clair, ardoise en sombre)
-val KalynoSurface: Color get() = kc(0xFFFFFFFF, 0xFF17213A)
+val KalynoSurface: Color get() = kc(0xFFFFFFFF, 0xFF14213D)
 // Puces / fonds neutres (ex. #F1F5F9 en clair)
-val KalynoSurfaceVariant: Color get() = kc(0xFFF6ECDC, 0xFF1F2B48)
+val KalynoSurfaceVariant: Color get() = kc(0xFFF6ECDC, 0xFF1B2B52)
 
 // Accent chaleureux : flammes, séries, trophées, indices
 val KalynoAmberSoft: Color get() = kc(0xFFFEF3C7, 0xFF3A2A0B)

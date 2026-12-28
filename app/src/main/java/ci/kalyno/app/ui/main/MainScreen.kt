@@ -76,7 +76,7 @@ private val TABS = listOf(
     TabItem("home", "Accueil"),
     TabItem("brain", "Dojo"),
     TabItem("exercise-spark", "Exercices"),
-    TabItem("book-open", "Explorer"),
+    TabItem("book-open", "Cours"),
     TabItem("user-round", "Profil")
 )
 

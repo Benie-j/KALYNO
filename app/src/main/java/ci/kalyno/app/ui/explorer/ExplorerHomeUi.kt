@@ -106,7 +106,7 @@ internal fun ExplorerTopBar(onOpenLeaderboard: () -> Unit, modifier: Modifier = 
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Explorer",
+                text = "Cours",
                 color = KalynoText,
                 fontSize = 30.sp,
                 lineHeight = 34.sp,

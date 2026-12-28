@@ -1,5 +1,14 @@
 package ci.kalyno.app.ui.profile
 
+import ci.kalyno.app.ui.theme.KalynoBackground
+import ci.kalyno.app.ui.theme.KalynoBlue
+import ci.kalyno.app.ui.theme.KalynoBlueSoft
+import ci.kalyno.app.ui.theme.KalynoDanger
+import ci.kalyno.app.ui.theme.KalynoDangerSoft
+import ci.kalyno.app.ui.theme.KalynoMuted
+import ci.kalyno.app.ui.theme.KalynoOutline
+import ci.kalyno.app.ui.theme.KalynoSurface
+import ci.kalyno.app.ui.theme.KalynoText
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -65,16 +74,16 @@ import kotlinx.coroutines.withContext
 
 /** Couleurs de l'écran Profil (clair, sombre). */
 internal object AccountColors {
-    val Background: Color get() = kc(0xFFF6F7FB, 0xFF0B0A10)
-    val Card: Color get() = kc(0xFFFFFFFF, 0xFF1A1A26)
-    val Line: Color get() = kc(0xFFE2E5EE, 0xFF2D2D3A)
-    val Text: Color get() = kc(0xFF15151F, 0xFFF2F2F5)
-    val Muted: Color get() = kc(0xFF6B6B78, 0xFF9B9BA6)
-    val Blue: Color get() = kc(0xFF1976D2, 0xFF2196F3)
-    val BlueSoft: Color get() = kc(0xFFE3F0FD, 0xFF1B2D47)
-    val Join: Color get() = kc(0xFFEAF2FD, 0xFF1B203A)
-    val Red: Color get() = kc(0xFFD32F2F, 0xFFF44336)
-    val RedSoft: Color get() = kc(0xFFFDEAEA, 0xFF2D1B25)
+    val Background: Color get() = KalynoBackground
+    val Card: Color get() = KalynoSurface
+    val Line: Color get() = KalynoOutline
+    val Text: Color get() = KalynoText
+    val Muted: Color get() = KalynoMuted
+    val Blue: Color get() = KalynoBlue
+    val BlueSoft: Color get() = KalynoBlueSoft
+    val Join: Color get() = KalynoBlueSoft
+    val Red: Color get() = KalynoDanger
+    val RedSoft: Color get() = KalynoDangerSoft
 }
 
 private const val PHOTO_FILE = "profile_photo.jpg"
@@ -125,7 +134,7 @@ internal fun AccountHeader(nickname: String, classLabel: String, onEditNickname:
                     .border(2.dp, AccountColors.BlueSoft, CircleShape)
                     .padding(5.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF004D40)),
+                    .background(Color(0xFF14213D)),
                 contentAlignment = Alignment.Center
             ) {
                 val current = photo
