@@ -178,6 +178,13 @@ interface SrsDao {
     )
     suspend fun masteryRows(studentId: String): List<MasteryRow>
 
+    /** Chaque carte de la classe avec sa matière : avancement par matière. */
+    @Query(
+        "SELECT f.id AS cardId, s.name AS subjectName FROM flashcards f " +
+            "INNER JOIN subjects s ON s.id = f.subjectId WHERE s.filiere = :levelId"
+    )
+    suspend fun subjectCardRows(levelId: String): List<SubjectCardRow>
+
     /** Toutes les cartes étudiées, oubliées comprises : sert à la rétention. */
     @Query(
         "SELECT repetitions, stability, lastReviewedAt FROM card_progress " +
@@ -274,6 +281,8 @@ data class MasteryRow(
     val stability: Double,
     val lastReviewedAt: Long?
 )
+
+data class SubjectCardRow(val cardId: String, val subjectName: String)
 
 /** Exposition de l'élève à une matière : sert à espacer les disciplines dans le Dojo. */
 data class SubjectExposureRow(val subjectId: String, val lastStudiedAt: Long, val reviewCount: Int)
