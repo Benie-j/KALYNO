@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.progress
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -344,7 +345,7 @@ internal fun FlipCard(card: LearnedCardUi) {
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(shape)
-                    .background(KalynoSurface)
+                    .background(KalynoCardBrush)
                     .border(1.dp, KalynoOutline, shape)
                     .padding(16.dp)
             ) {

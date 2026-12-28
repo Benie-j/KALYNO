@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.progress
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import kotlin.math.roundToInt
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.animation.animateColorAsState
@@ -541,7 +542,7 @@ private fun LessonHeader(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(KalynoSurface)
+            .background(KalynoCardBrush)
             .border(1.dp, KalynoOutline, shape)
             .clickable {
                 haptic()
@@ -634,7 +635,7 @@ private fun StatusSegment(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(KalynoSurface)
+            .background(KalynoCardBrush)
             .border(1.dp, KalynoOutline, shape)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -752,7 +753,7 @@ private fun NotionRow(title: String, subtitle: String, count: Int, modifier: Mod
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(KalynoSurface)
+            .background(KalynoCardBrush)
             .border(1.dp, KalynoOutline, RoundedCornerShape(16.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {

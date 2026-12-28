@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.explorer
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -122,7 +123,7 @@ internal fun LeaderboardScreen(levelLabel: String, onBack: () -> Unit) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(KalynoSurface)
+                    Modifier.size(40.dp).clip(CircleShape).background(KalynoCardBrush)
                         .border(1.dp, KalynoOutline, CircleShape).clickable(onClick = onBack),
                     contentAlignment = Alignment.Center
                 ) { KalynoSvgIcon(name = "x", size = 18.dp, tint = KalynoText, contentDescription = "Fermer") }

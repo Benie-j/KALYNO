@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.auth
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -225,7 +226,7 @@ private fun GoogleButton(label: String, isLoading: Boolean, onClick: () -> Unit)
             .fillMaxWidth()
             .height(52.dp)
             .clip(shape)
-            .background(KalynoSurface)
+            .background(KalynoCardBrush)
             .border(1.5.dp, KalynoOutline, shape)
             .clickable(enabled = !isLoading, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
@@ -254,7 +255,7 @@ private fun SecondaryButton(
             .fillMaxWidth()
             .height(52.dp)
             .clip(shape)
-            .background(KalynoSurface)
+            .background(KalynoCardBrush)
             .border(1.5.dp, KalynoOutline, shape)
             .clickable(enabled = enabled, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,

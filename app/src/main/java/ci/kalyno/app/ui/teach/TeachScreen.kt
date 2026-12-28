@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.teach
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -96,7 +97,7 @@ fun TeachScreen(lesson: TeachLesson, onClose: () -> Unit, vm: TeachViewModel = v
     Box(
         Modifier
             .fillMaxSize()
-            .background(KalynoSurface)
+            .background(KalynoCardBrush)
             .statusBarsPadding()
     ) {
         Column(

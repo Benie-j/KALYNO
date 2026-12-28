@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.main
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -93,7 +94,7 @@ fun KalynoBottomBar(
                     spotColor = KalynoShadow
                 )
                 .clip(shape)
-                .background(KalynoSurface)
+                .background(KalynoCardBrush)
                 .border(1.dp, KalynoOutline, shape)
                 .padding(6.dp),
             verticalAlignment = Alignment.CenterVertically,

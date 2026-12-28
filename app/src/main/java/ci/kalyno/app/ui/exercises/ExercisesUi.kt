@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.exercises
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import androidx.compose.runtime.saveable.rememberSaveable
 import ci.kalyno.app.ui.dojo.CalculatorModel
 import ci.kalyno.app.ui.dojo.ScientificCalculatorDialog
@@ -379,7 +380,7 @@ internal fun ExerciseListContent(
                         haptic()
                         onRefresh()
                     }
-                    .background(KalynoSurface)
+                    .background(KalynoCardBrush)
                     .border(1.dp, KalynoOutline, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
@@ -479,7 +480,7 @@ internal fun ExerciseListContent(
                                 haptic()
                                 onOpen(next)
                             }
-                            .background(KalynoSurface)
+                            .background(KalynoCardBrush)
                             .sheen(color = KalynoBlue.copy(alpha = 0.16f))
                             .padding(horizontal = 18.dp, vertical = 10.dp)
                     )
@@ -585,7 +586,7 @@ private fun SegmentedFilter(
             .fillMaxWidth()
             .height(46.dp)
             .clip(shape)
-            .background(KalynoSurface)
+            .background(KalynoCardBrush)
             .border(1.dp, KalynoOutline, shape)
     ) {
         val segment = maxWidth / options.size
@@ -883,7 +884,7 @@ internal fun ExerciseSolveContent(
                                 haptic()
                                 onBack()
                             }
-                            .background(KalynoSurface)
+                            .background(KalynoCardBrush)
                             .border(1.dp, KalynoOutline, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {

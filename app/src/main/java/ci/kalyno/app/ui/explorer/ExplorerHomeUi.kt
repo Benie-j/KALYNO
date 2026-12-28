@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.explorer
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -122,7 +123,7 @@ internal fun ExplorerTopBar(onOpenLeaderboard: () -> Unit, modifier: Modifier = 
             modifier = Modifier
                 .size(46.dp)
                 .clip(CircleShape)
-                .background(KalynoSurface)
+                .background(KalynoCardBrush)
                 .border(1.dp, KalynoOutline, CircleShape)
                 .clickable {
                     haptic()

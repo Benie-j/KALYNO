@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.progress
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import kotlin.math.roundToInt
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.foundation.background
@@ -138,7 +139,7 @@ internal fun MasteredCardItem(card: MasteredCard, modifier: Modifier = Modifier)
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(KalynoSurface)
+            .background(KalynoCardBrush)
             .border(1.dp, KalynoOutline, shape)
             .drawBehind {
                 drawRect(

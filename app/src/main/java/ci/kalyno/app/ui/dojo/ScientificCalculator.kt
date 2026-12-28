@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.dojo
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -160,7 +161,7 @@ fun ScientificCalculatorDialog(
                 .padding(horizontal = 12.dp, vertical = 24.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
-                .background(KalynoSurface)
+                .background(KalynoCardBrush)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState())
         ) {

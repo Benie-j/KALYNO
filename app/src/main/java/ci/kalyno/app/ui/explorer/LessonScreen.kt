@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.explorer
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -429,7 +430,7 @@ private fun TextSizeButton(scale: Float, onClick: () -> Unit) {
         modifier = Modifier
             .height(44.dp)
             .clip(shape)
-            .background(KalynoSurface)
+            .background(KalynoCardBrush)
             .border(1.dp, KalynoOutline, shape)
             .clickable {
                 haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)

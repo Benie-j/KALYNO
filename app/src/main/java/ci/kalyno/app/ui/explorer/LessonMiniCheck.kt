@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.explorer
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -124,7 +125,7 @@ fun MiniCheckCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(KalynoSurface)
+            .background(KalynoCardBrush)
             .border(1.dp, KalynoOutline, shape)
             .clickable {
                 haptic()
@@ -217,7 +218,7 @@ private fun ColumnScope.QuizRun(request: QuizRequest, onResult: (Int) -> Unit, o
             modifier = Modifier
                 .size(44.dp)
                 .clip(closeShape)
-                .background(KalynoSurface)
+                .background(KalynoCardBrush)
                 .border(1.dp, KalynoOutline, closeShape)
                 .clickable {
                     haptic()

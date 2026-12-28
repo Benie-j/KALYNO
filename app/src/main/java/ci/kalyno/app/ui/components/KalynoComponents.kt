@@ -1,5 +1,7 @@
 package ci.kalyno.app.ui.components
 
+import androidx.compose.ui.graphics.SolidColor
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import ci.kalyno.app.ui.theme.KalynoSurface
 import ci.kalyno.app.ui.theme.KalynoShimmerHighlight
 import ci.kalyno.app.ui.theme.KalynoShimmerBase
@@ -126,7 +128,7 @@ fun KalynoCard(
                 ambientColor = KalynoShadow,
                 spotColor = KalynoShadow
             )
-            .background(background, shape)
+            .background(if (background == KalynoSurface) KalynoCardBrush else SolidColor(background), shape)
             .border(1.dp, borderColor, shape)
             .clip(shape)
             .then(clickable)

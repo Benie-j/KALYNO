@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.main
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import ci.kalyno.app.ui.theme.KalynoSurfaceVariant
 import ci.kalyno.app.ui.theme.KalynoSurface
 import android.content.ActivityNotFoundException
@@ -187,7 +188,7 @@ internal fun QuoteModule(
                 scaleY = pressScale
             }
             .shadow(4.dp, shape, ambientColor = KalynoShadow, spotColor = KalynoShadow)
-            .background(KalynoSurface, shape)
+            .background(KalynoCardBrush, shape)
             .border(1.dp, KalynoOutline, shape)
             .clip(shape)
             .combinedClickable(

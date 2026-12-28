@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.explorer
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -309,7 +310,7 @@ private fun RoadmapStep(
 
                 lesson.discovered > 0 -> Box(
                     modifier = nodeModifier
-                        .background(KalynoSurface)
+                        .background(KalynoCardBrush)
                         .border(3.dp, KalynoBlue, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {

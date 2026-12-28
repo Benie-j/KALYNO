@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.progress
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -177,7 +178,7 @@ private fun Panel(content: @Composable androidx.compose.foundation.layout.Column
             .padding(horizontal = SideMargin)
             .fillMaxWidth()
             .clip(shape)
-            .background(KalynoSurface)
+            .background(KalynoCardBrush)
             .border(1.dp, KalynoOutline, shape)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),

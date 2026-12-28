@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.exercises
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.IntrinsicSize
 import ci.kalyno.app.ui.theme.KalynoSurface
@@ -356,7 +357,7 @@ private fun TableCellItem(
         Box(
             modifier = modifier
                 .clip(RoundedCornerShape(12.dp))
-                .background(KalynoSurface)
+                .background(KalynoCardBrush)
                 .border(1.dp, KalynoOutline, RoundedCornerShape(12.dp))
                 .padding(12.dp),
             contentAlignment = Alignment.CenterStart
@@ -462,7 +463,7 @@ internal fun SolveFooter(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(KalynoSurface)
+            .background(KalynoCardBrush)
     ) {
         Box(
             modifier = Modifier

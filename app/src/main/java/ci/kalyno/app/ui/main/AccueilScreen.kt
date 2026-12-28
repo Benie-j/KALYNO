@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.main
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import ci.kalyno.app.ui.theme.KalynoSurface
 import ci.kalyno.app.ui.components.rememberHaptic
 import androidx.compose.ui.semantics.role
@@ -653,7 +654,7 @@ private fun ExamStrip(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(KalynoSurface)
+            .background(KalynoCardBrush)
             .border(1.dp, KalynoOutline, shape)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -705,7 +706,7 @@ private fun CoachNote(text: String, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(KalynoSurface)
+            .background(KalynoCardBrush)
             .border(1.dp, KalynoOutline, shape)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically

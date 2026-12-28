@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.profile
 
+import ci.kalyno.app.ui.theme.KalynoCardBrush
 import ci.kalyno.app.ui.theme.kc
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -133,7 +134,7 @@ fun SettingsCard(
         modifier = modifier
             .fillMaxWidth()
             .shadow(1.dp, shape, ambientColor = CardShadow, spotColor = CardShadow)
-            .background(KalynoSurface, shape)
+            .background(KalynoCardBrush, shape)
             .border(1.dp, KalynoOutline, shape)
             .clip(shape),
         content = content
