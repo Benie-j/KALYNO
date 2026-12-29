@@ -334,10 +334,6 @@ internal fun DisciplineList(
     if (!loading && disciplines.isEmpty()) return
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ExplorerSectionTitle(
-            title = "Disciplines",
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
         Column(
             modifier = Modifier.padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
