@@ -65,11 +65,11 @@ object QuizColors {
     val Background: Color get() = kc(0xFFF7F9FF, 0xFF0A1224)
     val Surface: Color get() = kc(0xFFFFFFFF, 0xFF14213D)
     val Border: Color get() = kc(0xFFD5E0F7, 0xFF2E3C5E)
-    val Primary: Color get() = kc(0xFF14213D, 0xFF5B72B5)
+    val Primary: Color get() = kc(0xFF1E88E5, 0xFF5B72B5)
     val Ink: Color get() = kc(0xFF14213D, 0xFFF4EFE6)
     val Muted: Color get() = kc(0xFF5F6B85, 0xFF9AA6BF)
 
-    val SelectedBg: Color get() = kc(0xFFE8EBF3, 0xFF1C2744)
+    val SelectedBg: Color get() = kc(0xFFE8F3FD, 0xFF1C2744)
     val CorrectBg: Color get() = kc(0xFFECFDF5, 0xFF0F2E24)
     val CorrectBorder: Color get() = kc(0xFF10B981, 0xFF10B981)
     val CorrectText: Color get() = kc(0xFF047857, 0xFF6EE7B7)

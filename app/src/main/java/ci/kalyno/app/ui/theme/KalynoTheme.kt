@@ -60,7 +60,7 @@ internal fun kc(light: Long, dark: Long, sepia: Long): Color =
 
 /** Choisit la couleur selon le mode courant (clair, sombre). */
 internal fun kc(light: Long, dark: Long): Color {
-    val (l, d) = (if (KalynoThemeState.inLesson) LessonBlues[light to dark] else null) ?: (light to dark)
+    val (l, d) = (light to dark)
     return Color(if (KalynoThemeState.isDark) d else l)
 }
 
@@ -71,13 +71,13 @@ private val LessonBlues = mapOf(
     (0xFF14213D to 0xFFF4EFE6) to (0xFF0B1B45 to 0xFFEAF1FF), // texte
     (0xFFFFFFFF to 0xFF14213D) to (0xFFFFFFFF to 0xFF0A1F45), // cartes
     (0xFFD5E0F7 to 0xFF22304F) to (0xFFD5E0F7 to 0xFF1D3A6E), // bordures
-    (0xFFE8EBF3 to 0xFF1C2744) to (0xFFE3ECFF to 0xFF12294F), // bleu doux
+    (0xFFE8F3FD to 0xFF1C2744) to (0xFFE3ECFF to 0xFF12294F), // bleu doux
     (0xFFEAF0FD to 0xFF1B2B52) to (0xFFEAF0FD to 0xFF102A55), // surface secondaire
     (0xFF0A1224 to 0xFF3E5390) to (0xFF04297A to 0xFF0B2E75)  // fin du dégradé
 )
 
 // Palette de marque (clair -> sombre)
-val KalynoBlue: Color get() = kc(0xFF14213D, 0xFF5B72B5)
+val KalynoBlue: Color get() = kc(0xFF1E88E5, 0xFF5B72B5)
 val KalynoLightBlue: Color get() = kc(0xFFF77F00, 0xFFFF9A2E)
 val KalynoGreen: Color get() = kc(0xFF15966A, 0xFF22B07D)
 val KalynoYellow: Color get() = kc(0xFFF59E0B, 0xFFF59E0B)
@@ -86,7 +86,7 @@ val KalynoBackground: Color get() = kc(0xFFF7F9FF, 0xFF0A1224, sepia = 0xFFF4ECD
 val KalynoText: Color get() = kc(0xFF14213D, 0xFFF4EFE6, sepia = 0xFF3B2F1E)
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF14213D),
+    primary = Color(0xFF1E88E5),
     secondary = Color(0xFF15966A),
     tertiary = Color(0xFF7A3E6B),
     background = Color(0xFFF7F9FF),

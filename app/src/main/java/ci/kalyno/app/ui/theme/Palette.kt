@@ -3,7 +3,7 @@ package ci.kalyno.app.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Jetons clair / sombre (voir KalynoTheme.kt pour le mécanisme)
-val KalynoBlueSoft: Color get() = kc(0xFFE8EBF3, 0xFF1C2744)
+val KalynoBlueSoft: Color get() = kc(0xFFE8F3FD, 0xFF1C2744)
 val KalynoOutline: Color get() = kc(0xFFD5E0F7, 0xFF22304F)
 val KalynoMuted: Color get() = kc(0xFF5F6B85, 0xFF9AA6BF)
 val KalynoCorrectSoft: Color get() = kc(0xFFE2F5EC, 0xFF0F2E24)

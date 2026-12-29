@@ -43,7 +43,7 @@ val KalynoShimmerBase: Color get() = kc(0xFFD5E0F7, 0xFF243050)
 val KalynoShimmerHighlight: Color get() = kc(0xFFEEF3FD, 0xFF2F3C5E)
 
 // Dégradé des bannières (encre -> encre plus sombre)
-val KalynoTealDark: Color get() = kc(0xFF0A1224, 0xFF3E5390)
+val KalynoTealDark: Color get() = kc(0xFF1565C0, 0xFF3E5390)
 
 // Ombre diffuse des cartes
 val KalynoShadow: Color get() = kc(0x1F14213D, 0x66000000)
