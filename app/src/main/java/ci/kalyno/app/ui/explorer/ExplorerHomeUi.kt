@@ -179,6 +179,7 @@ internal fun InProgressHero(
             modifier = Modifier
                 .matchParentSize()
                 .drawBehind {
+                    if (ci.kalyno.app.ui.theme.KalynoThemeState.isDark) return@drawBehind
                     val center = Offset(size.width * 0.9f, size.height * 0.05f)
                     val radius = size.width * 0.75f
                     drawCircle(

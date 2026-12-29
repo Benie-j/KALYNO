@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.luminance
 val KalynoSurface: Color get() = kc(0xFFFFFFFF, 0xFF14213D, sepia = 0xFFFBF5E6)
 // Fond des cartes : blanc en clair ; en sombre, le dégradé de la carte « Rappel actif » du Dojo
 val KalynoCardBrush: Brush
-    get() = if (KalynoThemeState.isDark) Brush.verticalGradient(listOf(Color(0xFF1B2B52), Color(0xFF0A1224)))
+    get() = if (KalynoThemeState.isDark) SolidColor(Color(0xFF14213D))
     else SolidColor(KalynoSurface)
 
 // Puces / fonds neutres (ex. #F1F5F9 en clair)
