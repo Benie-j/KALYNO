@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -278,11 +277,16 @@ private fun IntroBlock(block: LessonBlock, modifier: Modifier = Modifier) {
     }
 }
 
-/** Texte explicatif : directement sur la page, comme dans un manuel (ni carte ni marge intérieure). */
+/** Texte explicatif aéré : carte blanche, grande interligne, paragraphes bien séparés. */
 @Composable
 private fun TextBlock(block: LessonBlock, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(20.dp)
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .background(KalynoCardBrush, shape)
+            .border(1.dp, KalynoOutline, shape)
+            .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         block.title?.let {
@@ -324,11 +328,11 @@ private fun AccentBlock(
             .height(IntrinsicSize.Min)
             .clip(shape)
             .background(container)
-            .border(1.5.dp, accent, shape)
+            .border(1.dp, accent.copy(alpha = 0.35f), shape)
     ) {
         Box(
             modifier = Modifier
-                .width(6.dp)
+                .width(4.dp)
                 .fillMaxHeight()
                 .background(accent)
         )
@@ -354,8 +358,6 @@ private fun AccentBlock(
                     fontWeight = FontWeight.ExtraBold
                 )
             }
-            // Les figures gardent le fond de l'encadré où elles sont posées.
-            CompositionLocalProvider(LocalFigureBackdrop provides container) {
             BlockBody(block) { text ->
                 RichText(
                     text,
@@ -365,7 +367,6 @@ private fun AccentBlock(
                     if (emphasizeBody) FontWeight.SemiBold else FontWeight.Normal,
                     allowKatex = false
                 )
-            }
             }
         }
     }

@@ -346,7 +346,7 @@ private fun LessonStepCard(lesson: ExplorerChapter, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        contentPadding = 12.dp
+        contentPadding = 14.dp
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
@@ -355,7 +355,7 @@ private fun LessonStepCard(lesson: ExplorerChapter, onClick: () -> Unit) {
                     color = KalynoText,
                     fontSize = 15.sp,
                     lineHeight = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -390,7 +390,7 @@ private fun LessonStepCard(lesson: ExplorerChapter, onClick: () -> Unit) {
         // La barre n'apparaît que pour une leçon commencée
         if (lesson.questionCount > 0 && lesson.discovered > 0) {
             Spacer(Modifier.height(8.dp))
-            KalynoProgressBar(progress = lesson.progress, height = 6.dp)
+            KalynoProgressBar(progress = lesson.progress, height = 5.dp)
         }
     }
 }

@@ -421,7 +421,7 @@ private fun DisciplineRow(
             haptic()
             onClick()
         },
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(18.dp),
         background = container,
         borderColor = border,
         contentPadding = 14.dp
@@ -432,14 +432,14 @@ private fun DisciplineRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(15.dp))
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(13.dp))
                     .background(if (selected) Color.White.copy(alpha = 0.2f) else accentSoft),
                 contentAlignment = Alignment.Center
             ) {
                 KalynoSvgIcon(
                     name = if (soon) "lock" else iconAssetFor(discipline.iconKey),
-                    size = 24.dp,
+                    size = 22.dp,
                     tint = if (selected) Color.White else accent
                 )
             }
@@ -450,7 +450,7 @@ private fun DisciplineRow(
                     color = title,
                     fontSize = 17.sp,
                     lineHeight = 21.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -470,7 +470,7 @@ private fun DisciplineRow(
                     Spacer(Modifier.height(8.dp))
                     KalynoProgressBar(
                         progress = progress,
-                        height = 6.dp,
+                        height = 5.dp,
                         color = if (selected) Color.White else accent,
                         track = if (selected) Color.White.copy(alpha = 0.25f) else accentSoft
                     )
