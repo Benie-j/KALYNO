@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import ci.kalyno.app.ui.explorer.tables.RichTextWithTables
 import ci.kalyno.app.ui.explorer.tables.containsTable
 import ci.kalyno.app.ui.theme.KalynoBlue
+import ci.kalyno.app.ui.theme.KalynoText
 import ru.noties.jlatexmath.JLatexMathDrawable
 
 private enum class RKind { P, H, QUOTE, LI, DISPLAY, BOX }
