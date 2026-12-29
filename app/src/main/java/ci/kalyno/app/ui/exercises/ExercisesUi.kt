@@ -322,7 +322,8 @@ internal fun ExerciseListContent(
     isCompleted: (JSONObject) -> Boolean,
     onRefresh: () -> Unit,
     onOpen: (JSONObject) -> Unit,
-    onGenerate: () -> Unit = {},
+    onGenerate: (String) -> Unit = {},
+    subjects: List<ci.kalyno.app.data.LearningSubject> = emptyList(),
     generating: Boolean = false,
     notice: String? = null,
     catalog: ExerciseCatalog = ExerciseCatalog.EMPTY,
@@ -331,18 +332,26 @@ internal fun ExerciseListContent(
     onOpenLeaderboard: () -> Unit = {}
 ) {
     val haptic = rememberHaptic()
+    var openKey by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val allGroups = remember(exercises, catalog) { catalog.group(exercises, exercises, isCompleted) }
+    // Toutes les matières, même sans exercice
+    val groups = allGroups + subjects
+        .filter { s -> s.chapters.isNotEmpty() && allGroups.none { it.key == s.id } }
+        .map { ExerciseSubjectGroup(it.id, it.name, null, 0, 0, emptyList()) }
+    val open = groups.firstOrNull { it.key == openKey }
+    if (open != null) {
+        SubjectExercisesScreen(
+            subject = open, exercises = exercises, catalog = catalog, filter = filter,
+            onFilterChange = onFilterChange, isCompleted = isCompleted, onOpen = onOpen,
+            onGenerate = { onGenerate(open.key) }, generating = generating, notice = notice,
+            onBack = { openKey = null }
+        )
+        return
+    }
     val completedCount = exercises.count { isCompleted(it) }
     val remaining = exercises.size - completedCount
     val progress = if (exercises.isEmpty()) 0f else completedCount.toFloat() / exercises.size
     val next = exercises.firstOrNull { !isCompleted(it) }
-    val visible = exercises.filter {
-        when (filter) {
-            "todo" -> !isCompleted(it)
-            "done" -> isCompleted(it)
-            else -> true
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -357,13 +366,13 @@ internal fun ExerciseListContent(
                 .entrance(0),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AiOrb()
+            AiOrb(diameter = 44.dp)
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Exercices",
                     color = KalynoText,
-                    fontSize = 26.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
@@ -396,8 +405,6 @@ internal fun ExerciseListContent(
             }
         }
 
-        ci.kalyno.app.ui.explorer.CompetitionCard(onClick = onOpenLeaderboard)
-
         // ----- Carte parcours -----
         val headline = when {
             exercises.isEmpty() -> "Ton labo est vide"
@@ -415,8 +422,8 @@ internal fun ExerciseListContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -429,12 +436,12 @@ internal fun ExerciseListContent(
                             content = KalynoAmberDeep,
                             fontSize = 11
                         )
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(6.dp))
                         Text(
                             text = headline,
                             color = Color.White,
-                            fontSize = 20.sp,
-                            lineHeight = 26.sp,
+                            fontSize = 16.sp,
+                            lineHeight = 21.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
                         Spacer(Modifier.height(3.dp))
@@ -449,8 +456,8 @@ internal fun ExerciseListContent(
                     val percent = rememberCountUp((progress * 100).roundToInt())
                     KalynoRing(
                         progress = progress,
-                        diameter = 84.dp,
-                        strokeWidth = 8.dp,
+                        diameter = 60.dp,
+                        strokeWidth = 6.dp,
                         color = Color.White,
                         track = Color.White.copy(alpha = 0.22f)
                     ) {
@@ -460,12 +467,6 @@ internal fun ExerciseListContent(
                                 color = Color.White,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold
-                            )
-                            Text(
-                                text = "accompli",
-                                color = Color.White.copy(alpha = 0.8f),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
@@ -491,82 +492,71 @@ internal fun ExerciseListContent(
             }
         }
 
-        // ----- Génération à la demande -----
+        if (error != null) {
+            Text(text = error, color = KalynoDanger, fontSize = 13.sp)
+        }
+
+        groups.forEachIndexed { index, subject ->
+            SubjectHeader(subject = subject, accentIndex = index, expanded = false, onToggle = { openKey = subject.key })
+        }
+
+        ci.kalyno.app.ui.explorer.CompetitionCard(onClick = onOpenLeaderboard)
+    }
+}
+
+/** Écran d'une matière : demande d'exercices, filtres et exercices rangés par leçon. */
+@Composable
+private fun SubjectExercisesScreen(
+    subject: ExerciseSubjectGroup,
+    exercises: List<JSONObject>,
+    catalog: ExerciseCatalog,
+    filter: String,
+    onFilterChange: (String) -> Unit,
+    isCompleted: (JSONObject) -> Boolean,
+    onOpen: (JSONObject) -> Unit,
+    onGenerate: () -> Unit,
+    generating: Boolean,
+    notice: String?,
+    onBack: () -> Unit
+) {
+    androidx.activity.compose.BackHandler(onBack = onBack)
+    val visible = exercises.filter {
+        when (filter) {
+            "todo" -> !isCompleted(it)
+            "done" -> isCompleted(it)
+            else -> true
+        }
+    }
+    val lessons = catalog.group(exercises, visible, isCompleted).firstOrNull { it.key == subject.key }?.lessons.orEmpty()
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text(
+            text = "‹  " + subject.name,
+            color = KalynoText,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth().bouncyClick(shape = RoundedCornerShape(12.dp), onClick = onBack).padding(vertical = 6.dp)
+        )
         KalynoPrimaryButton(
             label = if (generating) "EN COURS…" else "DEMANDER DES EXERCICES",
             onClick = onGenerate,
             enabled = !generating,
             height = 52.dp,
-            modifier = Modifier.fillMaxWidth().entrance(2)
+            modifier = Modifier.fillMaxWidth()
         )
-
-        if (notice != null) {
-            Text(
-                text = notice,
-                color = KalynoBlue,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(KalynoBlueSoft)
-                    .padding(14.dp)
-            )
-        }
-
-        // ----- Filtres -----
+        if (notice != null) Text(text = notice, color = KalynoBlue, fontSize = 13.sp)
         SegmentedFilter(
             selected = filter,
-            counts = listOf(exercises.size, remaining, completedCount),
-            onSelect = onFilterChange,
-            modifier = Modifier.entrance(2)
+            counts = listOf(subject.total, subject.total - subject.done, subject.done),
+            onSelect = onFilterChange
         )
-
-        if (error != null) {
-            Text(
-                text = error,
-                color = KalynoDanger,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(KalynoDangerSoft)
-                    .padding(14.dp)
-            )
+        if (lessons.isEmpty()) {
+            Text(text = "Aucun exercice ici pour le moment.", color = KalynoMuted, fontSize = 14.sp)
         }
-
-        // ----- Contenu -----
-        when {
-            loading && exercises.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                repeat(3) {
-                    ShimmerBlock(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(132.dp),
-                        shape = RoundedCornerShape(22.dp)
-                    )
-                }
-            }
-
-            visible.isEmpty() -> EmptyLab(
-                noExercises = exercises.isEmpty(),
-                filter = filter,
-                loading = loading,
-                onGenerate = onGenerate,
-                generating = generating
-            )
-
-            else -> GroupedExerciseList(
-                groups = remember(exercises, filter, catalog) { catalog.group(exercises, visible, isCompleted) },
-                expanded = expandedSubjects,
-                onToggle = onToggleSubject,
-                numberOf = { exercises.indexOf(it) + 1 },
-                isCompleted = isCompleted,
-                onOpen = onOpen
-            )
+        lessons.forEach { lesson ->
+            LessonBlock(lesson = lesson, numberOf = { exercises.indexOf(it) + 1 }, isCompleted = isCompleted, onOpen = onOpen)
         }
     }
 }

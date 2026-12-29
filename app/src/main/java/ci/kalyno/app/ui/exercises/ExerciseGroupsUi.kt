@@ -109,7 +109,7 @@ internal fun GroupedExerciseList(
 }
 
 @Composable
-private fun SubjectHeader(
+internal fun SubjectHeader(
     subject: ExerciseSubjectGroup,
     accentIndex: Int,
     expanded: Boolean,
@@ -183,7 +183,7 @@ private fun SubjectHeader(
 }
 
 @Composable
-private fun LessonBlock(
+internal fun LessonBlock(
     lesson: ExerciseLessonGroup,
     numberOf: (JSONObject) -> Int,
     isCompleted: (JSONObject) -> Boolean,

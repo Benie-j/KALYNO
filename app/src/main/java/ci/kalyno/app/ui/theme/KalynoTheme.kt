@@ -116,7 +116,7 @@ val KalynoFont = FontFamily(
     Font(R.font.lexend_regular, FontWeight.Medium),
     Font(R.font.lexend_regular, FontWeight.SemiBold),
     Font(R.font.lexend_medium, FontWeight.Bold),
-    Font(R.font.lexend_semibold, FontWeight.ExtraBold)
+    Font(R.font.lexend_medium, FontWeight.ExtraBold)
 )
 
 private val KalynoTypography = Typography().run {

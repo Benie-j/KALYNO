@@ -199,6 +199,7 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
 
     // Génération IA : uniquement à la demande de l'élève (bouton + choix matière / leçon / séance)
     var showGenerate by remember { mutableStateOf(false) }
+    var generateSubject by remember { mutableStateOf<String?>(null) }
     var generating by remember { mutableStateOf(false) }
     var generateError by remember { mutableStateOf<String?>(null) }
     var generateNotice by remember { mutableStateOf<String?>(null) }
@@ -499,7 +500,9 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
             isCompleted = { isCompleted(it) },
             onRefresh = { refresh() },
             onOpen = { openExercise(it) },
-            onGenerate = {
+            subjects = subjects,
+            onGenerate = { id ->
+                generateSubject = id
                 generateError = null
                 generateNotice = null
                 showGenerate = true
@@ -552,7 +555,7 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
 
     if (showGenerate) {
         GenerateExerciseSheet(
-            subjects = subjects,
+            subjects = subjects.filter { it.id == generateSubject },
             loadingSubjects = loadingSubjects,
             generating = generating,
             error = generateError,
