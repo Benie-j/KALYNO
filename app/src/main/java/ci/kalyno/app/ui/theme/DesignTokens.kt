@@ -20,7 +20,7 @@ val KalynoCardBrush: Brush
     else SolidColor(KalynoSurface)
 
 // Puces / fonds neutres (ex. #F1F5F9 en clair)
-val KalynoSurfaceVariant: Color get() = kc(0xFFF6ECDC, 0xFF1B2B52, sepia = 0xFFEBDFC2)
+val KalynoSurfaceVariant: Color get() = kc(0xFFEAF0FD, 0xFF1B2B52, sepia = 0xFFEBDFC2)
 
 // Accent chaleureux : flammes, séries, trophées, indices
 val KalynoAmberSoft: Color get() = kc(0xFFFEF3C7, 0xFF3A2A0B)
@@ -39,8 +39,8 @@ val KalynoPurpleSoft: Color get() = kc(0xFFF3E4EE, 0xFF3A1F32)
 val KalynoBlueChipSoft: Color get() = kc(0xFFDBEAFE, 0xFF12284A)
 
 // Squelettes shimmer
-val KalynoShimmerBase: Color get() = kc(0xFFEFE3D0, 0xFF243050)
-val KalynoShimmerHighlight: Color get() = kc(0xFFF8F0E3, 0xFF2F3C5E)
+val KalynoShimmerBase: Color get() = kc(0xFFD5E0F7, 0xFF243050)
+val KalynoShimmerHighlight: Color get() = kc(0xFFEEF3FD, 0xFF2F3C5E)
 
 // Dégradé des bannières (encre -> encre plus sombre)
 val KalynoTealDark: Color get() = kc(0xFF0A1224, 0xFF3E5390)

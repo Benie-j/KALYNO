@@ -70,9 +70,9 @@ private val LessonBlues = mapOf(
     (0xFFF7F9FF to 0xFF0A1224) to (0xFFF7F9FF to 0xFF04132E), // fond
     (0xFF14213D to 0xFFF4EFE6) to (0xFF0B1B45 to 0xFFEAF1FF), // texte
     (0xFFFFFFFF to 0xFF14213D) to (0xFFFFFFFF to 0xFF0A1F45), // cartes
-    (0xFFEFE3D0 to 0xFF22304F) to (0xFFD5E0F7 to 0xFF1D3A6E), // bordures
+    (0xFFD5E0F7 to 0xFF22304F) to (0xFFD5E0F7 to 0xFF1D3A6E), // bordures
     (0xFFE8EBF3 to 0xFF1C2744) to (0xFFE3ECFF to 0xFF12294F), // bleu doux
-    (0xFFF6ECDC to 0xFF1B2B52) to (0xFFEAF0FD to 0xFF102A55), // surface secondaire
+    (0xFFEAF0FD to 0xFF1B2B52) to (0xFFEAF0FD to 0xFF102A55), // surface secondaire
     (0xFF0A1224 to 0xFF3E5390) to (0xFF04297A to 0xFF0B2E75)  // fin du dégradé
 )
 
