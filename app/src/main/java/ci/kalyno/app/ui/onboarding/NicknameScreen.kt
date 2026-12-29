@@ -1,6 +1,9 @@
 package ci.kalyno.app.ui.onboarding
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -16,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ci.kalyno.app.ui.theme.*
@@ -25,7 +27,7 @@ private const val MIN_LEN = 2
 private const val MAX_LEN = 16
 
 @Composable
-fun NicknameScreen(onConfirm: (String) -> Unit) {
+fun NicknameScreen(classLabel: String?, onBack: () -> Unit, onConfirm: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     val clean = text.trim()
     val valid = clean.length >= MIN_LEN
@@ -33,22 +35,26 @@ fun NicknameScreen(onConfirm: (String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(KalynoBackground)
+            .stepEnter()
             .safeDrawingPadding()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("✨", fontSize = 32.sp)
-        Spacer(Modifier.height(12.dp))
+        OnboardingHeader(step = 2, onBack = onBack)
+        Spacer(Modifier.height(32.dp))
         Text(
-            text = "Quel est ton pseudo pour l'aventure ?",
+            text = "Comment on t'appelle ?",
             color = KalynoText,
             fontSize = 24.sp,
             lineHeight = 30.sp,
             fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
+            modifier = Modifier.fillMaxWidth()
         )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
+        CandidateCard(classLabel = classLabel, pseudo = clean.ifEmpty { null })
+        Spacer(Modifier.height(16.dp))
 
         OutlinedTextField(
             value = text,
@@ -83,7 +89,7 @@ fun NicknameScreen(onConfirm: (String) -> Unit) {
                 disabledContentColor = KalynoMuted
             )
         ) {
-            Text("C'est parti !", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Lancer mon premier défi", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

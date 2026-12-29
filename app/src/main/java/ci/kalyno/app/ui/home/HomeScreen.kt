@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,7 +41,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ci.kalyno.app.data.LevelInfo
 import ci.kalyno.app.ui.components.KalynoErrorCard
 import ci.kalyno.app.ui.components.entrance
-import ci.kalyno.app.ui.components.rememberPulse
 import ci.kalyno.app.ui.components.ShimmerBlock
 import ci.kalyno.app.ui.icons.KalynoSvgIcon
 import ci.kalyno.app.ui.icons.iconAssetFor
@@ -57,6 +55,7 @@ import ci.kalyno.app.ui.theme.KalynoText
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import ci.kalyno.app.R
+import ci.kalyno.app.ui.onboarding.OnboardingHeader
 
 private val CardShape = RoundedCornerShape(24.dp)
 private val CardGap = 10.dp
@@ -71,6 +70,7 @@ fun HomeScreen(
     onLevelSelected: (String) -> Unit,
     onLoginClick: () -> Unit,
     canLogin: Boolean = true,
+    newUser: Boolean = true,
     viewModel: LevelSelectionViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -82,13 +82,7 @@ fun HomeScreen(
             .safeDrawingPadding()
             .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
-        Text(
-            text = "KALYNO",
-            color = KalynoBlue,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp
-        )
+        if (newUser) OnboardingHeader(step = 1)
 
         Column(
             modifier = Modifier
@@ -97,34 +91,29 @@ fun HomeScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(top = 18.dp, bottom = 8.dp)
         ) {
-            // L'illustration flotte doucement : l'écran est vivant dès la première seconde
-            val float = rememberPulse(min = 0f, max = 1f, durationMillis = 2200)
-            Image(
-                painter = painterResource(id = R.drawable.rentree_student),
-                contentDescription = "Illustration de la rentrée scolaire",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .entrance(0)
-                    .fillMaxWidth()
-                    .height(250.dp)
-                    .graphicsLayer { translationY = -float * 8.dp.toPx() }
-            )
-            Spacer(Modifier.height(8.dp))
+            if (newUser) {
+                Image(
+                    painter = painterResource(id = R.drawable.rentree_student),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth().height(170.dp)
+                )
+                Spacer(Modifier.height(12.dp))
+            }
             Text(
-                text = "Prêt pour ton année ?",
+                text = if (newUser) "Quel examen prépares-tu ?" else "Changer de classe",
                 color = KalynoText,
                 fontSize = 24.sp,
                 lineHeight = 30.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.entrance(1)
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Choisis ta classe : on construit ton parcours, tu n'as plus qu'à avancer chaque jour.",
+                text = if (newUser) "Choisis ta classe. Un court défi, puis ton espace s'ouvre."
+                else "Choisis ta nouvelle classe.",
                 color = KalynoMuted,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                modifier = Modifier.entrance(2)
+                fontSize = 14.sp,
+                lineHeight = 20.sp
             )
             Spacer(Modifier.height(16.dp))
 

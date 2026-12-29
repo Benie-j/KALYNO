@@ -81,10 +81,15 @@ class AppPrefs(context: Context) {
         get() = (prefs.getStringSet(KEY_OPENED_LESSONS, emptySet()) ?: emptySet()).size
 
     /** Premier partage (citation ou score) réussi, pour le badge "C'est Carré". */
-    /** Vrai entre l'inscription et le premier affichage de l'accueil. */
-    var welcomeOffers: Boolean
-        get() = prefs.getBoolean("welcome_offers", false)
-        set(value) { prefs.edit().putBoolean("welcome_offers", value).apply() }
+    /** Vrai entre l'inscription et l'écran d'arrivée. */
+    var arrivalPending: Boolean
+        get() = prefs.getBoolean("arrival_pending", false)
+        set(value) { prefs.edit().putBoolean("arrival_pending", value).apply() }
+
+    /** Résultat affiché sur la carte ; null si le premier défi n'a pas été mené au bout. */
+    var challengeResult: String?
+        get() = prefs.getString("challenge_result", null)
+        set(value) { prefs.edit().putString("challenge_result", value).apply() }
 
     fun markFirstShare() {
         if (!prefs.getBoolean(KEY_FIRST_SHARE, false)) {

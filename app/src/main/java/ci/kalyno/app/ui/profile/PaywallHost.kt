@@ -16,7 +16,7 @@ fun PaywallHost() {
     AlertDialog(
         onDismissRequest = close,
         title = { Text(current) },
-        text = { Text(if (current == PaywallEvents.WELCOME) "Ton essai gratuit de 7 jours commence." else "Tes leçons et ta progression restent disponibles.") },
+        text = { Text("Tes leçons et ta progression restent disponibles.") },
         confirmButton = { TextButton(onClick = close) { Text("D'accord") } }
     )
 }

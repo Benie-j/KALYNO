@@ -1,10 +1,6 @@
 package ci.kalyno.app.ui.onboarding
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,38 +8,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import ci.kalyno.app.ui.theme.KalynoBackground   // #F8FAFC
 import ci.kalyno.app.ui.theme.KalynoBlue         // #0F766E (Deep Teal)
 import ci.kalyno.app.ui.theme.KalynoMuted        // ardoise adoucie (sous-titre)
 import ci.kalyno.app.ui.theme.KalynoOutline      // bordure fine de la carte
-import ci.kalyno.app.ui.theme.KalynoRetryText    // message d'erreur (ton orangé)
 import ci.kalyno.app.ui.theme.KalynoText         // #0F172A (Ardoise)
 import ci.kalyno.app.ui.theme.KalynoTheme
-import ci.kalyno.app.ui.theme.KalynoYellow       // #F59E0B (accent orange)
 
 /**
  * Écran d'inscription ou de connexion (compte obligatoire), affiché juste après le test de découverte.
@@ -56,6 +37,9 @@ import ci.kalyno.app.ui.theme.KalynoYellow       // #F59E0B (accent orange)
 @Composable
 fun RegistrationChoiceScreen(
     pseudo: String,
+    classLabel: String?,
+    challengeResult: String?,
+    onBack: () -> Unit,
     onGoogleClick: () -> Unit,
     emailStage: ci.kalyno.app.ui.auth.EmailStage? = null,
     pendingEmail: String = "",
@@ -67,105 +51,52 @@ fun RegistrationChoiceScreen(
     isLoading: Boolean = false,
     errorMessage: String? = null
 ) {
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
             .background(KalynoBackground)
+            .stepEnter()
             .safeDrawingPadding()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Surface(
-            modifier = Modifier
-                .widthIn(max = 420.dp) // reste lisible sur tablette
-                .fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 4.dp,
-            border = BorderStroke(1.dp, KalynoOutline)
+        Column(
+            modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState()) // petits écrans / grande police
-                    .padding(horizontal = 24.dp, vertical = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(88.dp)
-                        .clip(CircleShape)
-                        .background(KalynoYellow.copy(alpha = 0.18f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = "🏆", fontSize = 32.sp)
-                }
-
-                Spacer(Modifier.height(20.dp))
-
-                Text(
-                    text = if (pseudo.isBlank()) "Félicitations !" else "Félicitations $pseudo !",
-                    style = MaterialTheme.typography.headlineSmall, // équivalent M3 de h5 (24sp)
-                    color = KalynoText,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(Modifier.height(6.dp))
-
-                Text(
-                    text = "Bienvenue parmi nous !",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = KalynoMuted,
-                    fontWeight = FontWeight.Normal,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(Modifier.height(20.dp))
-
-                Text(
-                    text = "Crée ton compte ou connecte-toi pour garder ta progression sur tous tes appareils.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = KalynoText,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(Modifier.height(28.dp))
-
-                ci.kalyno.app.ui.auth.AuthMethodSection(
-                    emailStage = emailStage,
-                    pendingEmail = pendingEmail,
-                    isLoading = isLoading,
-                    errorMessage = errorMessage,
-                    onStartEmailFlow = onStartEmailFlow,
-                    onSendEmail = onSendEmail,
-                    onVerifyCode = onVerifyCode,
-                    onCancelEmailFlow = onCancelEmailFlow,
-                    onGoogleClick = onGoogleClick,
-                    googleLabel = "Continuer avec Google"
-                )
-            }
+            OnboardingHeader(step = 4, onBack = onBack)
+            Spacer(Modifier.height(32.dp))
+            Text(
+                text = "Ta place est prête, $pseudo.",
+                style = MaterialTheme.typography.headlineSmall,
+                color = KalynoText,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(16.dp))
+            CandidateCard(classLabel = classLabel, pseudo = pseudo, challengeResult = challengeResult)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = "Crée ton compte pour garder ta progression, même si tu changes de téléphone.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = KalynoMuted,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(24.dp))
+            ci.kalyno.app.ui.auth.AuthMethodSection(
+                emailStage = emailStage,
+                pendingEmail = pendingEmail,
+                isLoading = isLoading,
+                errorMessage = errorMessage,
+                onStartEmailFlow = onStartEmailFlow,
+                onSendEmail = onSendEmail,
+                onVerifyCode = onVerifyCode,
+                onCancelEmailFlow = onCancelEmailFlow,
+                onGoogleClick = onGoogleClick,
+                googleLabel = "Continuer avec Google"
+            )
         }
-    }
-}
-
-/**
- * Pastille blanche avec un « G » : évite d'ajouter une dépendance d'icônes.
- * Pour la version finale, remplace-la par le logo officiel de Google (charte de marque Google).
- */
-@Composable
-private fun GoogleGlyph() {
-    Box(
-        modifier = Modifier
-            .size(24.dp)
-            .border(width = 1.5.dp, color = Color.White, shape = CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = "G",
-            color = Color.White,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold
-        )
     }
 }
 
@@ -174,8 +105,8 @@ private fun GoogleGlyph() {
 private fun RegistrationChoiceScreenPreview() {
     KalynoTheme {
         RegistrationChoiceScreen(
-            pseudo = "Aya",
-            onGoogleClick = {}
+            pseudo = "Aya", classLabel = "Tle D", challengeResult = "4 sur 5 réussis",
+            onBack = {}, onGoogleClick = {}
         )
     }
 }

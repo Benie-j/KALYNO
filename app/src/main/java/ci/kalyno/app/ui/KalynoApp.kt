@@ -1,6 +1,10 @@
 package ci.kalyno.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,7 +21,10 @@ import ci.kalyno.app.ui.challenge.ChallengeScreen
 import ci.kalyno.app.ui.home.HomeScreen
 import ci.kalyno.app.ui.auth.KalynoAuthScreen
 import ci.kalyno.app.ui.main.MainScreen
+import ci.kalyno.app.ui.onboarding.ArrivalScreen
 import ci.kalyno.app.ui.onboarding.NicknameScreen
+import ci.kalyno.app.ui.onboarding.OnboardingHeader
+import ci.kalyno.app.ui.theme.KalynoBackground
 import ci.kalyno.app.ui.onboarding.RegistrationChoiceScreen
 import ci.kalyno.app.data.reports.ReportSyncScheduler
 
@@ -47,6 +54,7 @@ fun KalynoApp() {
     // Vrai quand aucune démo n'est publiée : on passe à la suite sans la marquer comme faite
     var skipDemo by remember { mutableStateOf(false) }
     var showLogin by rememberSaveable { mutableStateOf(false) }
+    var arrival by remember { mutableStateOf(prefs.arrivalPending) }
 
     // Connexion réussie : on referme l'écran de connexion
     LaunchedEffect(auth.signedIn) {
@@ -59,7 +67,8 @@ fun KalynoApp() {
             level = it.levelId
             nickname = it.nickname
             demoDone = true
-            prefs.welcomeOffers = false // compte existant : pas de présentation
+            prefs.arrivalPending = false // compte existant : directement dans son espace
+            arrival = false
             authViewModel.consumeRestored()
         }
     }
@@ -72,6 +81,14 @@ fun KalynoApp() {
 
     val current = level
     val name = nickname
+
+    val levels by remember { CatalogRepository.get(context).observeLevels() }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val classLabel = levels.firstOrNull { it.id == current }?.label
+    val backToClass: () -> Unit = {
+        prefs.level = null
+        level = null
+    }
 
     // Retour système pendant l'onboarding (démo, choix d'inscription) : on revient à l'étape du pseudo
     val backToNickname: () -> Unit = {
@@ -113,14 +130,12 @@ fun KalynoApp() {
                 level = it
             },
             onLoginClick = { showLogin = true },
-            canLogin = !auth.signedIn
+            canLogin = !auth.signedIn,
+            newUser = name == null
         )
         name == null -> {
-            BackHandler {
-                prefs.level = null
-                level = null
-            }
-            NicknameScreen(onConfirm = {
+            BackHandler(onBack = backToClass)
+            NicknameScreen(classLabel = classLabel, onBack = backToClass, onConfirm = {
                 prefs.nickname = it
                 nickname = it
             })
@@ -128,24 +143,42 @@ fun KalynoApp() {
         !demoDone && !skipDemo -> {
             // Retour système pendant la démo : on revient à l'étape du pseudo
             BackHandler(onBack = backToNickname)
-            ChallengeScreen(
-                levelId = current,
-                repository = repository,
-                onExit = {
-                    prefs.demoDone = true
-                    demoDone = true
-                },
-                onUnavailable = { skipDemo = true }
-            )
+            Column(Modifier.fillMaxSize().background(KalynoBackground).safeDrawingPadding()) {
+                Box(Modifier.padding(horizontal = 24.dp)) { OnboardingHeader(step = 3) }
+                Box(Modifier.weight(1f)) {
+                    ChallengeScreen(
+                        levelId = current,
+                        repository = repository,
+                        onExit = {
+                            prefs.demoDone = true
+                            demoDone = true
+                        },
+                        onUnavailable = { skipDemo = true },
+                        onCompleted = { correct, total ->
+                            // Aucun « 0 sur 5 » sur une carte de bienvenue
+                            prefs.challengeResult =
+                                if (correct > 0) "$correct sur $total réussis" else "Terminé ✓"
+                        }
+                    )
+                }
+            }
         }
         // Compte obligatoire : tant que l'élève n'est pas connecté, il reste sur cet écran
         !auth.signedIn -> {
-            LaunchedEffect(Unit) { prefs.welcomeOffers = true }
+            LaunchedEffect(Unit) {
+                prefs.arrivalPending = true
+                arrival = true
+            }
             BackHandler {
                 if (auth.emailStage != null) authViewModel.cancelEmailFlow() else backToNickname()
             }
             RegistrationChoiceScreen(
                 pseudo = name,
+                classLabel = classLabel,
+                challengeResult = prefs.challengeResult,
+                onBack = {
+                    if (auth.emailStage != null) authViewModel.cancelEmailFlow() else backToNickname()
+                },
                 onGoogleClick = startGoogle,
                 emailStage = auth.emailStage,
                 pendingEmail = auth.pendingEmail,
@@ -158,15 +191,17 @@ fun KalynoApp() {
             )
         }
         else -> {
-          LaunchedEffect(Unit) {
-              // Laisse le temps à la récupération d'un compte existant d'annuler la présentation
-              kotlinx.coroutines.delay(1_500)
-              if (prefs.welcomeOffers) {
-                  prefs.welcomeOffers = false
-                  ci.kalyno.app.data.ai.PaywallEvents.welcome()
-              }
-          }
-          MainScreen(
+          if (arrival) {
+              ArrivalScreen(
+                  pseudo = name,
+                  classLabel = classLabel,
+                  challengeResult = prefs.challengeResult,
+                  onEnter = {
+                      prefs.arrivalPending = false
+                      arrival = false
+                  }
+              )
+          } else MainScreen(
             levelId = current,
             nickname = name,
             onChangeLevel = {

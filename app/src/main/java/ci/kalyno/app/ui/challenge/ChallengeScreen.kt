@@ -95,7 +95,8 @@ fun ChallengeScreen(
     levelId: String,
     repository: ChallengeRepository,
     onExit: () -> Unit,
-    onUnavailable: (() -> Unit)? = null
+    onUnavailable: (() -> Unit)? = null,
+    onCompleted: (correct: Int, total: Int) -> Unit = { _, _ -> }
 ) {
     val report = rememberReportLayerState()
     var attempt by remember { mutableStateOf(0) }
@@ -120,7 +121,7 @@ fun ChallengeScreen(
             is ChallengeResult.Loaded -> {
                 // Garde-fou : on n'affiche jamais le contenu d'un autre niveau
                 if (r.challenge.levelId == levelId && r.challenge.questions.isNotEmpty()) {
-                    ChallengeContent(r.challenge, onExit, onReport = report::open)
+                    ChallengeContent(r.challenge, onExit, onCompleted, onReport = report::open)
                 } else {
                     ComingSoon(levelId, onExit)
                 }
@@ -210,9 +211,10 @@ private fun MessageState(
 }
 
 @Composable
-private fun ChallengeContent(challenge: Challenge, onExit: () -> Unit, onReport: (ReportTarget) -> Unit) {
+private fun ChallengeContent(challenge: Challenge, onExit: () -> Unit, onCompleted: (Int, Int) -> Unit, onReport: (ReportTarget) -> Unit) {
     val total = challenge.questions.size
     var index by rememberSaveable { mutableStateOf(0) }
+    var correct by rememberSaveable { mutableStateOf(0) }
     // Calculatrice du Dojo, conservée pendant tout le défi
     val calculator = remember { CalculatorModel() }
 
@@ -221,6 +223,7 @@ private fun ChallengeContent(challenge: Challenge, onExit: () -> Unit, onReport:
         val context = LocalContext.current
         LaunchedEffect(Unit) {
             StreakRecorder.complete(context.applicationContext, StudentId.get(context.applicationContext))
+            onCompleted(correct, total)
             onExit()
         }
     } else {
@@ -232,7 +235,10 @@ private fun ChallengeContent(challenge: Challenge, onExit: () -> Unit, onReport:
                 index = index,
                 total = total,
                 calculator = calculator,
-                onNext = { index += 1 },
+                onNext = { ok ->
+                    if (ok) correct += 1
+                    index += 1
+                },
                 onExit = onExit,
                 onReport = onReport
             )
@@ -254,7 +260,7 @@ private fun QuestionStep(
     index: Int,
     total: Int,
     calculator: CalculatorModel,
-    onNext: () -> Unit,
+    onNext: (Boolean) -> Unit,
     onExit: () -> Unit,
     onReport: (ReportTarget) -> Unit
 ) {
@@ -429,7 +435,7 @@ private fun QuestionStep(
                 else -> "CONTINUER"
             },
             actionEnabled = locked || canSubmit,
-            onAction = { if (locked) onNext() else submit() },
+            onAction = { if (locked) onNext(outcome == OUTCOME_CORRECT) else submit() },
             feedback = if (locked) {
                 { ChallengeCorrection(question = question, outcome = outcome, message = message, aiDetail = graded?.toDetailText()) }
             } else null

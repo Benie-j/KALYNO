@@ -6,10 +6,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 object PaywallEvents {
     val title = MutableStateFlow<String?>(null)
 
-    const val WELCOME = "Bienvenue sur KALYNO"
-
-    fun welcome() { title.value = WELCOME }
-
     /** Vrai pour le gratuit comme pour un abonnement. */
     const val EXHAUSTED = "Ton crédit IA est terminé. Ta progression est conservée."
 
