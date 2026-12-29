@@ -1,5 +1,37 @@
 package ci.kalyno.app.ui.explorer
 
+import android.content.Context
+import android.view.accessibility.AccessibilityManager
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Velocity
+import androidx.core.view.WindowCompat
+import ci.kalyno.app.data.auth.findActivity
+import ci.kalyno.app.ui.main.LocalReaderChrome
+import ci.kalyno.app.ui.theme.KalynoThemeState
+import ci.kalyno.app.ui.theme.ReadingTheme
+import kotlinx.coroutines.delay
+import kotlin.math.abs
 import ci.kalyno.app.ui.theme.KalynoCardBrush
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.animation.core.animateFloatAsState
@@ -81,6 +113,10 @@ import ci.kalyno.app.ui.report.ReportTarget
 import ci.kalyno.app.ui.report.rememberReportLayerState
 
 /** Une cible de la barre de navigation rapide : un libellé et l'index de la page visée dans le lecteur. */
+/** Délai sans commande avant que l'en-tête et les boutons s'effacent. */
+private const val CHROME_IDLE_MS = 5_000L
+private const val CHROME_ANIM_MS = 350
+
 private data class JumpTarget(val index: Int, val label: String)
 
 /** Une page du lecteur : un bloc (précédé de l'en-tête de sa séance s'il ouvre une séance), le complément, ou le vide. */
@@ -143,7 +179,8 @@ fun LessonScreen(
             onReviewed = onReviewed,
             quizScores = quizScores,
             onStartQuiz = { quiz = it },
-            onTeach = if (teachLesson != null) ({ teaching = true }) else null
+            onTeach = if (teachLesson != null) ({ teaching = true }) else null,
+            covered = quiz != null || (teaching && teachLesson != null)
         )
         if (teaching && teachLesson != null) {
             TeachScreen(lesson = teachLesson, onClose = { teaching = false })
@@ -171,7 +208,9 @@ private fun LessonReader(
     onReviewed: () -> Unit,
     quizScores: Map<String, Int>,
     onStartQuiz: (QuizRequest) -> Unit,
-    onTeach: (() -> Unit)? = null
+    onTeach: (() -> Unit)? = null,
+    /** Vrai quand le quiz ou « Explique à KALYNO » recouvre le lecteur. */
+    covered: Boolean = false
 ) {
     val report = rememberReportLayerState()
     val scope = rememberCoroutineScope()
@@ -204,9 +243,11 @@ private fun LessonReader(
     val startPage = remember {
         if (isCompleted) 0 else positionStore.lastPageKey(lessonKey)?.let { saved -> pages.indexOfFirst { it.key == saved } }?.coerceAtLeast(0) ?: 0
     }
-    // Taille du texte choisie par l'élève : elle s'applique à tout le contenu de la leçon (pas à l'en-tête).
-    val textSizeStore = remember { LessonTextSizeStore(context) }
-    var textScale by remember { mutableStateOf(textSizeStore.scale) }
+    // Réglages de lecture de l'élève : ils s'appliquent au contenu de la leçon (pas aux commandes).
+    val readingPrefs = remember { LessonReadingPrefs(context) }
+    var textScale by remember { mutableStateOf(readingPrefs.scale) }
+    var lineSpacing by remember { mutableStateOf(readingPrefs.lineSpacing) }
+    var readingTheme by remember { mutableStateOf(readingPrefs.theme) }
     val baseDensity = LocalDensity.current
     val lessonDensity = remember(baseDensity, textScale) { Density(baseDensity.density, baseDensity.fontScale * textScale) }
     // Questions qui portent sur toute la leçon (rattachées à l'introduction) : proposées à la fin, une fois le cours lu.
@@ -253,170 +294,392 @@ private fun LessonReader(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-        // ----- En-tête fixe -----
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ExplorerBackButton(onClick = onBack)
-            Spacer(Modifier.width(12.dp))
-            KalynoSvgIcon(name = iconAssetFor(chapter.subjectIconKey), size = 18.dp, tint = KalynoBlue)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                // Le grand bandeau n'est que sur la première page : ensuite, le titre de la leçon en petit le remplace.
-                text = if (pagerState.currentPage == 0) chapter.subjectName else chapter.title,
-                color = KalynoBlue,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            TextSizeButton(
-                scale = textScale,
-                onClick = {
-                    textScale = LessonTextSize.next(textScale)
-                    textSizeStore.scale = textScale
-                }
-            )
-            Spacer(Modifier.width(8.dp))
-            ReportFlagButton(
-                onClick = {
-                    report.open(
-                        ReportTarget.lesson(
-                            lessonId = chapter.id,
-                            lessonTitle = chapter.title,
-                            subjectName = chapter.subjectName
-                        )
-                    )
-                }
-            )
+    // ----- Lecture immersive -----
+    var chromeVisible by remember { mutableStateOf(true) }
+    var settingsOpen by remember { mutableStateOf(false) }
+    // Change à chaque commande utilisée : le délai avant masquage repart de zéro
+    var interaction by remember { mutableIntStateOf(0) }
+    val hideChrome = {
+        chromeVisible = false
+        settingsOpen = false
+    }
+    // Avec un lecteur d'écran, les commandes ne disparaissent jamais toutes seules
+    val screenReader = remember {
+        (context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)?.isTouchExplorationEnabled == true
+    }
+    LaunchedEffect(chromeVisible, settingsOpen, interaction, pagerState.currentPage, covered) {
+        if (chromeVisible && !settingsOpen && !covered && !screenReader) {
+            delay(CHROME_IDLE_MS)
+            chromeVisible = false
         }
-        Box(modifier = Modifier.fillMaxWidth().height(3.dp).background(KalynoBlueSoft)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(readProgress)
-                    .background(KalynoBlue)
-            )
-        }
+    }
+    // Un geste de lecture (défiler vers la suite, changer de page au doigt) efface les commandes
+    val threshold = with(baseDensity) { 24.dp.toPx() }
+    val hideOnReading = remember(threshold, screenReader) {
+        object : NestedScrollConnection {
+            var forward = 0f
+            var sideways = 0f
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && !screenReader) {
+                    forward = (forward - available.y).coerceAtLeast(0f)
+                    sideways += available.x
+                    if (forward > threshold || abs(sideways) > threshold) {
+                        hideChrome()
+                        forward = 0f
+                        sideways = 0f
+                    }
+                }
+                return Offset.Zero
+            }
 
-        if (jumpTargets.size > 1) {
-            LessonJumpBar(
-                targets = jumpTargets,
-                activeIndex = activeTargetIndex,
-                onSelect = { targetIndex ->
-                    scope.launch { pagerState.animateScrollToPage(targetIndex) }
-                }
-            )
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                forward = 0f
+                sideways = 0f
+                return Velocity.Zero
+            }
         }
+    }
 
+    // Barre inférieure de l'application : disponible avec les commandes
+    val readerChrome = LocalReaderChrome.current
+    val readerToken = remember { Any() }
+    SideEffect { readerChrome.update(readerToken, hideBottomBar = !chromeVisible && !covered) }
+    DisposableEffect(readerToken) { onDispose { readerChrome.release(readerToken) } }
+
+    // Thème de lecture : appliqué tant que le lecteur est affiché
+    SideEffect { KalynoThemeState.applyReading(readerToken, readingTheme) }
+    DisposableEffect(readerToken) { onDispose { KalynoThemeState.releaseReading(readerToken) } }
+    ReadingSystemBars()
+
+    var headerHeight by remember { mutableIntStateOf(0) }
+    var footerHeight by remember { mutableIntStateOf(0) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(KalynoBackground)
+            .statusBarsPadding()
+            .clipToBounds()
+    ) {
         // ----- Un bloc par page -----
-        CompositionLocalProvider(LocalDensity provides lessonDensity) {
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                HorizontalPager(
-                    state = pagerState,
-                    key = { index -> pages[index].key },
-                    modifier = Modifier.weight(1f).fillMaxWidth()
-                ) { index ->
-                    val page = pages[index]
-                    val isLast = index == pages.lastIndex
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 24.dp)
-                    ) {
-                        if (index == 0) {
-                            LessonHero(chapter)
-                            Spacer(Modifier.height(20.dp))
+        CompositionLocalProvider(
+            LocalDensity provides lessonDensity,
+            LocalLessonLineSpacing provides lineSpacing.factor
+        ) {
+            HorizontalPager(
+                state = pagerState,
+                key = { index -> pages[index].key },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(hideOnReading)
+                    // Toucher une zone neutre : les boutons, figures et questions consomment leur propre appui
+                    .pointerInput(Unit) {
+                        detectTapGestures {
+                            if (settingsOpen) settingsOpen = false else chromeVisible = !chromeVisible
                         }
-                        when (page) {
-                            is LessonPage.Block -> {
-                                page.header?.let { SessionHeader(it, modifier = Modifier.padding(bottom = 10.dp)) }
-                                RevealOnAppear(id = page.key, index = 0, revealed = revealed, bottomSpace = 0.dp) {
-                                    LessonBlockView(page.block)
-                                }
-                                if (page.block.checkCards.isNotEmpty()) {
-                                    Spacer(Modifier.height(16.dp))
-                                    val request = QuizRequest(page.block.checkCards.first().id, "TESTE-TOI", page.block.checkCards)
-                                    MiniCheckCard(
-                                        cards = request.cards,
-                                        lastScore = quizScores[request.key],
-                                        onStart = { onStartQuiz(request) }
-                                    )
-                                }
+                    }
+            ) { index ->
+                val page = pages[index]
+                val isLast = index == pages.lastIndex
+                val scroll = rememberScrollState()
+                // La place réservée à l'en-tête ne change qu'en haut de page : le texte lu ne saute jamais.
+                var roomForHeader by remember { mutableStateOf(chromeVisible) }
+                val atTop by remember { derivedStateOf { scroll.value == 0 } }
+                LaunchedEffect(atTop, chromeVisible) { if (atTop) roomForHeader = chromeVisible }
+                val room by animateFloatAsState(if (roomForHeader) 1f else 0f, label = "headerRoom")
+                val headerDp = with(baseDensity) { headerHeight.toDp() }
+                val footerDp = with(baseDensity) { footerHeight.toDp() }
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scroll)
+                        .navigationBarsPadding()
+                        .padding(
+                            start = 20.dp,
+                            end = 20.dp,
+                            top = 16.dp + (headerDp - 8.dp).coerceAtLeast(0.dp) * room,
+                            bottom = 24.dp + footerDp
+                        )
+                ) {
+                    if (index == 0) {
+                        LessonHero(chapter)
+                        Spacer(Modifier.height(20.dp))
+                    }
+                    when (page) {
+                        is LessonPage.Block -> {
+                            page.header?.let { SessionHeader(it, modifier = Modifier.padding(bottom = 10.dp)) }
+                            RevealOnAppear(id = page.key, index = 0, revealed = revealed, bottomSpace = 0.dp) {
+                                LessonBlockView(page.block)
                             }
-                            LessonPage.Complement -> RevealOnAppear(id = page.key, index = 0, revealed = revealed, bottomSpace = 0.dp) {
-                                LessonComplementCard(complement = chapter.complement.orEmpty())
-                            }
-                            LessonPage.Empty -> RevealOnAppear(id = page.key, index = 0, revealed = revealed, bottomSpace = 0.dp) {
-                                KalynoIconEmptyState(
-                                    icon = "pen-line",
-                                    title = "Leçon en préparation",
-                                    text = "Le contenu de cette leçon apparaîtra ici dès sa publication."
-                                )
-                            }
-                        }
-
-                        // Validation explicite après le dernier bloc : tant que l'élève n'appuie pas, la leçon reste non terminée
-                        if (isLast && page !is LessonPage.Empty) {
-                            if (reviewCards.isNotEmpty()) {
-                                Spacer(Modifier.height(24.dp))
-                                val request = QuizRequest(reviewCards.first().id, "TESTE-TOI · RÉVISION", reviewCards)
+                            if (page.block.checkCards.isNotEmpty()) {
+                                Spacer(Modifier.height(16.dp))
+                                val request = QuizRequest(page.block.checkCards.first().id, "TESTE-TOI", page.block.checkCards)
                                 MiniCheckCard(
                                     cards = request.cards,
-                                    title = request.title,
-                                    scope = "pour réviser toute la leçon",
                                     lastScore = quizScores[request.key],
                                     onStart = { onStartQuiz(request) }
                                 )
                             }
-                            Spacer(Modifier.height(24.dp))
-                            LessonFinishBar(
-                                isCompleted = isCompleted,
-                                onComplete = onComplete,
-                                onReviewed = onReviewed,
-                                unitLabel = if (sessionId == null) "leçon" else "séance"
+                        }
+                        LessonPage.Complement -> RevealOnAppear(id = page.key, index = 0, revealed = revealed, bottomSpace = 0.dp) {
+                            LessonComplementCard(complement = chapter.complement.orEmpty())
+                        }
+                        LessonPage.Empty -> RevealOnAppear(id = page.key, index = 0, revealed = revealed, bottomSpace = 0.dp) {
+                            KalynoIconEmptyState(
+                                icon = "pen-line",
+                                title = "Leçon en préparation",
+                                text = "Le contenu de cette leçon apparaîtra ici dès sa publication."
                             )
-                            // Une fois la leçon terminée : l'élève peut l'expliquer à voix haute à KALYNO
-                            if (isCompleted && onTeach != null) {
-                                Spacer(Modifier.height(16.dp))
-                                KalynoPrimaryButton(
-                                    label = "EXPLIQUER CETTE ${if (sessionId == null) "LEÇON" else "SÉANCE"} À KALYNO",
-                                    onClick = onTeach,
-                                    container = KalynoBlueSoft,
-                                    content = KalynoBlue
-                                )
-                            }
-                            // Les questions ne se débloquent qu'une fois la leçon terminée
-                            if (questionCount > 0 && isCompleted) {
-                                Spacer(Modifier.height(16.dp))
-                                KalynoPrimaryButton(
-                                    label = "DÉMARRER LES $questionCount QUESTIONS",
-                                    onClick = onStartQuestions
-                                )
-                            }
+                        }
+                    }
+
+                    // Validation explicite après le dernier bloc : tant que l'élève n'appuie pas, la leçon reste non terminée
+                    if (isLast && page !is LessonPage.Empty) {
+                        if (reviewCards.isNotEmpty()) {
+                            Spacer(Modifier.height(24.dp))
+                            val request = QuizRequest(reviewCards.first().id, "TESTE-TOI · RÉVISION", reviewCards)
+                            MiniCheckCard(
+                                cards = request.cards,
+                                title = request.title,
+                                scope = "pour réviser toute la leçon",
+                                lastScore = quizScores[request.key],
+                                onStart = { onStartQuiz(request) }
+                            )
+                        }
+                        Spacer(Modifier.height(24.dp))
+                        LessonFinishBar(
+                            isCompleted = isCompleted,
+                            onComplete = onComplete,
+                            onReviewed = onReviewed,
+                            unitLabel = if (sessionId == null) "leçon" else "séance"
+                        )
+                        // Une fois la leçon terminée : l'élève peut l'expliquer à voix haute à KALYNO
+                        if (isCompleted && onTeach != null) {
+                            Spacer(Modifier.height(16.dp))
+                            KalynoPrimaryButton(
+                                label = "EXPLIQUER CETTE ${if (sessionId == null) "LEÇON" else "SÉANCE"} À KALYNO",
+                                onClick = onTeach,
+                                container = KalynoBlueSoft,
+                                content = KalynoBlue
+                            )
+                        }
+                        // Les questions ne se débloquent qu'une fois la leçon terminée
+                        if (questionCount > 0 && isCompleted) {
+                            Spacer(Modifier.height(16.dp))
+                            KalynoPrimaryButton(
+                                label = "DÉMARRER LES $questionCount QUESTIONS",
+                                onClick = onStartQuestions
+                            )
                         }
                     }
                 }
+            }
+        }
 
-                if (pages.size > 1) {
-                    LessonPagerBar(
-                        current = pagerState.currentPage,
-                        total = pages.size,
-                        onPrevious = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
-                        onNext = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } }
+        // Progression de lecture : reste visible quand les commandes sont masquées
+        if (!chromeVisible) ReadProgressLine(readProgress, Modifier.align(Alignment.TopCenter))
+
+        AnimatedVisibility(
+            visible = chromeVisible,
+            modifier = Modifier.align(Alignment.TopCenter),
+            enter = fadeIn(tween(CHROME_ANIM_MS)) + slideInVertically(tween(CHROME_ANIM_MS)) { -it },
+            exit = fadeOut(tween(CHROME_ANIM_MS)) + slideOutVertically(tween(CHROME_ANIM_MS)) { -it }
+        ) {
+            Column(Modifier.fillMaxWidth().background(KalynoBackground).pointerInput(Unit) { detectTapGestures { } }) {
+                Column(Modifier.onSizeChanged { headerHeight = it.height }) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ExplorerBackButton(onClick = onBack)
+                        Spacer(Modifier.width(12.dp))
+                        KalynoSvgIcon(name = iconAssetFor(chapter.subjectIconKey), size = 18.dp, tint = KalynoBlue)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            // Le grand bandeau n'est que sur la première page : ensuite, le titre de la leçon en petit le remplace.
+                            text = if (pagerState.currentPage == 0) chapter.subjectName else chapter.title,
+                            color = KalynoBlue,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextSizeButton(
+                            scale = textScale,
+                            onClick = { settingsOpen = !settingsOpen }
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        ReportFlagButton(
+                            onClick = {
+                                report.open(
+                                    ReportTarget.lesson(
+                                        lessonId = chapter.id,
+                                        lessonTitle = chapter.title,
+                                        subjectName = chapter.subjectName
+                                    )
+                                )
+                            }
+                        )
+                    }
+                    ReadProgressLine(readProgress)
+
+                    if (jumpTargets.size > 1) {
+                        LessonJumpBar(
+                            targets = jumpTargets,
+                            activeIndex = activeTargetIndex,
+                            onSelect = { targetIndex ->
+                                interaction++
+                                scope.launch { pagerState.animateScrollToPage(targetIndex) }
+                            }
+                        )
+                    }
+                }
+                if (settingsOpen) {
+                    ReadingSettingsPanel(
+                        scale = textScale,
+                        spacing = lineSpacing,
+                        theme = readingTheme ?: if (KalynoThemeState.isDark) ReadingTheme.DARK else ReadingTheme.LIGHT,
+                        onScale = {
+                            textScale = it
+                            readingPrefs.scale = it
+                        },
+                        onSpacing = {
+                            lineSpacing = it
+                            readingPrefs.lineSpacing = it
+                        },
+                        onTheme = {
+                            readingTheme = it
+                            readingPrefs.theme = it
+                        }
                     )
                 }
             }
-            ReportLayer(report)
         }
+
+        if (pages.size > 1) {
+            AnimatedVisibility(
+                visible = chromeVisible,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = fadeIn(tween(CHROME_ANIM_MS)) + slideInVertically(tween(CHROME_ANIM_MS)) { it },
+                exit = fadeOut(tween(CHROME_ANIM_MS)) + slideOutVertically(tween(CHROME_ANIM_MS)) { it }
+            ) {
+                Box(Modifier.onSizeChanged { footerHeight = it.height }) {
+                    LessonPagerBar(
+                        current = pagerState.currentPage,
+                        total = pages.size,
+                        onPrevious = {
+                            interaction++
+                            scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+                        },
+                        onNext = {
+                            interaction++
+                            scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                        }
+                    )
+                }
+            }
         }
+        ReportLayer(report)
+    }
+}
+
+/** Fine barre de progression de lecture. */
+@Composable
+private fun ReadProgressLine(progress: Float, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxWidth().height(3.dp).background(KalynoBlueSoft)) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(KalynoBlue))
+    }
+}
+
+/** Réglages de lecture : taille du texte, interligne et thème. */
+@Composable
+private fun ReadingSettingsPanel(
+    scale: Float,
+    spacing: LessonLineSpacing,
+    theme: ReadingTheme,
+    onScale: (Float) -> Unit,
+    onSpacing: (LessonLineSpacing) -> Unit,
+    onTheme: (ReadingTheme) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(KalynoSurface)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        SettingRow("Texte", LessonTextSize.SCALES, scale, { LessonTextSize.label(it) }, onScale)
+        SettingRow("Interligne", LessonLineSpacing.entries, spacing, { it.label }, onSpacing)
+        SettingRow("Thème", ReadingTheme.entries, theme, { it.label }, onTheme)
+    }
+}
+
+@Composable
+private fun <T> SettingRow(title: String, options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(text = title, color = KalynoMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            options.forEach { option ->
+                val active = option == selected
+                val shape = RoundedCornerShape(50)
+                Box(
+                    modifier = Modifier
+                        .clip(shape)
+                        .background(if (active) KalynoBlue else KalynoBackground)
+                        .border(1.dp, if (active) KalynoBlue else KalynoOutline, shape)
+                        .selectable(selected = active, role = Role.RadioButton) {
+                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onSelect(option)
+                        }
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = label(option),
+                        color = if (active) Color.White else KalynoText,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Icônes des barres système lisibles sur le thème de lecture ; l'état d'origine est rétabli à la sortie. */
+@Suppress("DEPRECATION")
+@Composable
+private fun ReadingSystemBars() {
+    val view = LocalView.current
+    val window = view.context.findActivity()?.window ?: return
+    val controller = remember(window, view) { WindowCompat.getInsetsController(window, view) }
+    DisposableEffect(controller) {
+        val lightStatus = controller.isAppearanceLightStatusBars
+        val lightNavigation = controller.isAppearanceLightNavigationBars
+        val statusColor = window.statusBarColor
+        val navigationColor = window.navigationBarColor
+        onDispose {
+            controller.isAppearanceLightStatusBars = lightStatus
+            controller.isAppearanceLightNavigationBars = lightNavigation
+            window.statusBarColor = statusColor
+            window.navigationBarColor = navigationColor
+        }
+    }
+    val dark = KalynoThemeState.isDark
+    val background = KalynoBackground.toArgb()
+    SideEffect {
+        controller.isAppearanceLightStatusBars = !dark
+        controller.isAppearanceLightNavigationBars = !dark
+        // Ignoré à partir d'Android 15 (contenu bord à bord), utile avant
+        window.statusBarColor = background
+        window.navigationBarColor = background
     }
 }
 

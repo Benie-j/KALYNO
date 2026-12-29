@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -277,16 +278,11 @@ private fun IntroBlock(block: LessonBlock, modifier: Modifier = Modifier) {
     }
 }
 
-/** Texte explicatif aéré : carte blanche, grande interligne, paragraphes bien séparés. */
+/** Texte explicatif : directement sur la page, comme dans un manuel (ni carte ni marge intérieure). */
 @Composable
 private fun TextBlock(block: LessonBlock, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(20.dp)
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(KalynoCardBrush, shape)
-            .border(1.dp, KalynoOutline, shape)
-            .padding(horizontal = 20.dp, vertical = 22.dp),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         block.title?.let {
@@ -358,6 +354,8 @@ private fun AccentBlock(
                     fontWeight = FontWeight.ExtraBold
                 )
             }
+            // Les figures gardent le fond de l'encadré où elles sont posées.
+            CompositionLocalProvider(LocalFigureBackdrop provides container) {
             BlockBody(block) { text ->
                 RichText(
                     text,
@@ -367,6 +365,7 @@ private fun AccentBlock(
                     if (emphasizeBody) FontWeight.SemiBold else FontWeight.Normal,
                     allowKatex = false
                 )
+            }
             }
         }
     }

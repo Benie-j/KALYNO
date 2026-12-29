@@ -4,6 +4,7 @@ import ci.kalyno.app.ui.theme.adaptContentText
 import ci.kalyno.app.ui.theme.adaptContentBackground
 import ci.kalyno.app.ui.theme.KalynoHighlight
 import ci.kalyno.app.ui.theme.KalynoDanger
+import ci.kalyno.app.ui.theme.KalynoThemeState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -498,6 +499,10 @@ fun RichText(
     /** false = jamais de WebView KaTeX (cellules de tableau : on reste sur JLaTeXMath, plus léger). */
     allowKatex: Boolean = true
 ) {
+    // Interligne choisi dans le lecteur de leçon (null ailleurs : rien ne change).
+    val spacing = LocalLessonLineSpacing.current
+    val spacedHeight = if (spacing != null && lineHeight != TextUnit.Unspecified) lineHeight * spacing else lineHeight
+
     // Normalise les puissances écrites avec ^ avant de choisir le moteur d'affichage.
     val renderedHtml = remember(html) { normalizePowerNotation(withMarkdown(html)) }
 
@@ -510,14 +515,16 @@ fun RichText(
         return
     }
     if (allowKatex && KATEX_ENABLED && renderedHtml.contains('$') && katexAvailable()) {
-        KatexText(renderedHtml, color, fontSize, lineHeight, fontWeight, fontStyle)
+        KatexText(renderedHtml, color, fontSize, spacedHeight, fontWeight, fontStyle)
         return
     }
     if (!renderedHtml.contains('<') && !renderedHtml.contains('$')) {
-        Text(text = renderedHtml, color = color, fontSize = fontSize, lineHeight = lineHeight, fontWeight = fontWeight, fontStyle = fontStyle, textAlign = textAlign)
+        Text(text = renderedHtml, color = color, fontSize = fontSize, lineHeight = spacedHeight, fontWeight = fontWeight, fontStyle = fontStyle, textAlign = textAlign)
         return
     }
-    val blocks = remember(renderedHtml) { parseRich(renderedHtml) }
+    // Les couleurs du contenu admin sont adaptées à l'analyse : on la refait si le thème change.
+    val dark = KalynoThemeState.isDark
+    val blocks = remember(renderedHtml, dark) { parseRich(renderedHtml) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         var i = 0
         while (i < blocks.size) {
@@ -525,10 +532,10 @@ fun RichText(
                 // Les paragraphes consécutifs d'une même remarque forment UN encadré.
                 var j = i
                 while (j < blocks.size && blocks[j].kind == RKind.QUOTE) j++
-                RichQuoteGroup(blocks.subList(i, j), color, fontSize, lineHeight, fontWeight, fontStyle, textAlign)
+                RichQuoteGroup(blocks.subList(i, j), color, fontSize, spacedHeight, fontWeight, fontStyle, textAlign)
                 i = j
             } else {
-                RichBlockView(blocks[i], color, fontSize, lineHeight, fontWeight, fontStyle, textAlign)
+                RichBlockView(blocks[i], color, fontSize, spacedHeight, fontWeight, fontStyle, textAlign)
                 i++
             }
         }
@@ -562,7 +569,12 @@ private fun RichBlockView(block: RBlock, color: Color, fontSize: TextUnit, lineH
     val inline = remember(block, color, fontSize, density) { buildInline(block, color, fontSize, density) }
     val heading = block.kind == RKind.H
     val size = if (heading) (fontSize.value * 1.2f).sp else fontSize
-    val lh = if (block.fracs.isNotEmpty() || block.maths.isNotEmpty()) TextUnit.Unspecified else lineHeight
+    // Avec des formules, l'interligne fixe n'est gardé (dans le lecteur) que si elles tiennent dans la ligne.
+    val hasInline = block.fracs.isNotEmpty() || block.maths.isNotEmpty()
+    val fits = LocalLessonLineSpacing.current != null && block.fracs.isEmpty() &&
+        lineHeight != TextUnit.Unspecified &&
+        inline.values.all { it.placeholder.height.isSp && it.placeholder.height.value <= lineHeight.value }
+    val lh = if (hasInline && !fits) TextUnit.Unspecified else lineHeight
     val body: @Composable () -> Unit = {
         Text(
             text = block.text,

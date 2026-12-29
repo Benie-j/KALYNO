@@ -4,10 +4,17 @@ import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Typeface
 import org.json.JSONObject
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,7 +59,9 @@ import androidx.compose.ui.window.DialogProperties
 import ci.kalyno.app.data.FigureImageLoader
 import ci.kalyno.app.data.LearningFigure
 import ci.kalyno.app.ui.theme.KalynoMuted
-import ci.kalyno.app.ui.theme.KalynoOutline
+import ci.kalyno.app.ui.theme.KalynoBackground
+import ci.kalyno.app.ui.theme.KalynoText
+import ci.kalyno.app.ui.theme.KalynoThemeState
 
 /** Figures d'un bloc de leçon, empilées sous le texte. N'affiche rien (pas même un espace) s'il n'y en a pas. */
 @Composable
@@ -127,37 +136,47 @@ private fun parseVectorDrawing(json: String?): VectorDrawing? {
     }
 }
 
-/** Figure vectorielle du cours : mêmes cadre et fond blanc fixe que les images (les PDF sont noir sur blanc). */
+/**
+ * Figure vectorielle du cours : dessinée directement sur la page, avec l'encre du thème (ni cadre ni fond).
+ * Sa largeur suit la taille du texte, pour que ses étiquettes restent à l'échelle des paragraphes.
+ */
 @Composable
 private fun VectorFigure(figure: LearningFigure) {
     val drawing = remember(figure.id, figure.vectorSpec) { parseVectorDrawing(figure.vectorSpec) } ?: return
     val description = figure.description ?: "Figure du cours"
-    val shape = RoundedCornerShape(14.dp)
-    val ink = Color(0xFF111827)
+    val ink = KalynoText
     val letters = remember {
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.rgb(17, 24, 39)
-            typeface = Typeface.SERIF
-        }
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.SERIF }
+    }
+    val screen = LocalConfiguration.current
+    val width = with(LocalDensity.current) {
+        figureWidth(
+            natural = ((drawing.w + 2f * drawing.pad) * FIGURE_SP_PER_POINT).sp.toDp().value,
+            screenWidth = screen.screenWidthDp.toFloat()
+        ).dp
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
         Canvas(
             modifier = Modifier
+                .widthIn(max = width)
+                .heightIn(max = (screen.screenHeightDp * FIGURE_MAX_SCREEN_HEIGHT).dp)
                 .fillMaxWidth()
-                .clip(shape)
-                .background(Color.White)
-                .border(1.dp, KalynoOutline, shape)
-                .aspectRatio(drawing.aspectRatio.coerceIn(0.5f, 3f))
+                .aspectRatio(drawing.aspectRatio)
                 .semantics { contentDescription = description }
         ) {
             val k = size.width / (drawing.w + 2f * drawing.pad)
+            letters.color = ink.toArgb()
             withTransform({
                 scale(k, k, pivot = Offset.Zero)
                 translate(drawing.pad, drawing.pad)
             }) {
                 drawing.paths.forEach { vp ->
-                    if (vp.fill) drawPath(vp.path, Color(0x22000000))
+                    if (vp.fill) drawPath(vp.path, ink.copy(alpha = 0.13f))
                     if (vp.stroke) drawPath(
                         vp.path,
                         ink,
@@ -172,10 +191,21 @@ private fun VectorFigure(figure: LearningFigure) {
                 }
             }
         }
-        figure.description?.let {
-            Text(text = it, color = KalynoMuted, fontSize = 13.sp, lineHeight = 18.sp)
-        }
+        figure.description?.let { FigureCaption(it) }
     }
+}
+
+@Composable
+private fun FigureCaption(text: String) {
+    Text(
+        text = text,
+        color = KalynoMuted,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        fontStyle = FontStyle.Italic,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 private sealed class FigureResult {
@@ -196,40 +226,52 @@ private fun FigureImage(figure: LearningFigure) {
         value = if (bitmap != null) FigureResult.Ready(bitmap) else FigureResult.Failed
     }
 
-    val shape = RoundedCornerShape(14.dp)
     val description = figure.description ?: "Figure du cours"
-    // Les figures viennent de PDF noir sur blanc : fond blanc fixe, même en mode sombre
-    val frame = Modifier
+    // Images de PDF noir sur blanc : en clair et sépia, le blanc se fond dans la page (mélange « multiply ») ;
+    // en sombre on garde un papier blanc, sinon les traits noirs disparaîtraient.
+    val dark = KalynoThemeState.isDark
+    val backdrop = LocalFigureBackdrop.current ?: KalynoBackground
+    val blend = if (dark) null else ColorFilter.tint(backdrop, BlendMode.Multiply)
+    val maxHeight = (LocalConfiguration.current.screenHeightDp * FIGURE_MAX_SCREEN_HEIGHT).dp
+    val placeholder = Modifier
         .fillMaxWidth()
-        .clip(shape)
-        .background(Color.White)
-        .border(1.dp, KalynoOutline, shape)
+        .aspectRatio((figure.aspectRatio ?: 1.6f).coerceAtLeast(0.5f))
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
         when (val state = result) {
-            is FigureResult.Ready -> Image(
-                bitmap = state.bitmap.asImageBitmap(),
-                contentDescription = description,
-                contentScale = ContentScale.FillWidth,
-                modifier = frame.clickable { enlarged = true }
-            )
+            is FigureResult.Ready -> {
+                // Une petite image n'est pas étirée au-delà de ce qui reste net.
+                val sharpWidth = with(LocalDensity.current) { (state.bitmap.width * 2f).toDp() }
+                Image(
+                    bitmap = state.bitmap.asImageBitmap(),
+                    contentDescription = description,
+                    contentScale = ContentScale.Fit,
+                    colorFilter = blend,
+                    modifier = Modifier
+                        .widthIn(max = sharpWidth)
+                        .heightIn(max = maxHeight)
+                        .fillMaxWidth()
+                        .aspectRatio(state.bitmap.width.toFloat() / state.bitmap.height)
+                        .then(if (dark) Modifier.clip(RoundedCornerShape(6.dp)).background(Color.White) else Modifier)
+                        .clickable { enlarged = true }
+                )
+            }
 
-            FigureResult.Loading -> Box(
-                modifier = frame.aspectRatio((figure.aspectRatio ?: 1.6f).coerceIn(0.5f, 3f)),
-                contentAlignment = Alignment.Center
-            ) {
+            FigureResult.Loading -> Box(modifier = placeholder, contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
             }
 
             FigureResult.Failed -> Box(
-                modifier = frame
-                    .aspectRatio((figure.aspectRatio ?: 1.6f).coerceIn(0.5f, 3f))
-                    .clickable { attempt++ },
+                modifier = placeholder.clickable { attempt++ },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "Figure indisponible. Touche pour réessayer.",
-                    color = Color(0xFF64748B),
+                    color = KalynoMuted,
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(16.dp)
@@ -237,9 +279,7 @@ private fun FigureImage(figure: LearningFigure) {
             }
         }
 
-        figure.description?.let {
-            Text(text = it, color = KalynoMuted, fontSize = 13.sp, lineHeight = 18.sp)
-        }
+        figure.description?.let { FigureCaption(it) }
     }
 
     val ready = result as? FigureResult.Ready

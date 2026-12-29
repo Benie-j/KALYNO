@@ -13,14 +13,14 @@ import androidx.compose.ui.graphics.luminance
  */
 
 // Surfaces : cartes, champs, feuilles (blanc en clair, ardoise en sombre)
-val KalynoSurface: Color get() = kc(0xFFFFFFFF, 0xFF14213D)
+val KalynoSurface: Color get() = kc(0xFFFFFFFF, 0xFF14213D, sepia = 0xFFFBF5E6)
 // Fond des cartes : blanc en clair ; en sombre, le dégradé de la carte « Rappel actif » du Dojo
 val KalynoCardBrush: Brush
     get() = if (KalynoThemeState.isDark) Brush.verticalGradient(listOf(Color(0xFF1B2B52), Color(0xFF0A1224)))
-    else SolidColor(Color.White)
+    else SolidColor(KalynoSurface)
 
 // Puces / fonds neutres (ex. #F1F5F9 en clair)
-val KalynoSurfaceVariant: Color get() = kc(0xFFF6ECDC, 0xFF1B2B52)
+val KalynoSurfaceVariant: Color get() = kc(0xFFF6ECDC, 0xFF1B2B52, sepia = 0xFFEBDFC2)
 
 // Accent chaleureux : flammes, séries, trophées, indices
 val KalynoAmberSoft: Color get() = kc(0xFFFEF3C7, 0xFF3A2A0B)

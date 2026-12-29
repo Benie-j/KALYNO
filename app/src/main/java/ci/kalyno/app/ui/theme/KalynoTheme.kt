@@ -24,8 +24,36 @@ import ci.kalyno.app.R
  * donc l'interface se met à jour sans qu'aucun écran n'ait à être modifié.
  */
 object KalynoThemeState {
-    var isDark by mutableStateOf(false)
+    /** Réglage du téléphone, écrit par [KalynoTheme]. */
+    var systemDark by mutableStateOf(false)
+
+    /** Thème choisi par l'élève pour le lecteur de leçon ; null = celui du téléphone. */
+    var reading by mutableStateOf<ReadingTheme?>(null)
+        private set
+    private var readingOwner: Any? = null
+
+    val isDark: Boolean get() = reading?.let { it == ReadingTheme.DARK } ?: systemDark
+    val isSepia: Boolean get() = reading == ReadingTheme.SEPIA
+
+    fun applyReading(owner: Any, theme: ReadingTheme?) {
+        readingOwner = owner
+        reading = theme
+    }
+
+    /** Sans effet si un autre lecteur a pris la main entre-temps (transition entre deux leçons). */
+    fun releaseReading(owner: Any) {
+        if (readingOwner !== owner) return
+        readingOwner = null
+        reading = null
+    }
 }
+
+/** Thèmes de lecture proposés dans les leçons. */
+enum class ReadingTheme(val label: String) { LIGHT("Clair"), DARK("Sombre"), SEPIA("Sépia") }
+
+/** Comme [kc], avec une teinte propre au thème de lecture sépia. */
+internal fun kc(light: Long, dark: Long, sepia: Long): Color =
+    if (KalynoThemeState.isSepia) Color(sepia) else kc(light, dark)
 
 /** Choisit la couleur selon le mode courant (clair, sombre). */
 internal fun kc(light: Long, dark: Long): Color =
@@ -37,8 +65,8 @@ val KalynoLightBlue: Color get() = kc(0xFFF77F00, 0xFFFF9A2E)
 val KalynoGreen: Color get() = kc(0xFF15966A, 0xFF22B07D)
 val KalynoYellow: Color get() = kc(0xFFF59E0B, 0xFFF59E0B)
 val KalynoPurple: Color get() = kc(0xFF7A3E6B, 0xFFD98BB8)
-val KalynoBackground: Color get() = kc(0xFFFFF9F0, 0xFF0A1224)
-val KalynoText: Color get() = kc(0xFF14213D, 0xFFF4EFE6)
+val KalynoBackground: Color get() = kc(0xFFFFF9F0, 0xFF0A1224, sepia = 0xFFF4ECD8)
+val KalynoText: Color get() = kc(0xFF14213D, 0xFFF4EFE6, sepia = 0xFF3B2F1E)
 
 private val LightColors = lightColorScheme(
     primary = Color(0xFF14213D),
@@ -101,7 +129,7 @@ private const val UI_SCALE = 0.92f
 fun KalynoTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
     // Écrit avant que les enfants ne lisent les jetons (même valeur = aucun effet)
-    KalynoThemeState.isDark = dark
+    KalynoThemeState.systemDark = dark
     MaterialTheme(
         colorScheme = if (dark) DarkColors else LightColors,
         typography = KalynoTypography

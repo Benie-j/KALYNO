@@ -1,5 +1,7 @@
 package ci.kalyno.app.ui.explorer
 
+import ci.kalyno.app.ui.theme.KalynoSurface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -267,7 +269,9 @@ fun LessonComplementCard(complement: String, modifier: Modifier = Modifier) {
         AnimatedVisibility(visible = expanded) {
             Column {
                 Spacer(Modifier.height(12.dp))
-                LessonBlockView(block)
+                CompositionLocalProvider(LocalFigureBackdrop provides KalynoSurface) {
+                    LessonBlockView(block)
+                }
             }
         }
     }

@@ -1,5 +1,17 @@
 package ci.kalyno.app.ui.main
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
 import ci.kalyno.app.ui.components.kalynoPageTransition
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -153,6 +165,8 @@ fun MainScreen(
     // Réponses de l'équipe aux signalements : lues à l'ouverture (silencieux hors ligne ou sans compte)
     LaunchedEffect(signedIn) { if (signedIn) runCatching { reportRepository.refreshFromServer() } }
     val reportLayer = rememberReportLayerState()
+    // Le lecteur de leçon demande à masquer la barre inférieure pendant la lecture
+    val readerChrome = remember { ReaderChrome() }
 
     // Contact et signalement : mêmes actions depuis le Profil et depuis le Centre d'aide
     val levelLabel = Levels.label(levelId)
@@ -251,14 +265,24 @@ fun MainScreen(
                 containerColor = KalynoBackground,
                 snackbarHost = { ReportSnackbarHost(reportLayer) },
                 bottomBar = {
-                    KalynoBottomBar(
-                        items = TABS.mapIndexed { index, tabItem ->
-                            // Badge du Dojo : cartes à réviser + nouvelles cartes
-                            BottomBarItem(tabItem.icon, tabItem.label, badge = if (index == 1) state.dojoCardsAvailable else 0)
-                        },
-                        selected = tab,
-                        onSelect = selectTab
-                    )
+                    // Barre masquée : on réserve quand même la zone système du bas
+                    Box(contentAlignment = Alignment.BottomCenter) {
+                        Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
+                        AnimatedVisibility(
+                            visible = !readerChrome.hidesBottomBar,
+                            enter = slideInVertically { it } + expandVertically() + fadeIn(),
+                            exit = slideOutVertically { it } + shrinkVertically() + fadeOut()
+                        ) {
+                            KalynoBottomBar(
+                                items = TABS.mapIndexed { index, tabItem ->
+                                    // Badge du Dojo : cartes à réviser + nouvelles cartes
+                                    BottomBarItem(tabItem.icon, tabItem.label, badge = if (index == 1) state.dojoCardsAvailable else 0)
+                                },
+                                selected = tab,
+                                onSelect = selectTab
+                            )
+                        }
+                    }
                 }
             ) { padding ->
                 ReportSheetHost(reportLayer)
@@ -268,7 +292,10 @@ fun MainScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)
+                        // Lecteur ouvert : les zones système sont déjà réservées ci-dessus, pas deux fois
+                        .then(if (readerChrome.readerOpen) Modifier.consumeWindowInsets(padding) else Modifier)
                 ) {
+                    CompositionLocalProvider(LocalReaderChrome provides readerChrome) {
                     AnimatedContent(
                         targetState = tab,
                         transitionSpec = { tabTransition(initialState, targetState) },
@@ -331,6 +358,7 @@ fun MainScreen(
                                 onOpenProgress = { progressOpen = true }
                             )
                         }
+                    }
                     }
                     }
                 }

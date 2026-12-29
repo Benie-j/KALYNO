@@ -1,7 +1,5 @@
 package ci.kalyno.app.ui.explorer
 
-import android.content.Context
-
 /**
  * Tailles de texte proposées dans les leçons. Le coefficient se multiplie à la taille de police du téléphone :
  * un élève qui a déjà agrandi les caractères dans les réglages Android garde son réglage, et peut encore ajuster ici.
@@ -27,20 +25,4 @@ object LessonTextSize {
 
     /** Une valeur enregistrée qui ne correspond à aucune taille connue redevient la taille normale. */
     fun sanitize(scale: Float): Float = if (SCALES.any { kotlin.math.abs(it - scale) < 0.001f }) scale else DEFAULT
-}
-
-/** Garde sur le téléphone la taille de texte choisie par l'élève pour ses leçons. */
-class LessonTextSizeStore(context: Context) {
-
-    private val prefs = context.applicationContext.getSharedPreferences("kalyno_lesson_text", Context.MODE_PRIVATE)
-
-    var scale: Float
-        get() = LessonTextSize.sanitize(prefs.getFloat(KEY_SCALE, LessonTextSize.DEFAULT))
-        set(value) {
-            prefs.edit().putFloat(KEY_SCALE, LessonTextSize.sanitize(value)).apply()
-        }
-
-    private companion object {
-        const val KEY_SCALE = "scale"
-    }
 }
