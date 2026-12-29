@@ -372,8 +372,8 @@ internal fun ExerciseListContent(
                 Text(
                     text = "Exercices",
                     color = KalynoText,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "Taillés pour toi, corrigés par KALYNO",
@@ -440,9 +440,9 @@ internal fun ExerciseListContent(
                         Text(
                             text = headline,
                             color = Color.White,
-                            fontSize = 16.sp,
-                            lineHeight = 21.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontSize = 15.sp,
+                            lineHeight = 22.sp,
+                            fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.height(3.dp))
                         Text(
@@ -466,7 +466,7 @@ internal fun ExerciseListContent(
                                 text = "$percent%",
                                 color = Color.White,
                                 fontSize = 18.sp,
-                                fontWeight = FontWeight.ExtraBold
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
@@ -476,8 +476,8 @@ internal fun ExerciseListContent(
                     Text(
                         text = "LANCER LE PROCHAIN DÉFI",
                         color = KalynoBlue,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
                         letterSpacing = 0.5.sp,
                         modifier = Modifier
                             .bouncyClick(shape = CircleShape) {
@@ -535,7 +535,7 @@ private fun SubjectExercisesScreen(
         Text(
             text = "‹  " + subject.name,
             color = KalynoText,
-            fontSize = 22.sp,
+            fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.fillMaxWidth().bouncyClick(shape = RoundedCornerShape(12.dp), onClick = onBack).padding(vertical = 6.dp)
         )
@@ -553,7 +553,7 @@ private fun SubjectExercisesScreen(
             onSelect = onFilterChange
         )
         if (lessons.isEmpty()) {
-            Text(text = "Aucun exercice ici pour le moment.", color = KalynoMuted, fontSize = 14.sp)
+            Text(text = "Aucun exercice ici pour le moment.", color = KalynoMuted, fontSize = 13.sp)
         }
         lessons.forEach { lesson ->
             LessonBlock(lesson = lesson, numberOf = { exercises.indexOf(it) + 1 }, isCompleted = isCompleted, onOpen = onOpen)
@@ -622,7 +622,7 @@ private fun SegmentedFilter(
                         text = "${option.second} · ${counts.getOrElse(i) { 0 }}",
                         color = textColor,
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1
                     )
                 }
@@ -673,7 +673,7 @@ internal fun ExerciseCard(
                     text = "N°" + number.toString().padStart(2, '0'),
                     color = accent,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
             }
 
@@ -689,8 +689,8 @@ internal fun ExerciseCard(
                         text = kind.label,
                         color = accent,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.6.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
@@ -707,9 +707,9 @@ internal fun ExerciseCard(
                 Text(
                     text = title,
                     color = KalynoText,
-                    fontSize = 16.sp,
-                    lineHeight = 21.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -746,7 +746,7 @@ internal fun ExerciseCard(
                             text = if (done) "Revoir" else "Relever le défi",
                             color = accent,
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.width(4.dp))
                         KalynoSvgIcon(name = "chevron-right", size = 14.dp, tint = accent)
@@ -777,7 +777,7 @@ private fun EmptyLab(
             text = if (noExercises) "Aucun exercice pour l'instant" else "Tout est à jour !",
             color = KalynoText,
             fontSize = 20.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(6.dp))
         Text(
@@ -787,8 +787,8 @@ private fun EmptyLab(
                 else -> "Aucun exercice dans cette catégorie pour le moment."
             },
             color = KalynoMuted,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
         if (noExercises) {
@@ -895,7 +895,7 @@ internal fun ExerciseSolveContent(
                                 text = "Défi $position",
                                 color = KalynoText,
                                 fontSize = 15.sp,
-                                fontWeight = FontWeight.ExtraBold
+                                fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = " sur $total",
@@ -921,9 +921,9 @@ internal fun ExerciseSolveContent(
                         Text(
                             text = difficultyLabel(level).uppercase(),
                             color = KalynoAmberDeep,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.4.sp
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp
                         )
                     }
                 }
@@ -951,16 +951,16 @@ internal fun ExerciseSolveContent(
                                 text = "DÉFI · ${kind.label}",
                                 color = Color.White.copy(alpha = 0.8f),
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 0.6.sp
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.5.sp
                             )
                         }
                         RichText(
                             html = exercise.optString("title"),
                             color = Color.White,
-                            fontSize = 22.sp,
+                            fontSize = 20.sp,
                             lineHeight = 28.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -980,8 +980,8 @@ internal fun ExerciseSolveContent(
                     RichText(
                         html = exercise.optString("statement"),
                         color = KalynoText,
-                        fontSize = 16.sp,
-                        lineHeight = 24.sp
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp
                     )
                 }
 
@@ -1001,14 +1001,14 @@ internal fun ExerciseSolveContent(
                                     text = "TA MISSION",
                                     color = KalynoPurple,
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = 0.6.sp
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.5.sp
                                 )
                                 Text(
                                     text = kind.mission,
                                     color = KalynoText,
                                     fontSize = 20.sp,
-                                    fontWeight = FontWeight.ExtraBold
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                             KalynoPill(text = kind.badge, container = KalynoPurpleSoft, content = KalynoPurple, fontSize = 11)

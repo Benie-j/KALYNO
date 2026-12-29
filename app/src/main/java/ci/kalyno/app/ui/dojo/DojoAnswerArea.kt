@@ -99,8 +99,8 @@ private fun AnswerLabel(text: String) {
         text = text,
         color = QuizColors.Muted,
         fontSize = 11.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = 0.8.sp
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.sp
     )
 }
 
@@ -145,8 +145,8 @@ private fun FreeInputField(
                 Text(
                     "Écris ta réponse ici…",
                     color = QuizColors.Muted,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Normal
                 )
             },
             trailingIcon = trailing,

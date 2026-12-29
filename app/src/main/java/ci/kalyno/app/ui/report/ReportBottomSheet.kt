@@ -308,7 +308,7 @@ fun ReportBottomSheet(
                     text = "Signaler une erreur",
                     color = KalynoText,
                     fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
             }
 
@@ -325,15 +325,15 @@ fun ReportBottomSheet(
                     text = "TU SIGNALES",
                     color = KalynoBlue,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.8.sp
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = target.title,
                     color = KalynoText,
                     fontSize = 15.sp,
-                    lineHeight = 21.sp,
+                    lineHeight = 22.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 3
                 )
@@ -349,7 +349,7 @@ fun ReportBottomSheet(
                 text = "Quel est le problème ?",
                 color = KalynoText,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(10.dp))
             FlowRow(
@@ -378,7 +378,7 @@ fun ReportBottomSheet(
                 text = if (required) "Explique-nous (obligatoire)" else "Un détail à ajouter ? (facultatif)",
                 color = KalynoText,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
@@ -446,9 +446,9 @@ fun ReportBottomSheet(
                         strokeWidth = 2.5.dp
                     )
                     Spacer(Modifier.width(10.dp))
-                    Text("ENVOI EN COURS…", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("ENVOI EN COURS…", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 } else {
-                    Text("ENVOYER LE SIGNALEMENT", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("ENVOYER LE SIGNALEMENT", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

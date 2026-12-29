@@ -201,7 +201,7 @@ private fun BarItem(
                         text = item.label,
                         color = KalynoBlue,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Clip
@@ -228,9 +228,9 @@ internal fun CountBadge(count: Int, modifier: Modifier = Modifier) {
         Text(
             text = label,
             color = Color.White,
-            fontSize = 9.sp,
-            lineHeight = 11.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
+            fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             maxLines = 1,
             softWrap = false

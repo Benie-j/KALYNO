@@ -158,9 +158,9 @@ private fun DojoHeader(levelLabel: String, streak: Int, modifier: Modifier = Mod
             Text(
                 text = "Le Dojo",
                 color = KalynoText,
-                fontSize = 26.sp,
+                fontSize = 24.sp,
                 lineHeight = 30.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
             Text(
                 text = "Répétition espacée · $levelLabel",
@@ -228,18 +228,18 @@ private fun DojoHero(state: DashboardUiState, onReview: () -> Unit) {
                     Text(
                         text = shownUrgent.toString(),
                         color = Sun,
-                        fontSize = 64.sp,
-                        lineHeight = 64.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontSize = 32.sp,
+                        lineHeight = 40.sp,
+                        fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.padding(bottom = 8.dp)) {
                         Text(
                             text = if (state.urgentTotal == 1) "notion" else "notions",
                             color = Color.White,
-                            fontSize = 22.sp,
-                            lineHeight = 24.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontSize = 20.sp,
+                            lineHeight = 28.sp,
+                            fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = "à sauver",
@@ -253,8 +253,8 @@ private fun DojoHero(state: DashboardUiState, onReview: () -> Unit) {
                 Text(
                     text = "Révise-les maintenant : chaque rappel actif ancre la notion plus longtemps.",
                     color = Color.White.copy(alpha = 0.88f),
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
                 )
 
                 val topics = state.urgentTopics.take(4)
@@ -307,38 +307,38 @@ private fun CatchUpCard(state: DashboardUiState) {
             text = "RATTRAPAGE DU JOUR",
             color = KalynoMuted,
             fontSize = 11.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 0.6.sp
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.5.sp
         )
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = done.toString(),
                 color = KalynoCorrectText,
-                fontSize = 34.sp,
-                lineHeight = 36.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 32.sp,
+                lineHeight = 40.sp,
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = if (done > 1) "faites aujourd'hui" else "faite aujourd'hui",
                 color = KalynoMuted,
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 modifier = Modifier.padding(bottom = 4.dp)
             )
             Spacer(Modifier.weight(1f))
             Text(
                 text = left.toString(),
                 color = KalynoAmberDeep,
-                fontSize = 34.sp,
-                lineHeight = 36.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 32.sp,
+                lineHeight = 40.sp,
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = if (left > 1) "restantes" else "restante",
                 color = KalynoMuted,
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 modifier = Modifier.padding(bottom = 4.dp)
             )
         }
@@ -350,7 +350,7 @@ private fun CatchUpCard(state: DashboardUiState) {
                 " de ${state.sessionMinutes} min pour finir ce créneau.",
             color = KalynoMuted,
             fontSize = 13.sp,
-            lineHeight = 19.sp
+            lineHeight = 18.sp
         )
     }
 }
@@ -381,8 +381,8 @@ private fun UrgentDot() {
             text = "URGENT",
             color = KalynoAmberSoft,
             fontSize = 11.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 0.6.sp
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.5.sp
         )
     }
 }
@@ -401,8 +401,8 @@ private fun TopicRow(label: String, count: Int, fraction: Float, index: Int) {
             Text(
                 text = label,
                 color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -411,8 +411,8 @@ private fun TopicRow(label: String, count: Int, fraction: Float, index: Int) {
             Text(
                 text = "×$count",
                 color = KalynoAmberSoft,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
             )
         }
         Spacer(Modifier.height(5.dp))
@@ -450,8 +450,8 @@ private fun CalmHero(loading: Boolean, retention: Float?, waiting: String?) {
                 Text(
                     text = "$percent%",
                     color = Color.White,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
                 )
             } else {
                 KalynoSvgIcon(name = "check-circle", size = 34.dp, tint = Color.White)
@@ -463,8 +463,8 @@ private fun CalmHero(loading: Boolean, retention: Float?, waiting: String?) {
                 text = if (loading) "Analyse de tes révisions…" else if (waiting != null) "Petite pause" else "Tout est à jour",
                 color = Color.White,
                 fontSize = 24.sp,
-                lineHeight = 28.sp,
-                fontWeight = FontWeight.ExtraBold
+                lineHeight = 30.sp,
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(4.dp))
             Text(
@@ -476,8 +476,8 @@ private fun CalmHero(loading: Boolean, retention: Float?, waiting: String?) {
                     "Rien d'urgent. Lance ta mission du jour pour découvrir de nouvelles cartes."
                 },
                 color = Color.White.copy(alpha = 0.88f),
-                fontSize = 14.sp,
-                lineHeight = 20.sp
+                fontSize = 13.sp,
+                lineHeight = 18.sp
             )
         }
     }
@@ -553,15 +553,15 @@ private fun StatCell(
             text = value,
             color = KalynoText,
             fontSize = 20.sp,
-            lineHeight = 22.sp,
-            fontWeight = FontWeight.ExtraBold,
+            lineHeight = 28.sp,
+            fontWeight = FontWeight.Bold,
             maxLines = 1
         )
         Text(
             text = label,
             color = KalynoMuted,
             fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.Normal,
             maxLines = 1
         )
     }
@@ -599,8 +599,8 @@ private fun SectionTitle(icon: String, title: String, subtitle: String? = null, 
                 text = title,
                 color = KalynoText,
                 fontSize = 18.sp,
-                lineHeight = 22.sp,
-                fontWeight = FontWeight.ExtraBold
+                lineHeight = 24.sp,
+                fontWeight = FontWeight.Bold
             )
             if (subtitle != null) {
                 Text(text = subtitle, color = KalynoMuted, fontSize = 12.sp)
@@ -622,7 +622,7 @@ private fun MetaLine(questionCount: Int, estimatedMinutes: Int?) {
             text = if (questionCount == 1) "1 carte" else "$questionCount cartes",
             color = KalynoMuted,
             fontSize = 13.sp,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Normal
         )
         if (estimatedMinutes != null) {
             Spacer(Modifier.width(14.dp))
@@ -632,7 +632,7 @@ private fun MetaLine(questionCount: Int, estimatedMinutes: Int?) {
                 text = "$estimatedMinutes min",
                 color = KalynoMuted,
                 fontSize = 13.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Normal
             )
         }
     }
@@ -661,7 +661,7 @@ private fun MissionBlock(
                 color = KalynoAmberDeep,
                 fontSize = 15.sp,
                 lineHeight = 22.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Normal
             )
             if (state.urgentTotal == 0) {
                 Spacer(Modifier.height(10.dp))
@@ -692,8 +692,8 @@ private fun MissionBlock(
                     Text(
                         text = "${mission.doneToday}/${mission.targetToday}",
                         color = KalynoBlue,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
                 Spacer(Modifier.width(16.dp))
@@ -709,8 +709,8 @@ private fun MissionBlock(
                         text = mission.chapterTitle,
                         color = KalynoText,
                         fontSize = 18.sp,
-                        lineHeight = 23.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        lineHeight = 24.sp,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -759,14 +759,14 @@ private fun MissionBlock(
                         text = "Mission accomplie !",
                         color = KalynoText,
                         fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = "Reviens demain pour de nouvelles cartes.",
                         color = KalynoMuted,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
                     )
                 }
             }
@@ -778,8 +778,8 @@ private fun MissionBlock(
             Text(
                 text = "Aucune nouvelle carte à découvrir pour l'instant. Termine une nouvelle leçon dans Explorer (bouton « Terminer ») pour débloquer d'autres exercices.",
                 color = KalynoMuted,
-                fontSize = 14.sp,
-                lineHeight = 20.sp
+                fontSize = 13.sp,
+                lineHeight = 18.sp
             )
         }
     }
@@ -851,8 +851,8 @@ private fun BeltCard(mastered: Int?) {
                     text = "Ceinture ${current.name}",
                     color = KalynoText,
                     fontSize = 18.sp,
-                    lineHeight = 22.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    lineHeight = 24.sp,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = when {
@@ -864,8 +864,8 @@ private fun BeltCard(mastered: Int?) {
                         }
                     },
                     color = KalynoMuted,
-                    fontSize = 12.5.sp,
-                    lineHeight = 17.sp
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp
                 )
             }
         }

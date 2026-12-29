@@ -161,17 +161,17 @@ private fun AuthHeader() {
     Text(
         text = "KALYNO",
         color = KalynoBlue,
-        fontSize = 40.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = 4.sp
+        fontSize = 32.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.sp
     )
     Spacer(Modifier.height(14.dp))
     Text(
         text = "L'appli des élèves qui cartonnent au BEPC et au BAC",
         color = KalynoText,
-        fontSize = 17.sp,
-        lineHeight = 24.sp,
-        fontWeight = FontWeight.Medium,
+        fontSize = 15.sp,
+        lineHeight = 22.sp,
+        fontWeight = FontWeight.Normal,
         textAlign = TextAlign.Center
     )
 }
@@ -208,8 +208,8 @@ private fun GoogleSignInButton(isLoading: Boolean, onClick: () -> Unit) {
             Text(
                 text = "Continuer avec Google",
                 color = KalynoText,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Normal
             )
         }
     }
@@ -319,7 +319,7 @@ private fun CodeStep(
     Text(
         text = "Code envoyé à $email",
         color = KalynoMuted,
-        fontSize = 14.sp,
+        fontSize = 13.sp,
         textAlign = TextAlign.Center
     )
     Spacer(Modifier.height(20.dp))
@@ -351,13 +351,13 @@ private fun CodeStep(
         if (isLoading) {
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp, color = Color.White)
         } else {
-            Text("Valider le code", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("Valider le code", fontSize = 15.sp, fontWeight = FontWeight.Normal)
         }
     }
     ErrorText(errorMessage)
     Spacer(Modifier.height(8.dp))
     TextButton(onClick = onChangeEmail, enabled = !isLoading) {
-        Text("Changer d'adresse", color = KalynoMuted, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text("Changer d'adresse", color = KalynoMuted, fontSize = 13.sp, fontWeight = FontWeight.Normal)
     }
 }
 

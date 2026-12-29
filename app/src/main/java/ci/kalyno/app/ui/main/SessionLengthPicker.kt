@@ -76,7 +76,7 @@ fun SessionLengthPicker(
                     text = "$minutes min",
                     color = content,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 )
             }

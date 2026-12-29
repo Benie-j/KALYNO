@@ -87,7 +87,7 @@ internal fun CompetitionCard(onClick: () -> Unit, modifier: Modifier = Modifier)
             KalynoSvgIcon(name = "trophy", size = 22.dp, tint = KalynoAmberDeep)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Compétition de la semaine", color = KalynoText, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Compétition de la semaine", color = KalynoText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text("Défie les élèves de ta classe", color = KalynoMuted, fontSize = 12.sp)
             }
             KalynoSvgIcon(name = "chevron-right", size = 18.dp, tint = KalynoBlue)
@@ -129,7 +129,7 @@ internal fun LeaderboardScreen(levelLabel: String, onBack: () -> Unit) {
                 ) { KalynoSvgIcon(name = "x", size = 18.dp, tint = KalynoText, contentDescription = "Fermer") }
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("Compétition", color = KalynoText, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Compétition", color = KalynoText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Text(
                         "$levelLabel · fin dans $daysLeft ${if (daysLeft > 1) "jours" else "jour"}",
                         color = KalynoMuted,
@@ -143,7 +143,7 @@ internal fun LeaderboardScreen(levelLabel: String, onBack: () -> Unit) {
                 "10 points par carte réussie dans le Dojo, une fois par carte et par jour. Remise à zéro chaque lundi.",
                 color = KalynoAmberDeep,
                 fontSize = 12.sp,
-                lineHeight = 17.sp,
+                lineHeight = 16.sp,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(KalynoAmberSoft).padding(12.dp)
             )
         }
@@ -174,7 +174,7 @@ private fun Note(text: String, onClick: (() -> Unit)? = null) {
     Text(
         text,
         color = KalynoMuted,
-        fontSize = 14.sp,
+        fontSize = 13.sp,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
@@ -197,18 +197,18 @@ private fun CompetitorRow(c: Competitor) {
             Modifier.size(32.dp).clip(CircleShape).background(if (podium) KalynoAmberSoft else Color.Transparent),
             contentAlignment = Alignment.Center
         ) {
-            Text("${c.rank}", color = if (podium) KalynoAmberDeep else KalynoMuted, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+            Text("${c.rank}", color = if (podium) KalynoAmberDeep else KalynoMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(12.dp))
         Text(
             if (c.isMe) "${c.nickname} (toi)" else c.nickname,
             color = KalynoText,
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
-        Text("${c.points} pts", color = KalynoBlue, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+        Text("${c.points} pts", color = KalynoBlue, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }

@@ -216,8 +216,8 @@ fun KalynoCelebration(
                         Text(
                             text = "$shownPercent %",
                             color = KalynoText,
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -235,8 +235,8 @@ fun KalynoCelebration(
                 Text(
                     text = title,
                     color = KalynoText,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.entrance(2)
                 )
@@ -244,7 +244,7 @@ fun KalynoCelebration(
                 Text(
                     text = subtitle,
                     color = KalynoMuted,
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.entrance(3)
                 )
@@ -322,14 +322,14 @@ private fun StreakResult(before: Int, after: Int, modifier: Modifier = Modifier)
             Text(
                 text = if (days <= 1) "$days jour d'affilée" else "$days jours d'affilée",
                 color = KalynoAmberDeep,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
             )
             Text(
                 text = if (grew) "Série prolongée, bien joué !" else "Série maintenue",
                 color = KalynoAmberDeep,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Normal
             )
         }
     }
@@ -356,7 +356,7 @@ fun CelebrationChip(
             text = shown.toString(),
             color = content,
             fontSize = 24.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.Bold
         )
         Text(
             text = label,

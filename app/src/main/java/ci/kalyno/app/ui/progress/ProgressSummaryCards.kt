@@ -173,7 +173,7 @@ internal fun ProgressHero(
                     text = "Ma progression",
                     color = Color.White,
                     fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
             }
 
@@ -193,15 +193,15 @@ internal fun ProgressHero(
                         Text(
                             text = if (percent == null) "—" else shownPercent.toString(),
                             color = Color.White,
-                            fontSize = 48.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Bold
                         )
                         if (percent != null) {
                             Text(
                                 text = "%",
                                 color = Color.White.copy(alpha = 0.9f),
                                 fontSize = 20.sp,
-                                fontWeight = FontWeight.ExtraBold,
+                                fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(start = 2.dp, bottom = 8.dp)
                             )
                         }
@@ -231,7 +231,7 @@ internal fun ProgressHero(
                     text = retentionVerdict(percent),
                     color = Color.White,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
             }
 
@@ -240,7 +240,7 @@ internal fun ProgressHero(
                 text = "Ce que tu retiens encore, estimé par ton moteur de révision.",
                 color = Color.White.copy(alpha = 0.8f),
                 fontSize = 12.sp,
-                lineHeight = 17.sp,
+                lineHeight = 16.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 24.dp)
             )
@@ -265,7 +265,7 @@ internal fun ProgressHero(
                         text = if (masteredCount == 1) "1 notion commencée" else "$masteredCount notions commencées",
                         color = Color.White,
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.width(6.dp))
                     KalynoSvgIcon(name = "chevron-right", size = 14.dp, tint = Color.White)
@@ -313,14 +313,14 @@ internal fun SuccessCard(summary: ProgressSummaryUi, modifier: Modifier = Modifi
                     Text(
                         text = shownPercent.toString(),
                         color = KalynoText,
-                        fontSize = 40.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "%",
                         color = KalynoMuted,
                         fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(start = 2.dp, bottom = 7.dp)
                     )
                 }
@@ -365,7 +365,7 @@ internal fun SuccessCard(summary: ProgressSummaryUi, modifier: Modifier = Modifi
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(2.dp))
-        Text(text = message, color = KalynoMuted, fontSize = 12.sp, lineHeight = 17.sp)
+        Text(text = message, color = KalynoMuted, fontSize = 12.sp, lineHeight = 16.sp)
     }
 }
 
@@ -382,7 +382,7 @@ private fun OutcomePill(count: Int, label: String, container: Color, content: Co
             text = count.toString(),
             color = content,
             fontSize = 20.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.Bold
         )
         Text(text = label, color = content, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     }
@@ -416,7 +416,7 @@ internal fun TierCard(cards: List<MasteredCard>, modifier: Modifier = Modifier) 
             text = "Ton niveau de maîtrise",
             color = KalynoText,
             fontSize = 15.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(2.dp))
         Text(
@@ -456,15 +456,15 @@ private fun TierRow(style: TierStyle, count: Int, share: Float) {
                 Text(
                     text = style.label,
                     color = KalynoText,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = count.toString(),
                     color = style.tint,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
             Text(text = style.caption, color = KalynoMuted, fontSize = 11.sp)

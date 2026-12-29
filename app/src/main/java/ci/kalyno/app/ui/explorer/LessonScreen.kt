@@ -518,8 +518,8 @@ private fun LessonReader(
                             // Le grand bandeau n'est que sur la première page : ensuite, le titre de la leçon en petit le remplace.
                             text = if (pagerState.currentPage == 0) chapter.subjectName else chapter.title,
                             color = KalynoBlue,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
@@ -720,7 +720,7 @@ private fun TextSizeButton(scale: Float, onClick: () -> Unit) {
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = "Aa", color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        Text(text = "Aa", color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         if (scale != LessonTextSize.DEFAULT) {
             Spacer(Modifier.width(6.dp))
             Text(text = label, color = KalynoBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -754,7 +754,7 @@ private fun LessonPagerBar(current: Int, total: Int, onPrevious: () -> Unit, onN
         Text(
             text = "${current + 1} / $total",
             color = KalynoMuted,
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f)
@@ -787,7 +787,7 @@ private fun PagerButton(label: String, enabled: Boolean, filled: Boolean, onClic
         Text(
             text = label,
             color = if (filled) Color.White else KalynoText,
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1
         )
@@ -817,8 +817,8 @@ private fun LessonFinishBar(isCompleted: Boolean, onComplete: () -> Unit, onRevi
             Text(
                 text = if (isSession) "Séance terminée · ses exercices sont débloqués dans le Dojo" else "Leçon terminée · ses exercices sont débloqués dans le Dojo",
                 color = KalynoCorrectText,
-                fontSize = 14.sp,
-                lineHeight = 19.sp,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -829,7 +829,7 @@ private fun LessonFinishBar(isCompleted: Boolean, onComplete: () -> Unit, onRevi
                 text = if (isSession) "Appuie quand tu as fini de lire pour débloquer les exercices de cette séance dans le Dojo." else "Appuie quand tu as fini de lire pour débloquer les exercices dans le Dojo.",
                 color = KalynoMuted,
                 fontSize = 12.sp,
-                lineHeight = 17.sp,
+                lineHeight = 16.sp,
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
         }
@@ -873,7 +873,7 @@ private fun LessonJumpBar(
                     text = target.label,
                     color = if (active) Color.White else KalynoText,
                     fontSize = 13.sp,
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                     maxLines = 1
                 )
             }
@@ -915,7 +915,7 @@ private fun LessonHero(chapter: ExplorerChapter) {
             color = Color.White,
             fontSize = 24.sp,
             lineHeight = 30.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.Bold
         )
         val meta = buildList {
             if (chapter.minutes > 0) add("clock" to "${chapter.minutes} min")
@@ -933,7 +933,7 @@ private fun LessonHero(chapter: ExplorerChapter) {
                             text = label,
                             color = Color.White.copy(alpha = 0.9f),
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Normal
                         )
                     }
                 }

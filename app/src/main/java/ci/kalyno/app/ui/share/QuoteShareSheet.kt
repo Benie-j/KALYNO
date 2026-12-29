@@ -225,7 +225,7 @@ internal fun QuoteShareSheet(quote: DailyQuote, onDismiss: () -> Unit) {
                 text = "Partager la citation",
                 color = KalynoText,
                 fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(4.dp))
             Text(

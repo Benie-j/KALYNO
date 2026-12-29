@@ -125,7 +125,7 @@ internal fun QcmAnswer(
                 text = "${selected.size} choisie(s)",
                 color = KalynoBlue,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
         }
 
@@ -142,7 +142,7 @@ internal fun QcmAnswer(
             Text(
                 text = "Aucune proposition disponible pour cet exercice.",
                 color = KalynoDanger,
-                fontSize = 14.sp
+                fontSize = 13.sp
             )
         }
     }
@@ -199,7 +199,7 @@ private fun ChoiceOption(
                     text = letter,
                     color = KalynoBlue,
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -208,7 +208,7 @@ private fun ChoiceOption(
             RichText(
                 html = html,
                 color = KalynoText,
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 lineHeight = 22.sp
             )
         }
@@ -252,14 +252,14 @@ internal fun TableAnswer(
                     text = "PROGRESSION DU TABLEAU",
                     color = KalynoMuted,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp
                 )
                 Text(
                     text = "$filled / ${blankKeys.size}",
                     color = KalynoBlue,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
             }
             KalynoProgressBar(progress = tableProgress, height = 7.dp, track = KalynoSurface)
@@ -271,7 +271,7 @@ internal fun TableAnswer(
             Text(
                 text = "Le tableau ne contient aucune ligne.",
                 color = KalynoDanger,
-                fontSize = 14.sp
+                fontSize = 13.sp
             )
         }
     }
@@ -365,8 +365,8 @@ private fun TableCellItem(
             RichText(
                 html = cell.optString("value"),
                 color = KalynoText,
-                fontSize = 14.sp,
-                lineHeight = 20.sp
+                fontSize = 13.sp,
+                lineHeight = 18.sp
             )
         }
     }
@@ -424,7 +424,7 @@ private fun StepField(
                     text = number,
                     color = Color.White,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
             }
             Spacer(Modifier.width(8.dp))
@@ -432,8 +432,8 @@ private fun StepField(
                 text = title,
                 color = KalynoBlue,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.6.sp
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.5.sp
             )
         }
         Text(text = hint, color = KalynoMuted, fontSize = 13.sp, lineHeight = 18.sp)
@@ -483,7 +483,7 @@ internal fun SolveFooter(
                     color = KalynoDanger,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))

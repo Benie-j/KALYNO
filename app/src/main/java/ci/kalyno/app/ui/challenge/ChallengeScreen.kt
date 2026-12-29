@@ -178,12 +178,12 @@ private fun MessageState(
         Text(
             text = title,
             color = KalynoText,
-            fontSize = 26.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
-        Text(text = text, color = KalynoMuted, fontSize = 16.sp, textAlign = TextAlign.Center)
+        Text(text = text, color = KalynoMuted, fontSize = 15.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(32.dp))
         Button(
             onClick = onPrimary,
@@ -198,7 +198,7 @@ private fun MessageState(
             Text(
                 text = secondaryLabel,
                 color = KalynoBlue,
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
@@ -369,7 +369,7 @@ private fun QuestionStep(
             Spacer(Modifier.width(8.dp))
             FlameProgressBar(progress = progress, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(12.dp))
-            Text("$done/$total", color = KalynoMuted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text("$done/$total", color = KalynoMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(4.dp))
             ReportFlagButton(
                 onClick = {
@@ -491,7 +491,7 @@ private fun ChallengeQuestionCard(
                     text = "Calculatrice",
                     color = KalynoAmberDeep,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(KalynoAmberSoft)
@@ -503,7 +503,7 @@ private fun ChallengeQuestionCard(
 
         if (title.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
-            Text(text = title, color = KalynoMuted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(text = title, color = KalynoMuted, fontSize = 12.sp, fontWeight = FontWeight.Normal)
         }
 
         Spacer(Modifier.height(10.dp))
@@ -511,8 +511,8 @@ private fun ChallengeQuestionCard(
             text = question.prompt,
             color = KalynoText,
             fontSize = 18.sp,
-            lineHeight = 26.sp,
-            fontWeight = FontWeight.ExtraBold
+            lineHeight = 24.sp,
+            fontWeight = FontWeight.Bold
         )
 
         // Indice : seulement à la demande
@@ -530,7 +530,7 @@ private fun ChallengeQuestionCard(
                 ) {
                     KalynoSvgIcon(name = "lightbulb", size = 18.dp, tint = KalynoAmberDeep)
                     Spacer(Modifier.width(8.dp))
-                    MathText(text = hint, color = KalynoAmberDeep, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
+                    MathText(text = hint, color = KalynoAmberDeep, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
                 }
             } else if (!locked) {
                 Row(
@@ -547,7 +547,7 @@ private fun ChallengeQuestionCard(
                         text = "Voir un indice",
                         color = KalynoAmberDeep,
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -571,8 +571,8 @@ private fun ChallengeQuestionCard(
                     text = "TA RÉPONSE",
                     color = KalynoMuted,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.8.sp
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
                 )
                 Spacer(Modifier.height(8.dp))
             }
@@ -593,8 +593,8 @@ private fun ChallengeQuestionCard(
                     Text(
                         "Écris ta réponse ici…",
                         color = KalynoMuted,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Normal
                     )
                 },
                 trailingIcon = trailing,
@@ -628,8 +628,8 @@ private fun ChallengeQuestionCard(
                     text = if (multiple) "COCHE TOUTES LES BONNES RÉPONSES" else "CHOISIS UNE RÉPONSE",
                     color = KalynoMuted,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.8.sp
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
                 )
                 Spacer(Modifier.height(10.dp))
             }

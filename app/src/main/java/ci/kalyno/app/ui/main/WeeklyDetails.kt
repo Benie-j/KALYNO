@@ -77,7 +77,7 @@ internal fun WeeklyDetailsSection(
                 text = "Aucune révision ces 7 derniers jours. Dès ta prochaine session, ta semaine apparaît ici, jour par jour.",
                 color = KalynoMuted,
                 fontSize = 13.sp,
-                lineHeight = 19.sp
+                lineHeight = 18.sp
             )
             return@Column
         }
@@ -101,7 +101,7 @@ internal fun WeeklyDetailsSection(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(KalynoBackground).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(text = "Par rapport à la semaine d'avant", color = KalynoText, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            Text(text = "Par rapport à la semaine d'avant", color = KalynoText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text(
                 text = when {
                     report.previousReviews == 0 -> "Pas de révision la semaine précédente : c'est un nouveau départ."
@@ -119,7 +119,7 @@ internal fun WeeklyDetailsSection(
                         "Réussite : ${report.successPercent} % contre ${report.previousSuccessPercent} %.",
                     color = KalynoMuted,
                     fontSize = 12.sp,
-                    lineHeight = 17.sp
+                    lineHeight = 16.sp
                 )
             }
         }
@@ -139,7 +139,7 @@ internal fun WeeklyDetailsSection(
                         text = if (count > 0) "$count" else "",
                         color = if (best) SunBar else KalynoMuted,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(3.dp))
                     Box(
@@ -150,9 +150,9 @@ internal fun WeeklyDetailsSection(
                             .background(if (best) SunBar else if (count > 0) KalynoYellow else KalynoOutline.copy(alpha = 0.6f))
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text(text = report.dayInitials[index], color = KalynoText, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(text = report.dayInitials[index], color = KalynoText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     if (report.dates.size == report.dayReviews.size) {
-                        Text(text = report.dates[index].format(SHORT_DAY_FORMAT), color = KalynoMuted, fontSize = 10.sp)
+                        Text(text = report.dates[index].format(SHORT_DAY_FORMAT), color = KalynoMuted, fontSize = 11.sp)
                     }
                 }
             }
@@ -240,7 +240,7 @@ internal fun WeeklyDetailsSection(
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text = text, color = KalynoMuted, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+    Text(text = text, color = KalynoMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
 }
 
 @Composable
@@ -249,8 +249,8 @@ private fun Tile(value: String, label: String, modifier: Modifier = Modifier) {
         modifier = modifier.clip(RoundedCornerShape(14.dp)).background(KalynoBackground).padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text = value, color = KalynoText, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
-        Text(text = label, color = KalynoMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(text = value, color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(text = label, color = KalynoMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     }
 }
 

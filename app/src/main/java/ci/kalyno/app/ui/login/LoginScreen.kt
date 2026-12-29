@@ -48,14 +48,14 @@ fun LoginScreen(
                     .clickable(onClick = onBack),
                 contentAlignment = Alignment.Center
             ) {
-                Text("←", color = KalynoMuted, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("←", color = KalynoMuted, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.width(8.dp))
             Text(
                 text = "KALYNO",
                 color = KalynoBlue,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
             )
         }
@@ -68,15 +68,15 @@ fun LoginScreen(
             Text(
                 text = "👋 Content de te revoir !",
                 color = KalynoText,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "Connecte-toi avec Google pour retrouver ta progression.",
                 color = KalynoMuted,
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(28.dp))

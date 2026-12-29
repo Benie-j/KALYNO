@@ -97,7 +97,7 @@ fun RegistrationChoiceScreen(
                         .background(KalynoYellow.copy(alpha = 0.18f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "🏆", fontSize = 44.sp)
+                    Text(text = "🏆", fontSize = 32.sp)
                 }
 
                 Spacer(Modifier.height(20.dp))
@@ -106,7 +106,7 @@ fun RegistrationChoiceScreen(
                     text = if (pseudo.isBlank()) "Félicitations !" else "Félicitations $pseudo !",
                     style = MaterialTheme.typography.headlineSmall, // équivalent M3 de h5 (24sp)
                     color = KalynoText,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 )
 
@@ -116,7 +116,7 @@ fun RegistrationChoiceScreen(
                     text = "Bienvenue parmi nous !",
                     style = MaterialTheme.typography.titleMedium,
                     color = KalynoMuted,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                     textAlign = TextAlign.Center
                 )
 
@@ -163,8 +163,8 @@ private fun GoogleGlyph() {
         Text(
             text = "G",
             color = Color.White,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Black
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
         )
     }
 }

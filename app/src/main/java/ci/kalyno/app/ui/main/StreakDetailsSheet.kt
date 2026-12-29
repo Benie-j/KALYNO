@@ -104,7 +104,7 @@ private fun WeekStrip(days: List<WeekDay>, modifier: Modifier = Modifier) {
                     text = day.label,
                     color = if (day.today) KalynoText else KalynoMuted,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(6.dp))
                 Box(
@@ -197,22 +197,22 @@ internal fun StreakDetailsSheet(
             Text(
                 text = shown.toString(),
                 color = KalynoAmberDeep,
-                fontSize = 56.sp,
-                lineHeight = 60.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 32.sp,
+                lineHeight = 40.sp,
+                fontWeight = FontWeight.Bold
             )
             Text(
                 text = if (streak <= 1) "jour d'affilée" else "jours d'affilée",
                 color = KalynoMuted,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Normal
             )
             Spacer(Modifier.height(10.dp))
             Text(
                 text = statusLine,
                 color = KalynoText,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(10.dp))
@@ -237,8 +237,8 @@ internal fun StreakDetailsSheet(
                     text = "CETTE SEMAINE",
                     color = KalynoMuted,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.2.sp
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
                 )
                 Spacer(Modifier.height(12.dp))
                 WeekStrip(days = week)
@@ -265,14 +265,14 @@ internal fun StreakDetailsSheet(
                     text = "TES OBJECTIFS",
                     color = KalynoMuted,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.2.sp
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
                 )
                 Text(
                     text = "$reachedCount / ${states.size} atteints",
                     color = KalynoAmberDeep,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
             }
             if (nextGoal == null) {
@@ -352,7 +352,7 @@ private fun GoalRow(
                         text = def.targetValue.toString(),
                         color = if (isNext) KalynoAmberDeep else KalynoMuted,
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -361,8 +361,8 @@ private fun GoalRow(
                 Text(
                     text = def.title,
                     color = KalynoText,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = when {
@@ -372,14 +372,14 @@ private fun GoalRow(
                     },
                     color = if (goal.reached) KalynoAmberDeep else KalynoMuted,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Normal
                 )
             }
             Text(
                 text = "${def.targetValue} j",
                 color = if (goal.reached) KalynoAmberDeep else KalynoMuted,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
         }
         if (isNext) {

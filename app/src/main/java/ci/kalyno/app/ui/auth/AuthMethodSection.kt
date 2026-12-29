@@ -148,7 +148,7 @@ private fun EmailEntryStep(
         }
         Spacer(Modifier.height(10.dp))
         TextButton(onClick = onBack, enabled = !isLoading) {
-            Text("Retour", color = KalynoMuted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text("Retour", color = KalynoMuted, fontSize = 13.sp, fontWeight = FontWeight.Normal)
         }
     }
 }
@@ -204,7 +204,7 @@ private fun EmailCodeStep(
         }
         Spacer(Modifier.height(10.dp))
         TextButton(onClick = onBack, enabled = !isLoading) {
-            Text("Changer d'adresse", color = KalynoMuted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text("Changer d'adresse", color = KalynoMuted, fontSize = 13.sp, fontWeight = FontWeight.Normal)
         }
     }
 }
@@ -237,7 +237,7 @@ private fun GoogleButton(label: String, isLoading: Boolean, onClick: () -> Unit)
         } else {
             GoogleLogo(size = 20.dp)
             Spacer(Modifier.width(10.dp))
-            Text(label, color = KalynoText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(label, color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -263,6 +263,6 @@ private fun SecondaryButton(
     ) {
         icon()
         Spacer(Modifier.width(10.dp))
-        Text(label, color = KalynoText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }

@@ -25,7 +25,7 @@ fun BadgesScreen(badges: List<BadgeUiState>, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-            Text("Mes trophées", color = KalynoText, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Mes trophées", color = KalynoText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
         items(badges, key = { it.def.id }) { state ->
             BadgeCard(state = state)

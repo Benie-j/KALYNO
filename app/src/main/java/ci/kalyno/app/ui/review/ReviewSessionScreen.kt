@@ -217,8 +217,8 @@ private fun SessionTopBar(index: Int, total: Int, dayStreak: Int, onClose: () ->
             Text(
                 text = "${index + 1} / $total",
                 color = KalynoText,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.weight(1f))
             StreakBadge(count = dayStreak)
@@ -377,16 +377,16 @@ private fun FrontFace(
             item.chapterTitle.takeIf { it.isNotBlank() }
         ).distinct().joinToString(" · ")
         if (context.isNotBlank()) {
-            Text(text = context, color = KalynoMuted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(text = context, color = KalynoMuted, fontSize = 12.sp, fontWeight = FontWeight.Normal)
         }
 
         Spacer(Modifier.height(16.dp))
         Text(
             text = item.front,
             color = KalynoText,
-            fontSize = 22.sp,
-            lineHeight = 31.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontSize = 20.sp,
+            lineHeight = 28.sp,
+            fontWeight = FontWeight.Bold
         )
 
         // Indice optionnel (bloc teinté orange)
@@ -399,9 +399,9 @@ private fun FrontFace(
                     .background(KalynoAmberSoft)
                     .padding(14.dp)
             ) {
-                Text("💡 INDICE", color = KalynoAmberDeep, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                Text("💡 INDICE", color = KalynoAmberDeep, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Spacer(Modifier.height(4.dp))
-                Text(item.hint.orEmpty(), color = KalynoRetryText, fontSize = 14.sp, lineHeight = 20.sp)
+                Text(item.hint.orEmpty(), color = KalynoRetryText, fontSize = 13.sp, lineHeight = 18.sp)
             }
         }
 
@@ -455,8 +455,8 @@ private fun FrontFace(
             else -> Text(
                 text = "Réfléchis, cherche dans ta mémoire… puis révèle la réponse.",
                 color = KalynoMuted,
-                fontSize = 14.sp,
-                lineHeight = 20.sp
+                fontSize = 13.sp,
+                lineHeight = 18.sp
             )
         }
     }
@@ -504,17 +504,17 @@ private fun ChoiceButton(
             Text(
                 text = letter,
                 color = if (selected) Color.White else KalynoMuted,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
             )
         }
         Spacer(Modifier.width(12.dp))
         Text(
             text = text,
             color = KalynoText,
-            fontSize = 16.sp,
+            fontSize = 15.sp,
             lineHeight = 22.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             modifier = Modifier.weight(1f)
         )
     }
@@ -560,8 +560,8 @@ private fun BackFace(
                 Text(
                     text = if (result) "🎉 $message" else "💪 $message",
                     color = if (result) KalynoCorrectText else KalynoDanger,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
                 if (!result && shownAnswer.isNotBlank()) {
@@ -576,16 +576,16 @@ private fun BackFace(
             text = "BONNE RÉPONSE",
             color = KalynoCorrectText,
             fontSize = 12.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Bold,
             letterSpacing = 1.sp
         )
         Spacer(Modifier.height(8.dp))
         Text(
             text = item.answer,
             color = KalynoCorrect,
-            fontSize = 26.sp,
-            lineHeight = 34.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontSize = 24.sp,
+            lineHeight = 30.sp,
+            fontWeight = FontWeight.Bold,
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
@@ -600,7 +600,7 @@ private fun BackFace(
                 text = "EXPLICATION PAS À PAS",
                 color = KalynoBlue,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
             )
             Spacer(Modifier.height(10.dp))
@@ -619,7 +619,7 @@ private fun BackFace(
                                     text = "${i + 1}",
                                     color = KalynoBlue,
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.ExtraBold
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                             Spacer(Modifier.width(10.dp))
@@ -730,7 +730,7 @@ private fun SrsButton(
     ) {
         Text(emoji, fontSize = 20.sp)
         Spacer(Modifier.height(4.dp))
-        Text(label, color = content, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+        Text(label, color = content, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 
