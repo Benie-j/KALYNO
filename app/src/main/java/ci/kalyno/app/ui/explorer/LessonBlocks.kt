@@ -228,7 +228,27 @@ fun ExplorerBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 fun LessonBlockView(block: LessonBlock, modifier: Modifier = Modifier) {
     when (block.type) {
         LessonBlockType.INTRO -> IntroBlock(block, modifier)
-        LessonBlockType.TEXT -> TextBlock(block, modifier)
+        LessonBlockType.TEXT -> {
+            val key = block.title.orEmpty().normalizedKey()
+            val green = ci.kalyno.app.ui.theme.KalynoCorrectText
+            val style = when {
+                key.startsWith("definition") -> Triple("DÉFINITION", KalynoBlue, KalynoBlueSoft)
+                key.startsWith("propriete") || key.startsWith("theoreme") ->
+                    Triple("PROPRIÉTÉ", green, ci.kalyno.app.ui.theme.KalynoCorrectSoft)
+                key.startsWith("remarque") -> Triple("REMARQUE", KalynoAmberDeep, KalynoAmberSoft)
+                key.startsWith("exemple") -> Triple("EXEMPLE", KalynoBlue, KalynoBlueSoft)
+                else -> null
+            }
+            if (style == null) TextBlock(block, modifier) else AccentBlock(
+                // Titre réduit au seul mot-clé : l'étiquette suffit
+                block = if (key == style.first.normalizedKey()) block.copy(title = null) else block,
+                label = style.first,
+                labelColor = style.second,
+                accent = style.second,
+                container = style.third,
+                modifier = modifier
+            )
+        }
         LessonBlockType.RULE -> AccentBlock(
             block = block,
             label = "FORMULE · RÈGLE D'OR",
@@ -289,21 +309,49 @@ private fun TextBlock(block: LessonBlock, modifier: Modifier = Modifier) {
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        block.title?.let {
-            Text(
-                text = it,
-                color = KalynoText,
-                fontSize = 19.sp,
-                lineHeight = 25.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-        }
+        block.title?.let { SectionTitle(it) }
         BlockBody(block) { text ->
             RichText(
                 text, KalynoText, 16.sp, 26.sp,
                 allowKatex = false
             )
         }
+    }
+}
+
+private val ROMAN_TITLE = Regex("^([IVX]+)\\s*[.)\\-–:]\\s*(.+)$")
+
+/** Titre de section ; « II. Réunion » affiche le chiffre romain dans une pastille, sur un bandeau bleu doux. */
+@Composable
+private fun SectionTitle(title: String) {
+    val match = ROMAN_TITLE.find(title.trim())
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (match != null) KalynoBlueSoft else Color.Transparent),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        match?.let {
+            Text(
+                text = it.groupValues[1] + ".",
+                color = Color.White,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier
+                    .background(KalynoBlue, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+        }
+        Text(
+            text = match?.groupValues?.get(2) ?: title,
+            color = KalynoText,
+            fontSize = 18.sp,
+            lineHeight = 24.sp,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 

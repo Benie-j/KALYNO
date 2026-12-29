@@ -30,7 +30,10 @@ object KalynoThemeState {
     /** Thème choisi par l'élève pour le lecteur de leçon ; null = celui du téléphone. */
     var reading by mutableStateOf<ReadingTheme?>(null)
         private set
-    private var readingOwner: Any? = null
+    private var readingOwner by mutableStateOf<Any?>(null)
+
+    /** Vrai tant que le lecteur de leçon est affiché. */
+    val inLesson: Boolean get() = readingOwner != null
 
     val isDark: Boolean get() = reading?.let { it == ReadingTheme.DARK } ?: systemDark
     val isSepia: Boolean get() = reading == ReadingTheme.SEPIA
@@ -56,8 +59,22 @@ internal fun kc(light: Long, dark: Long, sepia: Long): Color =
     if (KalynoThemeState.isSepia) Color(sepia) else kc(light, dark)
 
 /** Choisit la couleur selon le mode courant (clair, sombre). */
-internal fun kc(light: Long, dark: Long): Color =
-    Color(if (KalynoThemeState.isDark) dark else light)
+internal fun kc(light: Long, dark: Long): Color {
+    val (l, d) = (if (KalynoThemeState.inLesson) LessonBlues[light to dark] else null) ?: (light to dark)
+    return Color(if (KalynoThemeState.isDark) d else l)
+}
+
+/** Bleu du lecteur de leçon : couleur d'origine (clair, sombre) -> remplaçante. Le sépia n'est pas touché. */
+private val LessonBlues = mapOf(
+    (0xFF14213D to 0xFF5B72B5) to (0xFF0A47C2 to 0xFF4C86FF), // principal
+    (0xFFFFF9F0 to 0xFF0A1224) to (0xFFF7F9FF to 0xFF04132E), // fond
+    (0xFF14213D to 0xFFF4EFE6) to (0xFF0B1B45 to 0xFFEAF1FF), // texte
+    (0xFFFFFFFF to 0xFF14213D) to (0xFFFFFFFF to 0xFF0A1F45), // cartes
+    (0xFFEFE3D0 to 0xFF22304F) to (0xFFD5E0F7 to 0xFF1D3A6E), // bordures
+    (0xFFE8EBF3 to 0xFF1C2744) to (0xFFE3ECFF to 0xFF12294F), // bleu doux
+    (0xFFF6ECDC to 0xFF1B2B52) to (0xFFEAF0FD to 0xFF102A55), // surface secondaire
+    (0xFF0A1224 to 0xFF3E5390) to (0xFF04297A to 0xFF0B2E75)  // fin du dégradé
+)
 
 // Palette de marque (clair -> sombre)
 val KalynoBlue: Color get() = kc(0xFF14213D, 0xFF5B72B5)

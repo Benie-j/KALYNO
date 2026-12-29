@@ -116,6 +116,7 @@ import ci.kalyno.app.ui.report.rememberReportLayerState
 /** Délai sans commande avant que l'en-tête et les boutons s'effacent. */
 private const val CHROME_IDLE_MS = 5_000L
 private const val CHROME_ANIM_MS = 350
+private const val BLOCKS_PER_PAGE = 3
 
 private data class JumpTarget(val index: Int, val label: String)
 
@@ -123,7 +124,14 @@ private data class JumpTarget(val index: Int, val label: String)
 private sealed interface LessonPage {
     val key: String
 
-    data class Block(val block: LessonBlock, val header: SessionGroup?) : LessonPage {
+    data class Block(
+        val block: LessonBlock,
+        val header: SessionGroup?,
+        /** Blocs suivants affichés sur la même page. */
+        val more: List<LessonBlock> = emptyList()
+    ) : LessonPage {
+        val all: List<LessonBlock> get() = listOf(block) + more
+
         override val key: String get() = block.id
     }
 
@@ -227,7 +235,13 @@ private fun LessonReader(
                 when (row) {
                     is LessonRow.Header -> pendingHeader = row.group
                     is LessonRow.Block -> {
-                        add(LessonPage.Block(row.block, pendingHeader))
+                        // Jusqu'à 3 blocs par page ; une nouvelle séance ouvre toujours une page
+                        val last = lastOrNull() as? LessonPage.Block
+                        if (pendingHeader == null && last != null && last.all.size < BLOCKS_PER_PAGE) {
+                            set(lastIndex, last.copy(more = last.more + row.block))
+                        } else {
+                            add(LessonPage.Block(row.block, pendingHeader))
+                        }
                         pendingHeader = null
                     }
                 }
@@ -252,7 +266,7 @@ private fun LessonReader(
     val lessonDensity = remember(baseDensity, textScale) { Density(baseDensity.density, baseDensity.fontScale * textScale) }
     // Questions qui portent sur toute la leçon (rattachées à l'introduction) : proposées à la fin, une fois le cours lu.
     val reviewCards = remember(pages) {
-        pages.filterIsInstance<LessonPage.Block>().flatMap { it.block.reviewCards }.take(REVIEW_MAX_QUESTIONS)
+        pages.filterIsInstance<LessonPage.Block>().flatMap { page -> page.all.flatMap { it.reviewCards } }.take(REVIEW_MAX_QUESTIONS)
     }
     val pagerState = rememberPagerState(initialPage = startPage, pageCount = { pages.size })
     val completedNow by rememberUpdatedState(isCompleted)
@@ -408,17 +422,20 @@ private fun LessonReader(
                     when (page) {
                         is LessonPage.Block -> {
                             page.header?.let { SessionHeader(it, modifier = Modifier.padding(bottom = 10.dp)) }
-                            RevealOnAppear(id = page.key, index = 0, revealed = revealed, bottomSpace = 0.dp) {
-                                LessonBlockView(page.block)
+                            page.all.forEachIndexed { i, block ->
+                            if (i > 0) Spacer(Modifier.height(16.dp))
+                            RevealOnAppear(id = block.id, index = i, revealed = revealed, bottomSpace = 0.dp) {
+                                LessonBlockView(block)
                             }
-                            if (page.block.checkCards.isNotEmpty()) {
+                            if (block.checkCards.isNotEmpty()) {
                                 Spacer(Modifier.height(16.dp))
-                                val request = QuizRequest(page.block.checkCards.first().id, "TESTE-TOI", page.block.checkCards)
+                                val request = QuizRequest(block.checkCards.first().id, "TESTE-TOI", block.checkCards)
                                 MiniCheckCard(
                                     cards = request.cards,
                                     lastScore = quizScores[request.key],
                                     onStart = { onStartQuiz(request) }
                                 )
+                            }
                             }
                         }
                         LessonPage.Complement -> RevealOnAppear(id = page.key, index = 0, revealed = revealed, bottomSpace = 0.dp) {
@@ -877,13 +894,22 @@ private fun LessonHero(chapter: ExplorerChapter) {
     ) {
         Box(
             modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .size(64.dp)
+                .clip(RoundedCornerShape(18.dp))
                 .background(Color.White.copy(alpha = 0.18f)),
             contentAlignment = Alignment.Center
         ) {
-            KalynoSvgIcon(name = iconAssetFor(chapter.subjectIconKey), size = 24.dp, tint = Color.White)
+            KalynoSvgIcon(name = iconAssetFor(chapter.subjectIconKey), size = 36.dp, tint = Color.White)
         }
+        Text(
+            text = chapter.subjectName,
+            color = Color.White,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
+                .padding(horizontal = 10.dp, vertical = 3.dp)
+        )
         Text(
             text = chapter.title,
             color = Color.White,

@@ -1,5 +1,9 @@
 package ci.kalyno.app.ui.explorer
 
+import ci.kalyno.app.ui.theme.KalynoBackground
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import ci.kalyno.app.ui.theme.adaptContentText
 import ci.kalyno.app.ui.theme.adaptContentBackground
 import ci.kalyno.app.ui.theme.KalynoHighlight
@@ -63,7 +67,9 @@ private class RBlock(
     val fracs: Map<String, RFrac>,
     val maths: Map<String, String>,
     val boxBorder: Color? = null,
-    val boxBackground: Color? = null
+    val boxBackground: Color? = null,
+    /** Numéro de l'encadré d'origine : les paragraphes d'un même <div> forment une seule carte. */
+    val box: Int = 0
 )
 
 private val FRAC_RE = Regex(
@@ -216,6 +222,7 @@ private fun parseRich(html: String): List<RBlock> {
     var activeBoxBorder: Color? = null
     var activeBoxBackground: Color? = null
     val stack = ArrayList<Boolean>()
+    var boxCount = 0
     val ordered = ArrayList<Boolean>()
     val counters = ArrayList<Int>()
     // Profondeur de <blockquote> : tout paragraphe d'une remarque reste dans la remarque (et pas seulement son titre).
@@ -228,7 +235,7 @@ private fun parseRich(html: String): List<RBlock> {
     }
 
     fun flush() {
-        if (!empty) blocks.add(RBlock(kind, builder.toAnnotatedString(), blockFracs, blockMaths, activeBoxBorder, activeBoxBackground))
+        if (!empty) blocks.add(RBlock(kind, builder.toAnnotatedString(), blockFracs, blockMaths, activeBoxBorder, activeBoxBackground, if (activeBoxBorder != null) boxCount else 0))
         builder = AnnotatedString.Builder()
         blockFracs = LinkedHashMap()
         blockMaths = LinkedHashMap()
@@ -304,6 +311,7 @@ private fun parseRich(html: String): List<RBlock> {
                 val background = BG_RE.find(raw)?.let { hexColor(it.groupValues[1]) }?.let { adaptContentBackground(it) }
                 if (border != null) {
                     flush()
+                    boxCount++
                     activeBoxBorder = border
                     activeBoxBackground = background
                     kind = RKind.BOX
@@ -528,7 +536,13 @@ fun RichText(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         var i = 0
         while (i < blocks.size) {
-            if (blocks[i].kind == RKind.QUOTE) {
+            val box = blocks[i].box
+            if (box != 0 && KalynoThemeState.inLesson) {
+                var j = i
+                while (j < blocks.size && blocks[j].box == box) j++
+                LessonBoxCard(blocks.subList(i, j), color, fontSize, spacedHeight, fontWeight, fontStyle, textAlign)
+                i = j
+            } else if (blocks[i].kind == RKind.QUOTE) {
                 // Les paragraphes consécutifs d'une même remarque forment UN encadré.
                 var j = i
                 while (j < blocks.size && blocks[j].kind == RKind.QUOTE) j++
@@ -537,6 +551,91 @@ fun RichText(
             } else {
                 RichBlockView(blocks[i], color, fontSize, spacedHeight, fontWeight, fontStyle, textAlign)
                 i++
+            }
+        }
+        if (KalynoThemeState.inLesson) NumberLines(remember(blocks) { intervalsIn(blocks.joinToString("\n") { it.text.text }) })
+    }
+}
+
+private class Interval(val label: String, val from: Float, val to: Float, val fromIn: Boolean, val toIn: Boolean)
+
+// « [−3 ; 5[ » : bornes numériques uniquement ([a ; b] est ignoré)
+private val INTERVAL_RE = Regex("([\\[\\]])\\s*([−-]?\\d+(?:,\\d+)?)\\s*;\\s*([−-]?\\d+(?:,\\d+)?)\\s*([\\[\\]])")
+
+private fun intervalsIn(text: String): List<Interval> =
+    INTERVAL_RE.findAll(text).mapNotNull { m ->
+        val (open, a, b, close) = m.destructured
+        val from = a.replace('−', '-').replace(',', '.').toFloat()
+        val to = b.replace('−', '-').replace(',', '.').toFloat()
+        if (from < to) Interval(m.value, from, to, open == "[", close == "]") else null
+    }.distinctBy { listOf(it.from, it.to, it.fromIn, it.toIn) }.take(4).toList()
+
+/** Droites graduées des intervalles cités, à la même échelle : point plein = borne incluse, creux = exclue. */
+@Composable
+private fun NumberLines(intervals: List<Interval>) {
+    if (intervals.isEmpty()) return
+    val min = intervals.minOf { it.from }
+    val span = intervals.maxOf { it.to } - min
+    val axis = KalynoText
+    val hole = KalynoBackground
+    intervals.forEachIndexed { index, interval ->
+        val tint = if (index % 2 == 0) KalynoBlue else Color(0xFF12A875)
+        Column {
+            Text(interval.label, color = tint, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Canvas(Modifier.fillMaxWidth().height(20.dp)) {
+                val y = size.height / 2
+                val pad = 16.dp.toPx()
+                fun x(v: Float) = pad + (v - min) / span * (size.width - 2 * pad)
+                drawLine(axis, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                drawLine(tint, Offset(x(interval.from), y), Offset(x(interval.to), y), 4.dp.toPx())
+                listOf(interval.from to interval.fromIn, interval.to to interval.toIn).forEach { (v, included) ->
+                    drawCircle(tint, 6.dp.toPx(), Offset(x(v), y))
+                    if (!included) drawCircle(hole, 3.5.dp.toPx(), Offset(x(v), y))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Encadré du cours en carte, dans le lecteur de leçon. La teinte suit la couleur de bordure choisie par l'admin
+ * (vert, orange, sinon bleu) ; son fond d'origine est ignoré pour rester lisible en clair comme en sombre.
+ */
+@Composable
+private fun LessonBoxCard(blocks: List<RBlock>, color: Color, fontSize: TextUnit, lineHeight: TextUnit, fontWeight: FontWeight, fontStyle: FontStyle, textAlign: TextAlign) {
+    val border = blocks.first().boxBorder ?: KalynoBlue
+    val first = blocks.first().text.text.trim()
+    val purple = border.red > border.green && border.blue > border.green
+    val (accent, mark) = when {
+        purple -> Color(0xFF8B5CF6) to "★"
+        first.startsWith("Remarque", true) || first.startsWith("Attention", true) ||
+            (border.red > border.blue && border.red >= border.green) -> Color(0xFFF59E0B) to "!"
+        border.green > border.blue && border.green > border.red -> Color(0xFF12A875) to "✓"
+        else -> KalynoBlue to "i"
+    }
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(accent.copy(alpha = 0.10f), shape)
+            .border(1.dp, accent.copy(alpha = 0.45f), shape)
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(Modifier.size(28.dp).background(accent, CircleShape), contentAlignment = Alignment.Center) {
+            Text(mark, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            blocks.forEachIndexed { index, block ->
+                // Première ligne courte : c'est le titre de l'encadré
+                val title = index == 0 && blocks.size > 1 && first.length <= 60
+                val row = if (purple && block.kind == RKind.LI) {
+                    Modifier.fillMaxWidth().border(1.dp, accent.copy(alpha = 0.35f)).padding(vertical = 3.dp, horizontal = 4.dp)
+                } else Modifier
+                Box(row) { RichBlockView(
+                    if (block.kind == RKind.BOX) RBlock(RKind.P, block.text, block.fracs, block.maths) else block, if (title) accent else color, fontSize, lineHeight,
+                    if (title) FontWeight.ExtraBold else fontWeight, fontStyle, textAlign
+                ) }
             }
         }
     }
