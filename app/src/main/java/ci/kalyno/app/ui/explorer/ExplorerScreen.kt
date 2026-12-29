@@ -1,6 +1,5 @@
 package ci.kalyno.app.ui.explorer
 
-import ci.kalyno.app.ui.components.kalynoPageTransition
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -156,11 +155,8 @@ fun ExplorerScreen(
 
     AnimatedContent(
         targetState = ui.route,
-        transitionSpec = {
-            val forward = targetState.depth > initialState.depth
-            val dir = if (forward) 1 else -1
-            kalynoPageTransition(dir)
-        },
+        // Fondu court entre les écrans de l'onglet Cours
+        transitionSpec = { fadeIn(tween(220, delayMillis = 60)) togetherWith fadeOut(tween(100)) },
         label = "explorerRoute"
     ) { route ->
         when (route) {
