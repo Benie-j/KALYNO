@@ -112,7 +112,6 @@ fun ExplorerScreen(
 ) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
 
-    var showLeaderboard by rememberSaveable { mutableStateOf(false) }
     // Hissé ici pour retrouver la même position de scroll en revenant de la liste des leçons
     val homeScroll = rememberScrollState()
 
@@ -155,12 +154,6 @@ fun ExplorerScreen(
         }
     }
 
-    if (showLeaderboard) {
-        BackHandler { showLeaderboard = false }
-        LeaderboardScreen(levelLabel = Levels.label(levelId), onBack = { showLeaderboard = false })
-        return
-    }
-
     AnimatedContent(
         targetState = ui.route,
         transitionSpec = {
@@ -177,8 +170,7 @@ fun ExplorerScreen(
                 viewModel = viewModel,
                 scroll = homeScroll,
                 onStart = start,
-                onOpenLesson = { viewModel.onLessonClick(it) },
-                onOpenLeaderboard = { showLeaderboard = true }
+                onOpenLesson = { viewModel.onLessonClick(it) }
             )
 
             is ExplorerRoute.DisciplineLessons -> {
@@ -254,8 +246,7 @@ private fun ExplorerHome(
     viewModel: ExplorerViewModel,
     scroll: ScrollState,
     onStart: (ExplorerChapter) -> Unit,
-    onOpenLesson: (ExplorerChapter) -> Unit,
-    onOpenLeaderboard: () -> Unit
+    onOpenLesson: (ExplorerChapter) -> Unit
 ) {
     val context = LocalContext.current
     // Lue à chaque retour sur l'accueil Explorer : reflète la série réelle du compte
@@ -283,13 +274,8 @@ private fun ExplorerHome(
             .verticalScroll(scroll)
             .padding(top = 12.dp, bottom = 28.dp)
     ) {
-        ExplorerTopBar(onOpenLeaderboard = onOpenLeaderboard, modifier = Modifier.entrance(index = 0))
+        ExplorerTopBar(modifier = Modifier.entrance(index = 0))
         Spacer(Modifier.height(16.dp))
-
-        CompetitionCard(
-            onClick = onOpenLeaderboard,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-        )
 
         AnimatedVisibility(visible = ui.chapters.isNotEmpty()) {
             InProgressHero(

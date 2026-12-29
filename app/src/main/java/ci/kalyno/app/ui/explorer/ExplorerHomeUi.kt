@@ -97,7 +97,7 @@ private fun plural(count: Int, one: String, many: String): String =
 // ---------------------------------------------------------------------------
 
 @Composable
-internal fun ExplorerTopBar(onOpenLeaderboard: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ExplorerTopBar(modifier: Modifier = Modifier) {
     val haptic = rememberHaptic()
     Row(
         modifier = modifier
@@ -118,20 +118,6 @@ internal fun ExplorerTopBar(onOpenLeaderboard: () -> Unit, modifier: Modifier = 
                 color = KalynoMuted,
                 fontSize = 13.sp
             )
-        }
-        Box(
-            modifier = Modifier
-                .size(46.dp)
-                .clip(CircleShape)
-                .background(KalynoCardBrush)
-                .border(1.dp, KalynoOutline, CircleShape)
-                .clickable {
-                    haptic()
-                    onOpenLeaderboard()
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            KalynoSvgIcon(name = "trophy", size = 22.dp, tint = KalynoAmberDeep, contentDescription = "Classement")
         }
     }
 }

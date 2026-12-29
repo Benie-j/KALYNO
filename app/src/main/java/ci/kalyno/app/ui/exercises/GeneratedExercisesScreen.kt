@@ -480,8 +480,16 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
         }
     }
 
+    var showLeaderboard by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+
     val current = selected
-    if (current == null) {
+    if (current == null && showLeaderboard) {
+        BackHandler { showLeaderboard = false }
+        ci.kalyno.app.ui.explorer.LeaderboardScreen(
+            levelLabel = ci.kalyno.app.data.Levels.label(levelId ?: ""),
+            onBack = { showLeaderboard = false }
+        )
+    } else if (current == null) {
         ExerciseListContent(
             exercises = exercises,
             loading = loading,
@@ -500,6 +508,7 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
             notice = generateNotice,
             catalog = catalog,
             expandedSubjects = expandedSubjects,
+            onOpenLeaderboard = { showLeaderboard = true },
             onToggleSubject = { key ->
                 expandedSubjects =
                     if (key in expandedSubjects) expandedSubjects - key else expandedSubjects + key

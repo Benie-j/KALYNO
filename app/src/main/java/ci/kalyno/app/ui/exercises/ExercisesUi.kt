@@ -327,7 +327,8 @@ internal fun ExerciseListContent(
     notice: String? = null,
     catalog: ExerciseCatalog = ExerciseCatalog.EMPTY,
     expandedSubjects: Set<String> = emptySet(),
-    onToggleSubject: (String) -> Unit = {}
+    onToggleSubject: (String) -> Unit = {},
+    onOpenLeaderboard: () -> Unit = {}
 ) {
     val haptic = rememberHaptic()
     val completedCount = exercises.count { isCompleted(it) }
@@ -394,6 +395,8 @@ internal fun ExerciseListContent(
                 }
             }
         }
+
+        ci.kalyno.app.ui.explorer.CompetitionCard(onClick = onOpenLeaderboard)
 
         // ----- Carte parcours -----
         val headline = when {
