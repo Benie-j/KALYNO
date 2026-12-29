@@ -71,8 +71,8 @@ fun LessonSessionListScreen(
             Text(
                 text = chapter.subjectName,
                 color = KalynoBlue,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 modifier = Modifier.weight(1f)
             )
@@ -87,9 +87,9 @@ fun LessonSessionListScreen(
                     Text(
                         text = chapter.title,
                         color = KalynoText,
-                        fontSize = 22.sp,
+                        fontSize = 20.sp,
                         lineHeight = 28.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "$doneCount / ${sessions.size} séance(s) terminée(s)",
@@ -146,7 +146,7 @@ private fun SessionListCard(
                 if (completed) {
                     KalynoSvgIcon(name = "check-circle", size = 20.dp, tint = KalynoCorrectText)
                 } else {
-                    Text(text = number.toString(), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(text = number.toString(), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Spacer(Modifier.width(12.dp))
@@ -155,16 +155,16 @@ private fun SessionListCard(
                     text = "SÉANCE $number" + if (completed) " · TERMINÉE" else "",
                     color = if (completed) KalynoCorrectText else KalynoBlue,
                     fontSize = 11.sp,
-                    letterSpacing = 0.8.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    letterSpacing = 1.sp,
+                    fontWeight = FontWeight.Bold
                 )
                 if (session.title.isNotBlank()) {
                     Text(
                         text = session.title,
                         color = KalynoText,
-                        fontSize = 16.sp,
-                        lineHeight = 21.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )

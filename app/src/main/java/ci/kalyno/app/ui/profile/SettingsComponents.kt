@@ -165,8 +165,8 @@ fun SettingsGroup(
                 text = title,
                 color = KalynoMuted,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.2.sp
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
             )
         }
         SettingsCard(content = content)
@@ -251,7 +251,7 @@ fun SettingsItem(
                 Text(
                     text = title,
                     color = titleColor,
-                    fontSize = if (compact) 14.sp else 16.sp,
+                    fontSize = if (compact) 13.sp else 15.sp,
                     fontWeight = FontWeight.Bold
                 )
                 if (subtitle != null) {
@@ -346,9 +346,9 @@ fun ActionTile(
             Text(
                 text = title,
                 color = KalynoText,
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 lineHeight = 18.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )

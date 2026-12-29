@@ -154,8 +154,8 @@ internal fun SubjectHeader(
                 Text(
                     text = subject.name,
                     color = KalynoText,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -212,8 +212,8 @@ internal fun LessonBlock(
                         text = lesson.title,
                         color = KalynoText,
                         fontSize = 15.sp,
-                        lineHeight = 19.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -238,7 +238,7 @@ internal fun LessonBlock(
                             text = session.label,
                             color = KalynoBlue,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

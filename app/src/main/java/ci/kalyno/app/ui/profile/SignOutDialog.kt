@@ -40,7 +40,7 @@ internal fun SignOutDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         containerColor = KalynoSurface,
-        title = { Text("Se déconnecter ?", fontWeight = FontWeight.ExtraBold, color = KalynoText) },
+        title = { Text("Se déconnecter ?", fontWeight = FontWeight.Bold, color = KalynoText) },
         text = {
             Text(
                 if (failed) "Impossible de sauvegarder ta progression. Si tu te déconnectes maintenant, ce qui n'est pas sauvegardé sera perdu."
@@ -75,7 +75,7 @@ internal fun SignOutDialog(onDismiss: () -> Unit) {
                     failed -> "Se déconnecter quand même"
                     else -> "Se déconnecter"
                 }
-                Text(label, color = KalynoDanger, fontWeight = FontWeight.ExtraBold)
+                Text(label, color = KalynoDanger, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

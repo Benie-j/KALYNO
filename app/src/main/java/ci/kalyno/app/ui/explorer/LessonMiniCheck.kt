@@ -135,7 +135,7 @@ fun MiniCheckCard(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = title, color = KalynoBlue, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+            Text(text = title, color = KalynoBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text(
                 text = if (cards.size == 1) "1 question $scope" else "${cards.size} questions $scope",
                 color = KalynoText,
@@ -147,7 +147,7 @@ fun MiniCheckCard(
                     text = "Dernier score : $it / ${cards.size}",
                     color = if (it == cards.size) KalynoCorrectText else KalynoMuted,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Normal
                 )
             }
         }
@@ -161,7 +161,7 @@ fun MiniCheckCard(
             Text(
                 text = if (lastScore == null) "Commencer" else "Refaire",
                 color = androidx.compose.ui.graphics.Color.White,
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1
             )
@@ -226,15 +226,15 @@ private fun ColumnScope.QuizRun(request: QuizRequest, onResult: (Int) -> Unit, o
                 },
             contentAlignment = Alignment.Center
         ) {
-            Text(text = "✕", color = KalynoText, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+            Text(text = "✕", color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = request.title, color = KalynoBlue, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp, maxLines = 1)
+            Text(text = request.title, color = KalynoBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, maxLines = 1)
             Text(
                 text = if (finished) "Résultat" else "Question ${index + 1} sur ${cards.size}",
                 color = KalynoText,
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -252,15 +252,15 @@ private fun ColumnScope.QuizRun(request: QuizRequest, onResult: (Int) -> Unit, o
             Text(
                 text = "$score / ${cards.size}",
                 color = if (score == cards.size) KalynoCorrectText else KalynoBlue,
-                fontSize = 56.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(12.dp))
             Text(
                 text = quizMessage(score, cards.size),
                 color = KalynoText,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Normal,
                 textAlign = TextAlign.Center
             )
         }
@@ -282,7 +282,7 @@ private fun ColumnScope.QuizRun(request: QuizRequest, onResult: (Int) -> Unit, o
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = "RECOMMENCER", color = KalynoText, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
+                Text(text = "RECOMMENCER", color = KalynoText, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
             }
         }
         return
@@ -307,8 +307,8 @@ private fun ColumnScope.QuizRun(request: QuizRequest, onResult: (Int) -> Unit, o
                 html = card.front,
                 color = KalynoText,
                 fontSize = 18.sp,
-                lineHeight = 27.sp,
-                fontWeight = FontWeight.SemiBold,
+                lineHeight = 24.sp,
+                fontWeight = FontWeight.Normal,
                 allowKatex = false
             )
             Spacer(Modifier.height(4.dp))
@@ -344,7 +344,7 @@ private fun ColumnScope.QuizRun(request: QuizRequest, onResult: (Int) -> Unit, o
                         }
                         .padding(horizontal = 16.dp, vertical = 14.dp)
                 ) {
-                    RichText(html = card.choices[original], color = ink, fontSize = 16.sp, lineHeight = 23.sp, allowKatex = false)
+                    RichText(html = card.choices[original], color = ink, fontSize = 15.sp, lineHeight = 22.sp, allowKatex = false)
                 }
             }
             selected?.let { chosen ->

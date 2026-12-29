@@ -58,7 +58,7 @@ fun BadgeCard(state: BadgeUiState, modifier: Modifier = Modifier) {
                 contentAlignment = Alignment.Center
             ) {
                 if (unlocked) {
-                    Text(state.def.emoji, fontSize = 26.sp)
+                    Text(state.def.emoji, fontSize = 24.sp)
                 } else {
                     Icon(Icons.Default.Lock, contentDescription = null, tint = KalynoMuted)
                 }
@@ -85,7 +85,7 @@ fun BadgeCard(state: BadgeUiState, modifier: Modifier = Modifier) {
                     text = "${state.currentProgress} / ${state.def.targetValue}",
                     color = KalynoMuted,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Normal
                 )
             }
         }

@@ -263,8 +263,8 @@ private fun TopBar(
             Text(
                 text = "${index + 1} / $total",
                 color = KalynoText,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.weight(1f))
             ReportFlagButton(onClick = onReport)
@@ -311,8 +311,8 @@ private fun ExercisePane(state: DojoUiState, exercise: DojoExercise, vm: DojoVie
                 Text(
                     text = "Passer, j'y reviens plus tard",
                     color = KalynoBlue,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -445,7 +445,7 @@ private fun DojoFeedback(exercise: DojoExercise, result: DojoResult, onOpenLesso
             text = "Correction hors-ligne : ta réponse est comparée aux mots-clés du cours, c'est moins souple que la correction en ligne.",
             color = KalynoMuted,
             fontSize = 12.sp,
-            lineHeight = 17.sp
+            lineHeight = 16.sp
         )
     }
     QuizFeedbackPanel(
@@ -494,13 +494,13 @@ private fun StruggleCard(onOpenLesson: () -> Unit) {
             text = "Cette carte te résiste",
             color = KalynoAmberDeep,
             fontSize = 15.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.Bold
         )
         Text(
             text = "Tu l'as ratée plusieurs fois. Relis le passage de la leçon, puis reviens : tu la retiendras mieux.",
             color = KalynoAmberDeep,
             fontSize = 13.sp,
-            lineHeight = 19.sp
+            lineHeight = 18.sp
         )
         KalynoPrimaryButton(label = "Revoir le passage", onClick = onOpenLesson, height = 48.dp)
     }
@@ -584,15 +584,15 @@ private fun LockedPane(onClose: () -> Unit) {
         Text(
             text = "Leçon à terminer d'abord",
             color = KalynoText,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(8.dp))
         Text(
             text = "Les exercices du Dojo se débloquent quand tu appuies sur « Terminer » à la fin d'une leçon.",
             color = KalynoMuted,
-            fontSize = 14.sp,
-            lineHeight = 20.sp
+            fontSize = 13.sp,
+            lineHeight = 18.sp
         )
         Spacer(Modifier.height(20.dp))
         KalynoPrimaryButton(label = "COMPRIS", onClick = onClose)

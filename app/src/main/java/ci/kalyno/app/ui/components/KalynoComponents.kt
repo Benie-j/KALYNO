@@ -191,7 +191,7 @@ fun KalynoPrimaryButton(
         Text(
             text = label,
             fontSize = 15.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Bold,
             letterSpacing = 0.5.sp
         )
     }
@@ -214,8 +214,8 @@ fun KalynoPill(
         text = text,
         color = content,
         fontSize = fontSize.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = 0.4.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.5.sp,
         maxLines = 1,
         modifier = modifier
             .clip(CircleShape)
@@ -240,7 +240,7 @@ fun StreakBadge(count: Int, modifier: Modifier = Modifier) {
             text = count.toString(),
             color = KalynoRetryText,
             fontSize = 15.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.Bold
         )
     }
 }
@@ -253,7 +253,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, subtitle: String
             text = title,
             color = KalynoText,
             fontSize = 20.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.Bold
         )
         if (subtitle != null) {
             Spacer(Modifier.height(2.dp))
@@ -340,21 +340,21 @@ fun KalynoEmptyState(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(emoji, fontSize = 52.sp)
+        Text(emoji, fontSize = 32.sp)
         Spacer(Modifier.height(12.dp))
         Text(
             text = title,
             color = KalynoText,
             fontSize = 20.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
         Text(
             text = text,
             color = KalynoMuted,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
             textAlign = TextAlign.Center
         )
     }
@@ -389,15 +389,15 @@ fun KalynoIconEmptyState(
             text = title,
             color = KalynoText,
             fontSize = 20.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
         Text(
             text = text,
             color = KalynoMuted,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
             textAlign = TextAlign.Center
         )
     }
@@ -413,11 +413,11 @@ fun KalynoErrorCard(
         Text(
             text = "Oups, connexion impossible",
             color = KalynoAmberDeep,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(6.dp))
-        Text(text = message, color = KalynoText, fontSize = 14.sp, lineHeight = 20.sp)
+        Text(text = message, color = KalynoText, fontSize = 13.sp, lineHeight = 18.sp)
         Spacer(Modifier.height(14.dp))
         KalynoPrimaryButton(label = "RÉESSAYER", onClick = onRetry, height = 48.dp)
     }

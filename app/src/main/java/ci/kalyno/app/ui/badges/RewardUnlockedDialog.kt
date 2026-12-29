@@ -47,22 +47,22 @@ fun RewardUnlockedDialog(
                     modifier = Modifier.size(96.dp).background(KalynoAmberSoft, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(badge.emoji, fontSize = 48.sp)
+                    Text(badge.emoji, fontSize = 32.sp)
                 }
                 Spacer(Modifier.height(18.dp))
                 Text(
                     text = badge.title,
                     color = KalynoText,
                     fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = badge.description,
                     color = KalynoMuted,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(24.dp))
@@ -76,7 +76,7 @@ fun RewardUnlockedDialog(
                 }
                 Spacer(Modifier.height(6.dp))
                 TextButton(onClick = onDismiss) {
-                    Text("Continuer", color = KalynoMuted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Continuer", color = KalynoMuted, fontSize = 13.sp, fontWeight = FontWeight.Normal)
                 }
             }
         }

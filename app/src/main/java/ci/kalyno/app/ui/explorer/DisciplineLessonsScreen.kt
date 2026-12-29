@@ -120,14 +120,14 @@ fun DisciplineLessonsScreen(
                 Text(
                     text = discipline.name,
                     color = KalynoText,
-                    fontSize = 28.sp,
-                    lineHeight = 34.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontSize = 24.sp,
+                    lineHeight = 30.sp,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = summaryLine(themeCount = sections.count { it.theme != null }, lessonCount = lessons.size),
                     color = KalynoMuted,
-                    fontSize = 14.sp
+                    fontSize = 13.sp
                 )
             }
             if (lessons.isNotEmpty()) {
@@ -137,7 +137,7 @@ fun DisciplineLessonsScreen(
                         text = "${(progress.coerceIn(0f, 1f) * 100).toInt()}%",
                         color = KalynoText,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -216,7 +216,7 @@ private fun ThemeHeader(overline: String?, title: String, lessons: List<Explorer
                         text = overline,
                         color = KalynoBlue,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
                     )
                     Spacer(Modifier.height(2.dp))
@@ -224,9 +224,9 @@ private fun ThemeHeader(overline: String?, title: String, lessons: List<Explorer
                 Text(
                     text = title,
                     color = KalynoText,
-                    fontSize = 19.sp,
+                    fontSize = 18.sp,
                     lineHeight = 24.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
             }
             Spacer(Modifier.width(10.dp))
@@ -354,7 +354,7 @@ private fun LessonStepCard(lesson: ExplorerChapter, onClick: () -> Unit) {
                     text = prettyTitle(lesson.title),
                     color = KalynoText,
                     fontSize = 15.sp,
-                    lineHeight = 20.sp,
+                    lineHeight = 22.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis

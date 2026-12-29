@@ -90,8 +90,8 @@ internal fun ExamReadinessDetailScreen(
                 Text(
                     text = examLabel?.takeIf { it.isNotBlank() } ?: "Ton examen",
                     color = KalynoText,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -103,8 +103,8 @@ internal fun ExamReadinessDetailScreen(
                         else -> "J-${report.daysLeft}"
                     },
                     color = readinessColor(report.percent),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
             KalynoProgressBar(
@@ -123,7 +123,7 @@ internal fun ExamReadinessDetailScreen(
 
         // ----- Où en sont tes cartes -----
         Panel {
-            Text(text = "Où en sont tes cartes", color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+            Text(text = "Où en sont tes cartes", color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             SplitBar(report.solidCards, report.fragileCards, report.unseenCards)
             LegendRow(KalynoCorrect, "Solides", "sûres à ${ExamReadiness.TARGET_PERCENT} % ou plus le jour J", report.solidCards)
             LegendRow(Fragile, "À consolider", "déjà étudiées, mais qui s'effaceront", report.fragileCards)
@@ -137,7 +137,7 @@ internal fun ExamReadinessDetailScreen(
 
         // ----- Rythme conseillé -----
         Panel {
-            Text(text = "Pour atteindre ${ExamReadiness.TARGET_PERCENT} %", color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+            Text(text = "Pour atteindre ${ExamReadiness.TARGET_PERCENT} %", color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Text(
                 text = if (report.cardsPerDay > 0) {
                     "Travaille environ ${plural(report.cardsPerDay, "carte", "cartes")} par jour d'ici l'examen. " +
@@ -147,7 +147,7 @@ internal fun ExamReadinessDetailScreen(
                 },
                 color = KalynoMuted,
                 fontSize = 13.sp,
-                lineHeight = 19.sp
+                lineHeight = 18.sp
             )
         }
 
@@ -156,14 +156,14 @@ internal fun ExamReadinessDetailScreen(
 
         // ----- Méthode -----
         Panel {
-            Text(text = "Comment ce score est calculé", color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+            Text(text = "Comment ce score est calculé", color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Text(
                 text = "Pour chaque carte, KALYNO estime la probabilité que tu t'en souviennes le jour de l'examen, " +
                     "avec la même courbe d'oubli que tes révisions. Une carte jamais étudiée compte 0 %. " +
                     "La note d'une matière est la moyenne de ses cartes ; le score global les pondère par leurs coefficients.",
                 color = KalynoMuted,
                 fontSize = 12.sp,
-                lineHeight = 18.sp
+                lineHeight = 16.sp
             )
         }
         Spacer(Modifier.height(20.dp))
@@ -211,7 +211,7 @@ private fun LegendRow(color: Color, title: String, hint: String, count: Int) {
             Text(text = title, color = KalynoText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text(text = hint, color = KalynoMuted, fontSize = 11.sp)
         }
-        Text(text = count.toString(), color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        Text(text = count.toString(), color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -223,8 +223,8 @@ private fun SubjectPanel(subject: SubjectReadiness) {
                 Text(
                     text = subject.name,
                     color = KalynoText,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -238,8 +238,8 @@ private fun SubjectPanel(subject: SubjectReadiness) {
             Text(
                 text = "${subject.percent} %",
                 color = readinessColor(subject.percent),
-                fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
             )
         }
         KalynoProgressBar(
@@ -258,7 +258,7 @@ private fun SubjectPanel(subject: SubjectReadiness) {
                 text = "CHAPITRES, DU PLUS FRAGILE AU PLUS SOLIDE",
                 color = KalynoMuted,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
             )
             subject.chapters.forEach { chapter ->
@@ -278,7 +278,7 @@ private fun SubjectPanel(subject: SubjectReadiness) {
                             text = "${chapter.percent} %",
                             color = readinessColor(chapter.percent),
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontWeight = FontWeight.Bold
                         )
                     }
                     KalynoProgressBar(

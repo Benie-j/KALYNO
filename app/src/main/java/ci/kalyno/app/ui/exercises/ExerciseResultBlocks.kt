@@ -160,9 +160,9 @@ internal fun ColumnScope.ExerciseResultBlocks(
                 Text(
                     text = title,
                     color = Color.White,
-                    fontSize = 22.sp,
+                    fontSize = 20.sp,
                     lineHeight = 28.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -185,8 +185,8 @@ internal fun ColumnScope.ExerciseResultBlocks(
                     Text(
                         text = "$shown",
                         color = Color.White,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "/100",
@@ -222,16 +222,16 @@ internal fun ColumnScope.ExerciseResultBlocks(
                     text = "LE RETOUR DE L'IA",
                     color = KalynoBlue,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.6.sp
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp
                 )
             }
             Spacer(Modifier.height(10.dp))
             RichText(
                 html = feedback,
                 color = KalynoText,
-                fontSize = 16.sp,
-                lineHeight = 24.sp
+                fontSize = 15.sp,
+                lineHeight = 22.sp
             )
         }
     }
@@ -252,7 +252,7 @@ internal fun ColumnScope.ExerciseResultBlocks(
                 accent = KalynoBlue,
                 modifier = Modifier.entrance(2)
             ) {
-                Text(text = summary, color = KalynoText, fontSize = 14.sp, lineHeight = 20.sp)
+                Text(text = summary, color = KalynoText, fontSize = 13.sp, lineHeight = 18.sp)
             }
         }
 
@@ -278,15 +278,15 @@ internal fun ColumnScope.ExerciseResultBlocks(
                                 text = "${i + 1}",
                                 color = Color.White,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold
+                                fontWeight = FontWeight.Bold
                             )
                         }
                         Spacer(Modifier.width(10.dp))
                         Text(
                             text = steps.optString(i),
                             color = KalynoText,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(top = 2.dp)
@@ -342,7 +342,7 @@ internal fun ColumnScope.ExerciseResultBlocks(
                 accent = KalynoAmberDeep,
                 modifier = Modifier.entrance(6)
             ) {
-                Text(text = advice, color = KalynoText, fontSize = 14.sp, lineHeight = 20.sp)
+                Text(text = advice, color = KalynoText, fontSize = 13.sp, lineHeight = 18.sp)
             }
         }
     }
@@ -376,8 +376,8 @@ internal fun ColumnScope.ExerciseResultBlocks(
             Text(
                 text = "Retour à mes exercices",
                 color = KalynoBlue,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -420,8 +420,8 @@ private fun InfoBox(
                 text = title,
                 color = accent,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.6.sp
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.5.sp
             )
         }
         content()
@@ -438,8 +438,8 @@ private fun BulletLine(icon: String, tint: Color, text: String, textColor: Color
         Text(
             text = text,
             color = textColor,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
             modifier = Modifier.weight(1f)
         )
     }

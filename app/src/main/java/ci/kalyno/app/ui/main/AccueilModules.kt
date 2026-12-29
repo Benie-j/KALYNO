@@ -176,8 +176,8 @@ internal fun UrgentReviewModule(
                         Text(
                             text = if (waiting != null) "Petite pause" else "Tout est à jour",
                             color = KalynoCorrectText,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
@@ -194,9 +194,9 @@ internal fun UrgentReviewModule(
                     Text(
                         text = shownTotal.toString(),
                         color = KalynoRetryText,
-                        fontSize = 44.sp,
-                        lineHeight = 46.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontSize = 32.sp,
+                        lineHeight = 40.sp,
+                        fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
@@ -237,7 +237,7 @@ private fun TopicBar(topic: UrgentTopic, biggest: Int) {
                 text = topic.label,
                 color = KalynoText,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -247,7 +247,7 @@ private fun TopicBar(topic: UrgentTopic, biggest: Int) {
                 text = topic.count.toString(),
                 color = KalynoRetryText,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -282,7 +282,7 @@ internal fun ProgressStrip(
             ) { KalynoSvgIcon(name = "target", size = 20.dp, tint = KalynoBlue) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Ma progression", color = KalynoText, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Ma progression", color = KalynoText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 val cards = if (masteredCards <= 1) "$masteredCards carte maîtrisée" else "$masteredCards cartes maîtrisées"
                 val retention = retentionScore?.let { " · ${(it.coerceIn(0f, 1f) * 100).roundToInt()}% de rétention" }.orEmpty()
                 Text(cards + retention, color = KalynoMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

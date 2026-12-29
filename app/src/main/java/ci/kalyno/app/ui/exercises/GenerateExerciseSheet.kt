@@ -91,8 +91,8 @@ internal fun GenerateExerciseSheet(
             Text(
                 text = "demander des exercices",
                 color = KalynoText,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
             )
             Text(
                 text = "Choisis ce que tu veux travailler.",
@@ -117,7 +117,7 @@ internal fun GenerateExerciseSheet(
                     usable.isEmpty() -> Text(
                         text = "Aucun cours n'est disponible pour le moment.",
                         color = KalynoMuted,
-                        fontSize = 14.sp
+                        fontSize = 13.sp
                     )
 
                     else -> {
@@ -174,7 +174,7 @@ internal fun GenerateExerciseSheet(
                     color = KalynoDanger,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
@@ -211,8 +211,8 @@ private fun SectionLabel(text: String) {
         text = text,
         color = KalynoMuted,
         fontSize = 11.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = 0.6.sp
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.5.sp
     )
 }
 
@@ -230,7 +230,7 @@ private fun ChoiceChip(label: String, selected: Boolean, enabled: Boolean, onCli
         Text(
             text = label,
             color = if (selected) Color.White else KalynoText,
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1
         )
@@ -252,14 +252,14 @@ private fun ChoiceRow(label: String, selected: Boolean, enabled: Boolean, onClic
         Text(
             text = label,
             color = KalynoText,
-            fontSize = 14.sp,
-            lineHeight = 19.sp,
-            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             modifier = Modifier.weight(1f)
         )
         if (selected) {
             Spacer(Modifier.width(8.dp))
-            Text(text = "✓", color = KalynoBlue, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+            Text(text = "✓", color = KalynoBlue, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

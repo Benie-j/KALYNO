@@ -102,16 +102,16 @@ fun ExplorerHeroBanner(
             text = banner.title,
             color = Color.White,
             fontSize = 20.sp,
-            lineHeight = 26.sp,
-            fontWeight = FontWeight.ExtraBold
+            lineHeight = 28.sp,
+            fontWeight = FontWeight.Bold
         )
         if (!banner.subtitle.isNullOrBlank()) {
             Spacer(Modifier.height(6.dp))
             Text(
                 text = banner.subtitle,
                 color = Color.White.copy(alpha = 0.88f),
-                fontSize = 14.sp,
-                lineHeight = 20.sp
+                fontSize = 13.sp,
+                lineHeight = 18.sp
             )
         }
         if (onClick != null) {
@@ -119,8 +119,8 @@ fun ExplorerHeroBanner(
             Text(
                 text = banner.buttonLabel?.takeIf { it.isNotBlank() } ?: "Découvrir",
                 color = KalynoBlue,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(KalynoCardBrush)

@@ -40,7 +40,7 @@ internal fun DeleteAccountAction(trigger: @Composable (open: () -> Unit) -> Unit
     AlertDialog(
         onDismissRequest = { if (!busy) confirming = false },
         containerColor = KalynoSurface,
-        title = { Text("Supprimer ton compte ?", fontWeight = FontWeight.ExtraBold, color = KalynoText) },
+        title = { Text("Supprimer ton compte ?", fontWeight = FontWeight.Bold, color = KalynoText) },
         text = {
             Text(
                 if (failed) "La suppression n'a pas pu être confirmée. Vérifie ta connexion et réessaie."
@@ -60,7 +60,7 @@ internal fun DeleteAccountAction(trigger: @Composable (open: () -> Unit) -> Unit
                     }
                 }
             }) {
-                Text(if (busy) "Suppression…" else "Supprimer", color = KalynoDanger, fontWeight = FontWeight.ExtraBold)
+                Text(if (busy) "Suppression…" else "Supprimer", color = KalynoDanger, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

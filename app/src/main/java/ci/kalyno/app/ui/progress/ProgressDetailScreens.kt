@@ -405,7 +405,7 @@ internal fun DetailHeader(
                     text = title,
                     color = Color.White,
                     fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -426,9 +426,9 @@ internal fun DetailHeader(
                     Text(
                         text = shown.toString(),
                         color = Color.White,
-                        fontSize = 40.sp,
-                        lineHeight = 42.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontSize = 32.sp,
+                        lineHeight = 40.sp,
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = countLabel,
@@ -493,8 +493,8 @@ private fun SubjectHeader(
                 Text(
                     text = title,
                     color = KalynoText,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -512,7 +512,7 @@ private fun SubjectHeader(
                 text = count.toString(),
                 color = KalynoBlue,
                 fontSize = 13.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
                     .background(KalynoBlueSoft)
@@ -565,7 +565,7 @@ private fun LessonHeader(
             Text(
                 text = title,
                 color = KalynoText,
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
@@ -580,7 +580,7 @@ private fun LessonHeader(
             text = count.toString(),
             color = KalynoMuted,
             fontSize = 12.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.width(6.dp))
         Box(Modifier.rotate(rotation)) {
@@ -610,7 +610,7 @@ private fun ExpandAllLink(allOpen: Boolean, onClick: () -> Unit, modifier: Modif
             text = if (allOpen) "Tout replier" else "Tout déplier",
             color = KalynoBlue,
             fontSize = 13.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.width(6.dp))
         Box(Modifier.rotate(rotation)) {
@@ -673,7 +673,7 @@ private fun StatusSegment(
                     text = label,
                     color = content,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1
                 )
             }
@@ -771,8 +771,8 @@ private fun NotionRow(title: String, subtitle: String, count: Int, modifier: Mod
             Text(
                 text = title,
                 color = KalynoText,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -790,7 +790,7 @@ private fun NotionRow(title: String, subtitle: String, count: Int, modifier: Mod
                 text = plural(count, "carte", "cartes"),
                 color = KalynoCorrectText,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
         }
     }

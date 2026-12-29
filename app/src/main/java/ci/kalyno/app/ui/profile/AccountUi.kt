@@ -169,7 +169,7 @@ internal fun AccountHeader(nickname: String, classLabel: String, onEditNickname:
             ) {
                 Box(Modifier.size(6.dp).clip(CircleShape).background(AccountColors.Blue))
                 Spacer(Modifier.width(7.dp))
-                Text(classLabel, color = AccountColors.Blue, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(classLabel, color = AccountColors.Blue, fontSize = 13.sp, fontWeight = FontWeight.Normal)
             }
         }
     }

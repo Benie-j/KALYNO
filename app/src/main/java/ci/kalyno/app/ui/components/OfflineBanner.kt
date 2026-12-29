@@ -47,13 +47,13 @@ fun OfflineBanner(modifier: Modifier = Modifier) {
             text = "Hors-ligne : tu peux réviser",
             color = KalynoAmberDeep,
             fontSize = 13.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.Bold
         )
         Text(
             text = "Tes réponses sont gardées sur ton téléphone et partent dès que le réseau revient.",
             color = KalynoAmberDeep,
             fontSize = 12.sp,
-            lineHeight = 17.sp
+            lineHeight = 16.sp
         )
     }
 }

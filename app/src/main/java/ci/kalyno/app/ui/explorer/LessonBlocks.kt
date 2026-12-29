@@ -215,7 +215,7 @@ fun ExplorerBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .semantics { contentDescription = "Retour" },
         contentAlignment = Alignment.Center
     ) {
-        Text(text = "←", color = KalynoText, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        Text(text = "←", color = KalynoText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -282,14 +282,14 @@ fun LessonBlockView(block: LessonBlock, modifier: Modifier = Modifier) {
 private fun IntroBlock(block: LessonBlock, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         block.title?.let {
-            Text(text = it, color = KalynoText, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(text = it, color = KalynoText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
         BlockBody(block) { text ->
             RichText(
                 html = text,
                 color = KalynoMuted,
-                fontSize = 17.sp,
-                lineHeight = 27.sp,
+                fontSize = 15.sp,
+                lineHeight = 22.sp,
                 fontStyle = FontStyle.Italic,
                 allowKatex = false
             )
@@ -337,8 +337,8 @@ private fun SectionTitle(title: String) {
             Text(
                 text = it.groupValues[1] + ".",
                 color = Color.White,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .background(KalynoBlue, RoundedCornerShape(10.dp))
                     .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -349,7 +349,7 @@ private fun SectionTitle(title: String) {
             color = KalynoText,
             fontSize = 18.sp,
             lineHeight = 24.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f)
         )
     }
@@ -394,16 +394,16 @@ private fun AccentBlock(
                 text = label,
                 color = labelColor,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
             )
             block.title?.let {
                 Text(
                     text = it,
                     color = KalynoText,
-                    fontSize = 17.sp,
-                    lineHeight = 23.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontSize = 15.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
             BlockBody(block) { text ->
@@ -412,7 +412,7 @@ private fun AccentBlock(
                     KalynoText,
                     if (emphasizeBody) 18.sp else 15.sp,
                     if (emphasizeBody) 28.sp else 23.sp,
-                    if (emphasizeBody) FontWeight.SemiBold else FontWeight.Normal,
+                    if (emphasizeBody) FontWeight.Normal else FontWeight.Normal,
                     allowKatex = false
                 )
             }

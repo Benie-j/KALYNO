@@ -141,9 +141,9 @@ private fun FixedCell(text: String, modifier: Modifier) {
             RichText(
                 html = safe,
                 color = QuizColors.Ink,
-                fontSize = 14.sp,
-                lineHeight = 19.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.Normal,
                 allowKatex = false
             )
         }
@@ -182,7 +182,7 @@ private fun BlankCell(
             enabled = !locked,
             readOnly = locked,
             singleLine = true,
-            textStyle = TextStyle(fontFamily = ci.kalyno.app.ui.theme.KalynoFont, color = QuizColors.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold),
+            textStyle = TextStyle(fontFamily = ci.kalyno.app.ui.theme.KalynoFont, color = QuizColors.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold),
             cursorBrush = SolidColor(QuizColors.Primary),
             keyboardOptions = KeyboardOptions(imeAction = if (isLast) ImeAction.Done else ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { onNext() }, onDone = { onDone() }),
@@ -192,7 +192,7 @@ private fun BlankCell(
                 .semantics { contentDescription = description },
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.heightIn(min = 36.dp)) {
-                    if (value.isEmpty() && !locked) Text("…", color = QuizColors.Muted, fontSize = 16.sp)
+                    if (value.isEmpty() && !locked) Text("…", color = QuizColors.Muted, fontSize = 15.sp)
                     inner()
                 }
             }
@@ -206,7 +206,7 @@ private fun BlankCell(
                 color = QuizColors.CorrectText,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Normal,
                 allowKatex = false
             )
         }

@@ -113,7 +113,7 @@ private fun TopBar(onBack: () -> Unit, refreshing: Boolean, onRefresh: () -> Uni
             "Mes signalements",
             color = KalynoText,
             fontSize = 20.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f)
         )
         Box(
@@ -136,13 +136,13 @@ private fun EmptyState() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Rien signalé pour l'instant", color = KalynoText, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+        Text("Rien signalé pour l'instant", color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(
             "Une erreur dans une leçon ou un exercice ? Touche le drapeau en haut de l'écran pour nous la signaler.",
             color = KalynoMuted,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
             textAlign = TextAlign.Center
         )
     }
@@ -181,27 +181,27 @@ private fun ReportCard(report: ReportEntity) {
                 text = sourceLabel(report.sourceType).uppercase(Locale.FRANCE),
                 color = KalynoMuted,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.8.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
                 modifier = Modifier.weight(1f)
             )
             Text(
                 text = status.label,
                 color = status.foreground,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.clip(CircleShape).background(status.background).padding(horizontal = 10.dp, vertical = 4.dp)
             )
         }
         Spacer(Modifier.height(8.dp))
-        Text(category, color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        Text(category, color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         report.contextLabel?.let {
             Spacer(Modifier.height(2.dp))
             Text(it, color = KalynoMuted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2)
         }
         if (report.description.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
-            Text(report.description, color = KalynoText, fontSize = 14.sp, lineHeight = 20.sp)
+            Text(report.description, color = KalynoText, fontSize = 13.sp, lineHeight = 18.sp)
         }
         Spacer(Modifier.height(8.dp))
         Text(
@@ -224,22 +224,22 @@ private fun ReportCard(report: ReportEntity) {
                         "RÉPONSE DE L'ÉQUIPE",
                         color = KalynoCorrectText,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.8.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
                         modifier = Modifier.weight(1f)
                     )
                     if (isNew) {
                         Text(
                             "NOUVEAU",
                             color = Color.White,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.clip(CircleShape).background(KalynoDanger).padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(reply, color = KalynoText, fontSize = 14.sp, lineHeight = 20.sp)
+                Text(reply, color = KalynoText, fontSize = 13.sp, lineHeight = 18.sp)
             }
         }
     }
@@ -259,7 +259,7 @@ fun ReportUnreadBadge(count: Int) {
             text = if (count > 9) "9+" else count.toString(),
             color = Color.White,
             fontSize = 11.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.Bold
         )
     }
 }

@@ -221,7 +221,7 @@ private fun NicknameEditDialog(
         onDismissRequest = onDismiss,
         containerColor = KalynoSurface,
         title = {
-            Text("Modifier ton pseudo", fontWeight = FontWeight.ExtraBold, color = KalynoText)
+            Text("Modifier ton pseudo", fontWeight = FontWeight.Bold, color = KalynoText)
         },
         text = {
             OutlinedTextField(
@@ -249,7 +249,7 @@ private fun NicknameEditDialog(
                 Text(
                     "Enregistrer",
                     color = if (valid) KalynoBlue else KalynoMuted,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
             }
         },

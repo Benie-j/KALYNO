@@ -38,14 +38,14 @@ fun NicknameScreen(onConfirm: (String) -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("✨", fontSize = 36.sp)
+        Text("✨", fontSize = 32.sp)
         Spacer(Modifier.height(12.dp))
         Text(
             text = "Quel est ton pseudo pour l'aventure ?",
             color = KalynoText,
             fontSize = 24.sp,
-            lineHeight = 31.sp,
-            fontWeight = FontWeight.ExtraBold,
+            lineHeight = 30.sp,
+            fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(24.dp))

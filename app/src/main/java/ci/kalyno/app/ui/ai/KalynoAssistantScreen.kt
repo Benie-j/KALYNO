@@ -89,13 +89,13 @@ private fun ChatPane(vm: KalynoAssistantViewModel, modifier: Modifier, suggestio
             if (state.messages.isEmpty() && state.signedIn) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                        Text("Pose une question ou choisis :", color = KalynoMuted, fontSize = 14.sp)
+                        Text("Pose une question ou choisis :", color = KalynoMuted, fontSize = 13.sp)
                         suggestions.forEach { s ->
                             Text(
                                 s,
                                 color = KalynoBlue,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
+                                fontSize = 13.sp,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(14.dp))
                                     .background(KalynoBlueSoft)
@@ -189,13 +189,13 @@ private fun Notice(message: String, error: Boolean, onRetry: (() -> Unit)?) {
             .background(if (error) KalynoDangerSoft else KalynoBlueSoft)
             .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
-        Text(message, color = if (error) KalynoDanger else KalynoBlue, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(message, color = if (error) KalynoDanger else KalynoBlue, fontSize = 13.sp, modifier = Modifier.weight(1f))
         if (onRetry != null) {
             Text(
                 "Réessayer",
                 color = KalynoDanger,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
                 modifier = Modifier.clickable(onClick = onRetry).padding(start = 12.dp)
             )
         }

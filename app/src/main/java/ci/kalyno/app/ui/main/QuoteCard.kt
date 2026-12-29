@@ -100,7 +100,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val NeutralChip: Color get() = KalynoSurfaceVariant
-private val QuoteSerif = FontFamily.Serif
+private val QuoteSerif = ci.kalyno.app.ui.theme.KalynoFont
 
 /**
  * Bloc 1 : "Citation du jour" interactive.
@@ -227,7 +227,7 @@ internal fun QuoteModule(
                     text = "Citation du jour",
                     color = KalynoAmberDeep,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -289,10 +289,9 @@ internal fun QuoteModule(
                             text = q.text,
                             color = KalynoText,
                             fontFamily = QuoteSerif,
-                            fontStyle = FontStyle.Italic,
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.Normal,
                             fontSize = 15.sp,
-                            lineHeight = 21.sp
+                            lineHeight = 22.sp
                         )
                         if (q.author != null) {
                             Spacer(Modifier.height(6.dp))
@@ -385,7 +384,7 @@ private fun QuoteHistorySheet(
                 text = "Mes citations",
                 color = KalynoText,
                 fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -438,7 +437,7 @@ private fun SheetTab(text: String, selected: Boolean, onClick: () -> Unit) {
         text = text,
         color = if (selected) Color.White else KalynoMuted,
         fontSize = 13.sp,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.Bold,
         maxLines = 1,
         modifier = Modifier
             .clip(CircleShape)
@@ -476,8 +475,8 @@ private fun QuoteRow(
                     text = label,
                     color = KalynoBlue,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.4.sp
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp
                 )
                 Spacer(Modifier.height(6.dp))
             }
@@ -485,7 +484,6 @@ private fun QuoteRow(
                 text = quote.text,
                 color = KalynoText,
                 fontFamily = QuoteSerif,
-                fontStyle = FontStyle.Italic,
                 fontSize = 15.sp,
                 lineHeight = 22.sp
             )
@@ -532,8 +530,8 @@ private fun EmptyHint(text: String) {
     Text(
         text = text,
         color = KalynoMuted,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
         modifier = Modifier.padding(vertical = 12.dp)
     )
 }

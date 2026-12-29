@@ -137,7 +137,7 @@ fun AccueilScreen(
                 Text(
                     text = ci.kalyno.app.data.ShieldMessages.title(event),
                     color = KalynoText,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
             },
             text = {
@@ -150,7 +150,7 @@ fun AccueilScreen(
             },
             confirmButton = {
                 androidx.compose.material3.TextButton(onClick = onShieldEventSeen) {
-                    Text(text = "C'est noté", color = KalynoAmberDeep, fontWeight = FontWeight.ExtraBold)
+                    Text(text = "C'est noté", color = KalynoAmberDeep, fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -412,14 +412,14 @@ private fun SunHeader(
                 Text(
                     text = shownStreak.toString(),
                     color = KalynoText,
-                    fontSize = 28.sp,
+                    fontSize = 24.sp,
                     lineHeight = 30.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = if (streak <= 1) "jour" else "jours",
                     color = KalynoMuted,
-                    fontSize = 10.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -430,8 +430,8 @@ private fun SunHeader(
                 text = tag,
                 color = KalynoAmberDeep,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.2.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -439,9 +439,9 @@ private fun SunHeader(
             Text(
                 text = headline,
                 color = KalynoText,
-                fontSize = 21.sp,
-                lineHeight = 25.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 20.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -449,8 +449,8 @@ private fun SunHeader(
             Text(
                 text = sub,
                 color = KalynoMuted,
-                fontSize = 12.5.sp,
-                lineHeight = 17.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
@@ -532,24 +532,24 @@ private fun SessionHero(
                 text = "TA SESSION DU JOUR",
                 color = Color.White.copy(alpha = 0.8f),
                 fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.5.sp
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 text = title,
                 color = Color.White,
-                fontSize = if (dense) 21.sp else 26.sp,
+                fontSize = if (dense) 20.sp else 24.sp,
                 lineHeight = if (dense) 25.sp else 30.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
             if (subtitle != null && !dense) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = subtitle,
                     color = Color.White.copy(alpha = 0.9f),
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -593,7 +593,7 @@ private fun NextStepBlock(lesson: LastLessonUi) {
                 text = lesson.subjectName.uppercase(),
                 color = KalynoLightBlue,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -604,8 +604,8 @@ private fun NextStepBlock(lesson: LastLessonUi) {
             text = prettyTitle(lesson.chapterTitle),
             color = Color.White,
             fontSize = 18.sp,
-            lineHeight = 22.sp,
-            fontWeight = FontWeight.ExtraBold,
+            lineHeight = 24.sp,
+            fontWeight = FontWeight.Bold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
@@ -633,7 +633,7 @@ private fun NextStepBlock(lesson: LastLessonUi) {
                 text = "${lesson.discoveredCards}/${lesson.totalCards} cartes découvertes",
                 color = Color.White.copy(alpha = 0.8f),
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Normal
             )
         }
     }
@@ -669,8 +669,8 @@ private fun ExamStrip(
             Text(
                 text = if (daysLeft == 0) "Jour J" else "J-$shown",
                 color = Color.White,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold
             )
         }
         Spacer(Modifier.width(14.dp))
@@ -679,7 +679,7 @@ private fun ExamStrip(
                 text = if (!label.isNullOrBlank()) label else "avant les épreuves",
                 color = KalynoText,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -689,7 +689,7 @@ private fun ExamStrip(
                     text = coachLine,
                     color = KalynoMuted,
                     fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    lineHeight = 16.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -724,9 +724,9 @@ private fun CoachNote(text: String, modifier: Modifier = Modifier) {
         Text(
             text = text,
             color = KalynoText,
-            fontSize = 14.sp,
-            lineHeight = 19.sp,
-            fontWeight = FontWeight.Medium,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            fontWeight = FontWeight.Normal,
             modifier = Modifier.weight(1f)
         )
     }

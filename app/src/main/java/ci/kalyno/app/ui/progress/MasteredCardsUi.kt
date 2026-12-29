@@ -77,8 +77,8 @@ internal fun MasteredCardsHeader(count: Int) {
             Text(
                 text = "Cartes maîtrisées",
                 color = KalynoText,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
             )
             Text(
                 text = "Validées par 3 répétitions réussies",
@@ -97,7 +97,7 @@ internal fun MasteredCardsHeader(count: Int) {
                     text = count.toString(),
                     color = KalynoCorrectText,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -120,7 +120,7 @@ internal fun MasteredCardsEmptyText() {
             text = "Aucune carte maîtrisée pour l'instant : une carte apparaît ici après 3 répétitions réussies.",
             color = KalynoText,
             fontSize = 12.sp,
-            lineHeight = 17.sp
+            lineHeight = 16.sp
         )
     }
 }
@@ -166,15 +166,15 @@ internal fun MasteredCardItem(card: MasteredCard, modifier: Modifier = Modifier)
                     text = style.label,
                     color = style.tint,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
             }
             Spacer(Modifier.height(8.dp))
             MathText(
                 text = card.question,
                 color = KalynoText,
-                fontSize = 14.sp,
-                lineHeight = 19.sp,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
                 fontWeight = FontWeight.Bold
             )
             val where = listOf(card.subjectName, card.chapterTitle).filter { it.isNotBlank() }.joinToString(" · ")
@@ -184,7 +184,7 @@ internal fun MasteredCardItem(card: MasteredCard, modifier: Modifier = Modifier)
                     text = where,
                     color = KalynoMuted,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -204,7 +204,7 @@ internal fun MasteredCardItem(card: MasteredCard, modifier: Modifier = Modifier)
                 }
                 if (card.repetitions > REPETITION_PIPS) {
                     Spacer(Modifier.width(3.dp))
-                    Text(text = "+", color = style.tint, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(text = "+", color = style.tint, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
@@ -230,12 +230,12 @@ internal fun MasteredCardItem(card: MasteredCard, modifier: Modifier = Modifier)
                     Text(
                         text = "${(clamped * 100).roundToInt()}",
                         color = style.tint,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
                 Spacer(Modifier.height(3.dp))
-                Text(text = "rétention", color = KalynoMuted, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                Text(text = "rétention", color = KalynoMuted, fontSize = 11.sp, fontWeight = FontWeight.Normal)
             }
         }
     }

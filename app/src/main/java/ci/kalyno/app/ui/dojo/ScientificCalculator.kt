@@ -173,14 +173,14 @@ fun ScientificCalculatorDialog(
                     text = "Calculatrice",
                     color = KalynoText,
                     fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = if (model.angle == AngleMode.DEG) "DEG" else "RAD",
                     color = KalynoBlue,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(KalynoBlueSoft)
@@ -228,7 +228,7 @@ fun ScientificCalculatorDialog(
                     text = shownResult,
                     color = if (model.failed) KalynoDanger else KalynoText,
                     fontSize = 32.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     textAlign = TextAlign.End,
                     modifier = Modifier
@@ -295,8 +295,8 @@ private fun CalcKeyButton(key: CalcKey, modifier: Modifier, onClick: () -> Unit)
         Text(
             text = key.label,
             color = content,
-            fontSize = if (key.label.length > 2) 14.sp else 18.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontSize = if (key.label.length > 2) 13.sp else 18.sp,
+            fontWeight = FontWeight.Bold,
             maxLines = 1
         )
     }

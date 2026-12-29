@@ -125,8 +125,8 @@ internal fun ProfileHero(
                     Text(
                         text = nickname.trim().take(1).uppercase().ifEmpty { "K" },
                         color = KalynoBlue,
-                        fontSize = 38.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -147,8 +147,8 @@ internal fun ProfileHero(
                 Text(
                     text = nickname.ifBlank { "Élève" },
                     color = Color.White,
-                    fontSize = 25.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -187,8 +187,8 @@ private fun HeroPill(icon: String, text: String) {
         Text(
             text = text,
             color = Color.White,
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -270,7 +270,7 @@ private fun StatTile(
             text = if (value == null) "—" else "$shown$suffix",
             color = KalynoText,
             fontSize = 24.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Bold,
             maxLines = 1
         )
         Spacer(Modifier.height(2.dp))
@@ -278,7 +278,7 @@ private fun StatTile(
             text = label,
             color = KalynoMuted,
             fontSize = 12.sp,
-            lineHeight = 15.sp,
+            lineHeight = 16.sp,
             maxLines = 2
         )
     }
@@ -333,21 +333,21 @@ internal fun StreakMilestoneCard(
                     text = if (goal != null) "PROCHAIN BADGE" else "OBJECTIFS DE SÉRIE",
                     color = KalynoMuted,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp
                 )
                 Text(
                     text = goal?.title ?: "Tous atteints",
                     color = KalynoText,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
             Text(
                 text = "${reached.size} / ${states.size}",
                 color = KalynoAmberDeep,
                 fontSize = 13.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
         }
 
@@ -386,7 +386,7 @@ internal fun StreakMilestoneCard(
                 text = "OBJECTIFS ATTEINTS",
                 color = KalynoAmberDeep,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
             )
             Spacer(Modifier.height(10.dp))
@@ -406,8 +406,8 @@ internal fun StreakMilestoneCard(
                         Text(
                             text = item.def.title,
                             color = KalynoText,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = reachedLabel(item.reachedAt),
@@ -419,7 +419,7 @@ internal fun StreakMilestoneCard(
                         text = "${item.def.targetValue} j",
                         color = KalynoAmberDeep,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
                 if (index < reached.size - 1) Spacer(Modifier.height(10.dp))
@@ -457,8 +457,8 @@ internal fun ProgressLinkCard(onClick: () -> Unit, modifier: Modifier = Modifier
                 Text(
                     text = "Ma progression",
                     color = KalynoText,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "Retrouve toutes tes cartes maîtrisées",

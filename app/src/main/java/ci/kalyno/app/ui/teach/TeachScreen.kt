@@ -111,7 +111,7 @@ fun TeachScreen(lesson: TeachLesson, onClose: () -> Unit, vm: TeachViewModel = v
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    "Fermer", color = KalynoBlue, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                    "Fermer", color = KalynoBlue, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .clickable { close() }
@@ -149,7 +149,7 @@ fun TeachScreen(lesson: TeachLesson, onClose: () -> Unit, vm: TeachViewModel = v
 @Composable
 private fun IntroPane(micDenied: Boolean, onStart: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Si tu sais l'expliquer, tu l'as compris.", color = KalynoText, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
+        Text("Si tu sais l'expliquer, tu l'as compris.", color = KalynoText, fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
         Text(
             "KALYNO joue un camarade qui n'a pas compris cette leçon. Il va te poser des questions et tu lui expliques avec tes mots, à voix haute. À la fin, tu as un bilan de ce qui est clair et de ce qu'il faut relire.",
             color = KalynoMuted, fontSize = 15.sp, lineHeight = 22.sp
@@ -174,7 +174,7 @@ private fun Tip(text: String) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(KalynoBlueSoft).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text, color = KalynoText, fontSize = 14.sp, lineHeight = 20.sp)
+        Text(text, color = KalynoText, fontSize = 13.sp, lineHeight = 18.sp)
     }
 }
 
@@ -217,7 +217,7 @@ private fun Caption(who: String, text: String, bg: Color, fg: Color) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(bg).padding(14.dp)) {
         Text(who.uppercase(), color = fg, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
-        Text(text, color = KalynoText, fontSize = 14.sp, lineHeight = 20.sp)
+        Text(text, color = KalynoText, fontSize = 13.sp, lineHeight = 18.sp)
     }
 }
 
@@ -247,7 +247,7 @@ private fun ResultPane(d: TeachDebrief, onRetry: () -> Unit, onClose: () -> Unit
             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(KalynoBlueSoft).padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("${d.clarityScore} / 100", color = KalynoBlue, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+            Text("${d.clarityScore} / 100", color = KalynoBlue, fontSize = 32.sp, fontWeight = FontWeight.Bold)
             Text("Clarté de ton explication", color = KalynoMuted, fontSize = 13.sp)
         }
         if (d.summary.isNotBlank()) Text(d.summary, color = KalynoText, fontSize = 15.sp, lineHeight = 22.sp)
@@ -263,7 +263,7 @@ private fun ResultPane(d: TeachDebrief, onRetry: () -> Unit, onClose: () -> Unit
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, KalynoOutline, RoundedCornerShape(12.dp)).padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(n.name, color = KalynoText, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text(n.name, color = KalynoText, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     Text(
                         label, color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(bg).padding(horizontal = 8.dp, vertical = 4.dp)
@@ -289,13 +289,13 @@ private fun Section(title: String, color: Color) {
 private fun BulletSection(title: String, items: List<String>) {
     if (items.isEmpty()) return
     Section(title, KalynoMuted)
-    items.forEach { Text("•  $it", color = KalynoText, fontSize = 14.sp, lineHeight = 20.sp) }
+    items.forEach { Text("•  $it", color = KalynoText, fontSize = 13.sp, lineHeight = 18.sp) }
 }
 
 @Composable
 private fun FailedPane(message: String, primaryLabel: String, onPrimary: () -> Unit) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(message, color = KalynoText, fontSize = 16.sp, lineHeight = 22.sp, textAlign = TextAlign.Center)
+        Text(message, color = KalynoText, fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(20.dp))
         KalynoPrimaryButton(label = primaryLabel, onClick = onPrimary)
     }

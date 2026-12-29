@@ -315,15 +315,15 @@ private fun ProgressNavCard(
                 Text(
                     text = title,
                     color = KalynoText,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = subtitle,
                     color = KalynoMuted,
                     fontSize = 12.sp,
-                    lineHeight = 17.sp
+                    lineHeight = 16.sp
                 )
                 if (detail != null) {
                     Spacer(Modifier.height(6.dp))
@@ -331,7 +331,7 @@ private fun ProgressNavCard(
                         text = detail,
                         color = tint,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -339,8 +339,8 @@ private fun ProgressNavCard(
             Text(
                 text = if (count == null) "–" else shown.toString(),
                 color = KalynoText,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.width(4.dp))
             KalynoSvgIcon(name = "chevron-right", size = 18.dp, tint = KalynoMuted)

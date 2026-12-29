@@ -123,7 +123,7 @@ fun KalynoQuestionCard(
                         text = lessonLabel,
                         color = QuizColors.Primary,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Normal,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
@@ -151,8 +151,8 @@ fun KalynoQuestionCard(
             text = question,
             color = QuizColors.Ink,
             fontSize = 18.sp,
-            lineHeight = 26.sp,
-            fontWeight = FontWeight.ExtraBold
+            lineHeight = 24.sp,
+            fontWeight = FontWeight.Bold
         )
 
         if (!hint.isNullOrBlank()) {
@@ -161,8 +161,8 @@ fun KalynoQuestionCard(
                 MathText(
                     text = hint,
                     color = QuizColors.PartialText,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
@@ -189,7 +189,7 @@ fun KalynoQuestionCard(
                         text = "Voir un indice",
                         color = QuizColors.PartialText,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -295,13 +295,13 @@ fun KalynoChoiceCard(
                 ChoiceState.Selected -> if (multiple) {
                     Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
                 } else {
-                    Text(text = letter, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(text = letter, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
                 else -> Text(
                     text = letter,
                     color = if (state == ChoiceState.Selected) Color.White else QuizColors.Muted,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -309,9 +309,9 @@ fun KalynoChoiceCard(
         MathText(
             text = text,
             color = QuizColors.Ink,
-            fontSize = 16.sp,
+            fontSize = 15.sp,
             lineHeight = 22.sp,
-            fontWeight = if (state == ChoiceState.Neutral) FontWeight.Medium else FontWeight.Bold,
+            fontWeight = if (state == ChoiceState.Neutral) FontWeight.Normal else FontWeight.Bold,
             modifier = Modifier.weight(1f)
         )
     }
@@ -416,7 +416,7 @@ fun QuizFeedbackPanel(
                 text = message,
                 color = accent,
                 fontSize = 15.sp,
-                lineHeight = 20.sp,
+                lineHeight = 22.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
@@ -428,7 +428,7 @@ fun QuizFeedbackPanel(
         }
         if (!meta.isNullOrBlank()) {
             Spacer(Modifier.height(4.dp))
-            Text(text = meta, color = QuizColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(text = meta, color = QuizColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.Normal)
         }
 
         if (!correctAnswer.isNullOrBlank()) {
@@ -437,16 +437,16 @@ fun QuizFeedbackPanel(
                 text = "BONNE RÉPONSE",
                 color = QuizColors.CorrectText,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.8.sp
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
             )
             Spacer(Modifier.height(4.dp))
             MathText(
                 text = correctAnswer,
                 color = QuizColors.CorrectText,
-                fontSize = 17.sp,
-                lineHeight = 24.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 15.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.Bold
             )
             if (alsoAccepted.isNotEmpty()) {
                 Spacer(Modifier.height(2.dp))
@@ -467,8 +467,8 @@ fun QuizFeedbackPanel(
                 text = "EXPLICATION",
                 color = QuizColors.Primary,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.8.sp
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
             )
             Spacer(Modifier.height(6.dp))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -479,15 +479,15 @@ fun QuizFeedbackPanel(
                                 modifier = Modifier.size(20.dp).clip(CircleShape).background(QuizColors.Surface),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("${i + 1}", color = QuizColors.Primary, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("${i + 1}", color = QuizColors.Primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                             Spacer(Modifier.width(8.dp))
                         }
                         MathText(
                             text = step,
                             color = QuizColors.Ink,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -539,7 +539,7 @@ private fun FeynmanBlock(content: FeynmanExplanation) {
                     text = takeaway,
                     color = QuizColors.Primary,
                     fontSize = 15.sp,
-                    lineHeight = 21.sp,
+                    lineHeight = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -557,8 +557,8 @@ private fun FeynmanSection(label: String, icon: ImageVector, body: @Composable C
                 text = label,
                 color = QuizColors.Primary,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.8.sp
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
             )
         }
         Spacer(Modifier.height(6.dp))
@@ -568,5 +568,5 @@ private fun FeynmanSection(label: String, icon: ImageVector, body: @Composable C
 
 @Composable
 private fun FeynmanText(text: String) {
-    MathText(text = text, color = QuizColors.Ink, fontSize = 14.sp, lineHeight = 21.sp)
+    MathText(text = text, color = QuizColors.Ink, fontSize = 13.sp, lineHeight = 18.sp)
 }

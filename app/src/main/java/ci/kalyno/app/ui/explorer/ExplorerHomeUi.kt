@@ -109,9 +109,9 @@ internal fun ExplorerTopBar(modifier: Modifier = Modifier) {
             Text(
                 text = "Cours",
                 color = KalynoText,
-                fontSize = 30.sp,
-                lineHeight = 34.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 24.sp,
+                lineHeight = 30.sp,
+                fontWeight = FontWeight.Bold
             )
             Text(
                 text = "Chaque jour, un pas de plus vers ton examen",
@@ -218,8 +218,8 @@ internal fun InProgressHero(
                     text = headline,
                     color = Color.White,
                     fontSize = 15.sp,
-                    lineHeight = 19.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = sub,
@@ -247,7 +247,7 @@ internal fun InProgressHero(
                     text = "Continuer",
                     color = HeroInk,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(KalynoLightBlue)
@@ -293,7 +293,7 @@ internal fun ExplorerSectionTitle(
                 text = title,
                 color = KalynoText,
                 fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
             if (subtitle != null) {
                 Text(text = subtitle, color = KalynoMuted, fontSize = 13.sp)
@@ -431,8 +431,8 @@ private fun DisciplineRow(
                 Text(
                     text = discipline.name,
                     color = title,
-                    fontSize = 17.sp,
-                    lineHeight = 21.sp,
+                    fontSize = 15.sp,
+                    lineHeight = 22.sp,
                     fontWeight = FontWeight.Normal,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -444,8 +444,8 @@ private fun DisciplineRow(
                         else -> "${plural(discipline.lessonCount, "leçon", "leçons")} · $percent % terminé"
                     },
                     color = meta,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -464,7 +464,7 @@ private fun DisciplineRow(
                 text = chipText,
                 color = if (selected) Color.White else chipFg,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 modifier = Modifier
                     .clip(CircleShape)
@@ -509,8 +509,8 @@ internal fun ChallengeCard(
                     Text(
                         text = chapter.subjectName,
                         color = KalynoBlue,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
@@ -521,8 +521,8 @@ internal fun ChallengeCard(
                     text = chapter.title,
                     color = KalynoText,
                     fontSize = 15.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.Bold,
                     minLines = 2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -538,7 +538,7 @@ internal fun ChallengeCard(
                     text = plural(chapter.questionCount, "question", "questions"),
                     color = KalynoMuted,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                     maxLines = 1
                 )
                 Spacer(Modifier.width(10.dp))
@@ -548,7 +548,7 @@ internal fun ChallengeCard(
                     text = "${chapter.minutes} min",
                     color = KalynoMuted,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                     maxLines = 1
                 )
             }
@@ -568,8 +568,8 @@ internal fun ChallengeCard(
                 Text(
                     text = "S'entraîner",
                     color = if (canStart) Color.White else KalynoMuted,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }

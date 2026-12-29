@@ -85,8 +85,8 @@ fun HomeScreen(
         Text(
             text = "KALYNO",
             color = KalynoBlue,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
             letterSpacing = 1.sp
         )
 
@@ -113,17 +113,17 @@ fun HomeScreen(
             Text(
                 text = "Prêt pour ton année ?",
                 color = KalynoText,
-                fontSize = 26.sp,
+                fontSize = 24.sp,
                 lineHeight = 30.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.entrance(1)
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = "Choisis ta classe : on construit ton parcours, tu n'as plus qu'à avancer chaque jour.",
                 color = KalynoMuted,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
                 modifier = Modifier.entrance(2)
             )
             Spacer(Modifier.height(16.dp))
@@ -173,7 +173,7 @@ private fun LevelGroupSection(group: LevelGroup, onSelect: (String) -> Unit) {
             text = group.cycle.uppercase(),
             color = KalynoMuted,
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Bold,
             letterSpacing = 1.sp
         )
         Spacer(Modifier.height(8.dp))
@@ -213,7 +213,7 @@ private fun LevelWideCard(level: LevelInfo, onClick: () -> Unit) {
                 text = level.label,
                 color = KalynoText,
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
             if (!level.tagline.isNullOrBlank()) {
                 Text(
@@ -238,7 +238,7 @@ private fun LevelSeriesCard(level: LevelInfo, modifier: Modifier, onClick: () ->
             text = level.label,
             color = KalynoText,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.Bold
         )
         if (!level.tagline.isNullOrBlank()) {
             Text(

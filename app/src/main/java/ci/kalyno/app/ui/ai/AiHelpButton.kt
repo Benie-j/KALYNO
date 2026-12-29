@@ -56,7 +56,7 @@ fun AiHelpButton(context: AiExerciseContext, vmKey: String, modifier: Modifier =
             "Demander à Kalyno",
             color = KalynoBlue,
             fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             modifier = Modifier.padding(start = 8.dp)
         )
     }

@@ -34,7 +34,7 @@ fun GradingStatus(grading: GradingState, onRetry: () -> Unit, modifier: Modifier
             Text(
                 if (grading.phase == AiPhase.RETRYING) "Nouvelle tentative…" else "Kalyno corrige ta réponse…",
                 color = KalynoMuted,
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 modifier = Modifier.padding(start = 10.dp)
             )
         }
@@ -50,14 +50,14 @@ fun GradingStatus(grading: GradingState, onRetry: () -> Unit, modifier: Modifier
             Text(
                 (grading.error ?: "La correction a échoué.") + " Ta réponse est conservée.",
                 color = KalynoDanger,
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 modifier = Modifier.weight(1f)
             )
             Text(
                 "Réessayer",
                 color = KalynoDanger,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
                 modifier = Modifier.clickable(onClick = onRetry).padding(start = 12.dp)
             )
         }

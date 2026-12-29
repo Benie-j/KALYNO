@@ -181,7 +181,7 @@ fun FaqScreen(
                             text = "${state.resultCount} résultat${if (state.resultCount > 1) "s" else ""}",
                             color = KalynoMuted,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Normal,
                             modifier = Modifier.padding(start = 4.dp)
                         )
                     }
@@ -229,7 +229,7 @@ private fun TopBar(onBack: () -> Unit) {
             text = "Centre d'aide & FAQ",
             color = KalynoText,
             fontSize = 20.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Bold,
             modifier = Modifier.semantics { heading() }
         )
     }
@@ -281,7 +281,7 @@ private fun CategoryHeader(category: String) {
         text = category.uppercase(),
         color = KalynoMuted,
         fontSize = 12.sp,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.Bold,
         letterSpacing = 1.sp,
         modifier = Modifier
             .padding(start = 4.dp, top = 8.dp)
@@ -318,7 +318,7 @@ private fun FaqCard(item: FaqItem, expanded: Boolean, terms: List<String>, onTog
                 Text(
                     text = question,
                     color = KalynoText,
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     lineHeight = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -350,8 +350,8 @@ private fun FaqCard(item: FaqItem, expanded: Boolean, terms: List<String>, onTog
                 Text(
                     text = answer,
                     color = KalynoText,
-                    fontSize = 14.sp,
-                    lineHeight = 22.sp,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 18.dp)
                 )
             }
@@ -389,7 +389,7 @@ private fun OfflineNote(onRetry: () -> Unit) {
             text = "Réessayer",
             color = KalynoBlue,
             fontSize = 12.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Bold,
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
                 .clickable(role = Role.Button, onClick = onRetry)
@@ -415,8 +415,8 @@ private fun ContactGateway(onContactSupport: () -> Unit, onReportIssue: () -> Un
                 Text(
                     text = "Tu n'as pas trouvé ta réponse ?",
                     color = KalynoText,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "L'équipe KALYNO est là pour t'aider.",
@@ -440,8 +440,8 @@ private fun ContactGateway(onContactSupport: () -> Unit, onReportIssue: () -> Un
         ) {
             Text(
                 text = "SIGNALER UN BUG OU UN CONTENU",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
                 letterSpacing = 0.5.sp
             )
         }
@@ -452,7 +452,7 @@ private fun ContactGateway(onContactSupport: () -> Unit, onReportIssue: () -> Un
 // Surlignage des mots cherchés
 // ---------------------------------------------------------------------------
 
-private val MATCH_STYLE = SpanStyle(background = KalynoAmberSoft, fontWeight = FontWeight.ExtraBold)
+private val MATCH_STYLE = SpanStyle(background = KalynoAmberSoft, fontWeight = FontWeight.Bold)
 
 private fun highlighted(text: String, terms: List<String>): AnnotatedString {
     val ranges = FaqSearch.highlightRanges(text, terms)

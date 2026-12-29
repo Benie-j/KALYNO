@@ -123,7 +123,7 @@ internal fun AttemptCard(item: AttemptUi, modifier: Modifier = Modifier, showCon
                 text = if (showContext) item.lessonTitle else item.date.ifBlank { item.time },
                 color = KalynoText,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -133,7 +133,7 @@ internal fun AttemptCard(item: AttemptUi, modifier: Modifier = Modifier, showCon
                 text = item.time,
                 color = KalynoMuted,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Normal
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -189,14 +189,14 @@ internal fun AttemptCard(item: AttemptUi, modifier: Modifier = Modifier, showCon
         Text("Question", color = KalynoMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
         if (expanded) {
-            MathText(text = item.question, color = KalynoText, fontSize = 14.sp, lineHeight = 20.sp)
+            MathText(text = item.question, color = KalynoText, fontSize = 13.sp, lineHeight = 18.sp)
         } else {
             // Aperçu en texte simple : les formules ($…$) ne sont rendues qu'à l'ouverture de la carte
             Text(
                 text = item.question.replace("$", ""),
                 color = KalynoText,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -226,7 +226,7 @@ internal fun AttemptCard(item: AttemptUi, modifier: Modifier = Modifier, showCon
                 text = if (expanded) "Masquer le détail" else "Voir le détail",
                 color = KalynoBlue,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.width(4.dp))
             Box(Modifier.rotate(rotation)) {
@@ -242,7 +242,7 @@ private fun StatusBadge(success: Boolean) {
         text = if (success) "Succès" else "Échec",
         color = if (success) KalynoCorrectText else KalynoDanger,
         fontSize = 11.sp,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.Bold,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(if (success) KalynoCorrectSoft else KalynoDangerSoft)
@@ -261,7 +261,7 @@ private fun AnswerBlock(label: String, text: String, background: Color, textColo
     ) {
         Text(label, color = KalynoMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
-        MathText(text = text, color = textColor, fontSize = 14.sp, lineHeight = 20.sp)
+        MathText(text = text, color = textColor, fontSize = 13.sp, lineHeight = 18.sp)
     }
 }
 
@@ -291,8 +291,8 @@ internal fun EmptyState(modifier: Modifier = Modifier) {
             Text(
                 text = "Ton aventure commence ici",
                 color = KalynoText,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(6.dp))
@@ -300,7 +300,7 @@ internal fun EmptyState(modifier: Modifier = Modifier) {
                 text = "Dès ta première séance au Dojo, chaque réponse s'ajoute ici : la leçon, la question, ta réponse et la réponse attendue.",
                 color = KalynoMuted,
                 fontSize = 13.sp,
-                lineHeight = 19.sp,
+                lineHeight = 18.sp,
                 textAlign = TextAlign.Center
             )
         }
@@ -364,9 +364,9 @@ internal fun FlipCard(card: LearnedCardUi) {
                 Text(
                     text = card.question.replace("$", ""),
                     color = KalynoText,
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     lineHeight = 22.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 5,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -422,7 +422,7 @@ internal fun FlipCard(card: LearnedCardUi) {
                             text = card.answer,
                             color = Color.White,
                             fontSize = 15.sp,
-                            lineHeight = 21.sp,
+                            lineHeight = 22.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -434,7 +434,7 @@ internal fun FlipCard(card: LearnedCardUi) {
                             text = footer,
                             color = Color.White.copy(alpha = 0.85f),
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.Normal,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -469,10 +469,10 @@ internal fun WeekCard(week: List<DayBarUi>, modifier: Modifier = Modifier) {
             text = "Ta semaine au Dojo",
             color = KalynoText,
             fontSize = 15.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(2.dp))
-        Text(text = subtitle, color = KalynoMuted, fontSize = 12.sp, lineHeight = 17.sp)
+        Text(text = subtitle, color = KalynoMuted, fontSize = 12.sp, lineHeight = 16.sp)
         Spacer(Modifier.height(16.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -499,7 +499,7 @@ private fun WeekBar(day: DayBarUi, maxTotal: Int, modifier: Modifier = Modifier)
                 text = day.total.toString(),
                 color = if (day.isToday) KalynoBlue else KalynoMuted,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(3.dp))
             // Pile : échecs (rouge doux) au-dessus, succès (vert) en dessous
@@ -540,7 +540,7 @@ private fun WeekBar(day: DayBarUi, maxTotal: Int, modifier: Modifier = Modifier)
             text = day.label,
             color = if (day.isToday) KalynoBlue else KalynoMuted,
             fontSize = 12.sp,
-            fontWeight = if (day.isToday) FontWeight.ExtraBold else FontWeight.Medium
+            fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal
         )
     }
 }

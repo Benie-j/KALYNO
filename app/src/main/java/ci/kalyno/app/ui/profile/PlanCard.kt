@@ -70,7 +70,7 @@ fun PlanCard(modifier: Modifier = Modifier) {
             val remaining = status.optDouble("remaining", 0.0)
             val ratio = if (budget > 0) (remaining / budget).toFloat().coerceIn(0f, 1f) else 0f
 
-            Text(status.optString("name"), color = KalynoText, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text(status.optString("name"), color = KalynoText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text("Crédit IA restant : ${(ratio * 100).toInt()} %", color = KalynoText, fontSize = 13.sp)
             LinearProgressIndicator(
                 progress = { ratio },

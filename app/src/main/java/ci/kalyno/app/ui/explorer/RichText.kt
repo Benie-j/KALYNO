@@ -624,7 +624,7 @@ private fun LessonBoxCard(blocks: List<RBlock>, color: Color, fontSize: TextUnit
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(Modifier.size(28.dp).background(accent, CircleShape), contentAlignment = Alignment.Center) {
-            Text(mark, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+            Text(mark, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             blocks.forEachIndexed { index, block ->
@@ -635,7 +635,7 @@ private fun LessonBoxCard(blocks: List<RBlock>, color: Color, fontSize: TextUnit
                 } else Modifier
                 Box(row) { RichBlockView(
                     if (block.kind == RKind.BOX) RBlock(RKind.P, block.text, block.fracs, block.maths) else block, if (title) accent else color, fontSize, lineHeight,
-                    if (title) FontWeight.ExtraBold else fontWeight, fontStyle, textAlign
+                    if (title) FontWeight.Bold else fontWeight, fontStyle, textAlign
                 ) }
             }
         }
@@ -682,7 +682,7 @@ private fun RichBlockView(block: RBlock, color: Color, fontSize: TextUnit, lineH
             color = color,
             fontSize = size,
             lineHeight = lh,
-            fontWeight = if (heading) FontWeight.ExtraBold else fontWeight,
+            fontWeight = if (heading) FontWeight.Bold else fontWeight,
             fontStyle = fontStyle,
             textAlign = textAlign
         )

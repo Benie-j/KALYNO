@@ -194,8 +194,8 @@ fun SessionHeader(group: SessionGroup, modifier: Modifier = Modifier) {
             Text(
                 text = group.number?.toString().orEmpty(),
                 color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
             )
         }
         Spacer(Modifier.width(12.dp))
@@ -204,16 +204,16 @@ fun SessionHeader(group: SessionGroup, modifier: Modifier = Modifier) {
                 text = "SÉANCE ${group.number}",
                 color = KalynoBlue,
                 fontSize = 11.sp,
-                letterSpacing = 0.8.sp,
-                fontWeight = FontWeight.ExtraBold
+                letterSpacing = 1.sp,
+                fontWeight = FontWeight.Bold
             )
             group.title?.let {
                 Text(
                     text = it,
                     color = KalynoText,
-                    fontSize = 16.sp,
-                    lineHeight = 21.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -257,8 +257,8 @@ fun LessonComplementCard(complement: String, modifier: Modifier = Modifier) {
                 Text(
                     text = "Notes et ressources",
                     color = KalynoText,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(text = "Complément facultatif", color = KalynoMuted, fontSize = 12.sp)
             }
