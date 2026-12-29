@@ -116,7 +116,7 @@ import ci.kalyno.app.ui.report.rememberReportLayerState
 /** Délai sans commande avant que l'en-tête et les boutons s'effacent. */
 private const val CHROME_IDLE_MS = 5_000L
 private const val CHROME_ANIM_MS = 350
-private const val BLOCKS_PER_PAGE = 3
+private const val BLOCKS_PER_PAGE = 1
 
 private data class JumpTarget(val index: Int, val label: String)
 
@@ -261,7 +261,7 @@ private fun LessonReader(
     val readingPrefs = remember { LessonReadingPrefs(context) }
     var textScale by remember { mutableStateOf(readingPrefs.scale) }
     var lineSpacing by remember { mutableStateOf(readingPrefs.lineSpacing) }
-    var readingTheme by remember { mutableStateOf(readingPrefs.theme) }
+    var readingTheme by remember { mutableStateOf(readingPrefs.theme ?: ReadingTheme.LIGHT) }
     val baseDensity = LocalDensity.current
     val lessonDensity = remember(baseDensity, textScale) { Density(baseDensity.density, baseDensity.fontScale * textScale) }
     // Questions qui portent sur toute la leçon (rattachées à l'introduction) : proposées à la fin, une fois le cours lu.

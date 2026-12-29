@@ -306,13 +306,13 @@ private fun TextBlock(block: LessonBlock, modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .background(KalynoCardBrush, shape)
             .border(1.dp, KalynoOutline, shape)
-            .padding(18.dp),
+            .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         block.title?.let { SectionTitle(it) }
         BlockBody(block) { text ->
             RichText(
-                text, KalynoText, 16.sp, 26.sp,
+                text, KalynoText, 15.sp, 22.sp,
                 allowKatex = false
             )
         }
