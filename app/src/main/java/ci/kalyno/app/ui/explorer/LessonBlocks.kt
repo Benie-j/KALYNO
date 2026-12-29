@@ -311,12 +311,37 @@ private fun TextBlock(block: LessonBlock, modifier: Modifier = Modifier) {
     ) {
         block.title?.let { SectionTitle(it) }
         BlockBody(block) { text ->
-            RichText(
-                text, KalynoText, 15.sp, 22.sp,
-                allowKatex = false
-            )
+            // « Propriété », « Définition »… écrits dans le texte deviennent des cartes.
+            val segments = remember(text) { splitCallouts(text) }
+            segments.forEach { segment ->
+                if (segment.kind == null) {
+                    RichText(segment.html, KalynoText, 15.sp, 22.sp, allowKatex = false)
+                } else {
+                    CalloutCard(segment, segment.kind, block.id)
+                }
+            }
         }
     }
+}
+
+/** Même carte que les capsules Formule / Astuce / Piège. */
+@Composable
+private fun CalloutCard(segment: CalloutSegment, kind: CalloutKind, blockId: String) {
+    val (accent, container) = when (kind) {
+        CalloutKind.PROPRIETE, CalloutKind.THEOREME ->
+            ci.kalyno.app.ui.theme.KalynoCorrectText to ci.kalyno.app.ui.theme.KalynoCorrectSoft
+        CalloutKind.REMARQUE, CalloutKind.ASTUCE -> KalynoAmberDeep to KalynoAmberSoft
+        CalloutKind.PIEGE -> ci.kalyno.app.ui.theme.KalynoDanger to ci.kalyno.app.ui.theme.KalynoDangerSoft
+        CalloutKind.DEFINITION, CalloutKind.EXEMPLE, CalloutKind.FORMULE -> KalynoBlue to KalynoBlueSoft
+    }
+    AccentBlock(
+        block = LessonBlock(blockId, LessonBlockType.TEXT, segment.title, listOf(segment.html)),
+        label = kind.label,
+        labelColor = accent,
+        accent = accent,
+        container = container,
+        emphasizeBody = kind == CalloutKind.FORMULE
+    )
 }
 
 private val ROMAN_TITLE = Regex("^([IVX]+)\\s*[.)\\-–:]\\s*(.+)$")
