@@ -62,7 +62,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 
 /** Palette exacte du quiz (fond crème #FFF9F0, cartes blanches + bordure #EFE3D0, encre #14213D). */
 object QuizColors {
-    val Background: Color get() = kc(0xFFFFF9F0, 0xFF0A1224)
+    val Background: Color get() = kc(0xFFF7F9FF, 0xFF0A1224)
     val Surface: Color get() = kc(0xFFFFFFFF, 0xFF14213D)
     val Border: Color get() = kc(0xFFEFE3D0, 0xFF2E3C5E)
     val Primary: Color get() = kc(0xFF14213D, 0xFF5B72B5)
