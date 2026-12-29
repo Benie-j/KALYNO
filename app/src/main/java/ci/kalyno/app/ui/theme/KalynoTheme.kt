@@ -96,10 +96,10 @@ private val DarkColors = darkColorScheme(
 /** Police de l'application (Lexend, licence OFL), embarquée pour fonctionner hors connexion. */
 val KalynoFont = FontFamily(
     Font(R.font.lexend_regular, FontWeight.Normal),
-    Font(R.font.lexend_medium, FontWeight.Medium),
-    Font(R.font.lexend_semibold, FontWeight.SemiBold),
-    Font(R.font.lexend_bold, FontWeight.Bold),
-    Font(R.font.lexend_extrabold, FontWeight.ExtraBold)
+    Font(R.font.lexend_regular, FontWeight.Medium),
+    Font(R.font.lexend_regular, FontWeight.SemiBold),
+    Font(R.font.lexend_medium, FontWeight.Bold),
+    Font(R.font.lexend_semibold, FontWeight.ExtraBold)
 )
 
 private val KalynoTypography = Typography().run {

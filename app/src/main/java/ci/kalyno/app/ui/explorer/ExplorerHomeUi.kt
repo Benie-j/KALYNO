@@ -433,7 +433,7 @@ private fun DisciplineRow(
                     color = title,
                     fontSize = 17.sp,
                     lineHeight = 21.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Normal,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
