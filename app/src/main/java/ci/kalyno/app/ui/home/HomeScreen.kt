@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -89,11 +90,11 @@ fun HomeScreen(
                 .padding(top = 18.dp, bottom = 8.dp)
         ) {
             if (newUser) {
-                SummitIllustration(Modifier.fillMaxWidth().height(190.dp))
+                SummitIllustration(Modifier.fillMaxWidth().aspectRatio(380f / 300f))
                 Spacer(Modifier.height(12.dp))
             }
             Text(
-                text = if (newUser) "Quel examen prépares-tu ?" else "Changer de classe",
+                text = if (newUser) "Quel examen prépares-tu ?" else "Changer d'examen ou de concours",
                 color = KalynoText,
                 fontSize = 24.sp,
                 lineHeight = 30.sp,
@@ -101,8 +102,8 @@ fun HomeScreen(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = if (newUser) "Choisis ta classe ou ton concours. Un court défi, puis ton espace s'ouvre."
-                else "Choisis ta nouvelle classe.",
+                text = if (newUser) "Un court test de départ, puis ton espace s'ouvre."
+                else "Choisis ton nouvel examen ou concours.",
                 color = KalynoMuted,
                 fontSize = 14.sp,
                 lineHeight = 20.sp

@@ -89,7 +89,7 @@ fun NicknameScreen(classLabel: String?, onBack: () -> Unit, onConfirm: (String) 
                 disabledContentColor = KalynoMuted
             )
         ) {
-            Text("Lancer mon premier défi", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Faire mon test de départ", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

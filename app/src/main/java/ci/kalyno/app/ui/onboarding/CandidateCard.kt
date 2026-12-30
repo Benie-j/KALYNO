@@ -74,8 +74,8 @@ fun CandidateCard(classLabel: String?, pseudo: String?, challengeResult: String?
             style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp
         )
         CardLine("Nom", pseudo)
-        CardLine("Classe", classLabel)
-        CardLine("Premier défi", challengeResult)
+        CardLine("Examen", classLabel)
+        CardLine("Test de départ", challengeResult)
     }
 }
 
