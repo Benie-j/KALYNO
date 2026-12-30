@@ -2,7 +2,6 @@ package ci.kalyno.app.ui.home
 
 import ci.kalyno.app.ui.theme.KalynoCardBrush
 import ci.kalyno.app.ui.theme.KalynoSurface
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,10 +51,8 @@ import ci.kalyno.app.ui.theme.KalynoMuted
 import ci.kalyno.app.ui.theme.KalynoOutline
 import ci.kalyno.app.ui.theme.KalynoShadow
 import ci.kalyno.app.ui.theme.KalynoText
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import ci.kalyno.app.R
 import ci.kalyno.app.ui.onboarding.OnboardingHeader
+import ci.kalyno.app.ui.onboarding.SummitIllustration
 
 private val CardShape = RoundedCornerShape(24.dp)
 private val CardGap = 10.dp
@@ -92,12 +89,7 @@ fun HomeScreen(
                 .padding(top = 18.dp, bottom = 8.dp)
         ) {
             if (newUser) {
-                Image(
-                    painter = painterResource(id = R.drawable.rentree_student),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().height(170.dp)
-                )
+                SummitIllustration(Modifier.fillMaxWidth().height(190.dp))
                 Spacer(Modifier.height(12.dp))
             }
             Text(
@@ -109,7 +101,7 @@ fun HomeScreen(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = if (newUser) "Choisis ta classe. Un court défi, puis ton espace s'ouvre."
+                text = if (newUser) "Choisis ta classe ou ton concours. Un court défi, puis ton espace s'ouvre."
                 else "Choisis ta nouvelle classe.",
                 color = KalynoMuted,
                 fontSize = 14.sp,

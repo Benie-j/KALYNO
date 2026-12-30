@@ -1,6 +1,6 @@
 package ci.kalyno.app.ui.profile
 
-import android.app.ActivityManager
+import ci.kalyno.app.RestartActivity
 import android.content.Context
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -44,7 +44,7 @@ internal fun DeleteAccountAction(trigger: @Composable (open: () -> Unit) -> Unit
         text = {
             Text(
                 if (failed) "La suppression n'a pas pu être confirmée. Vérifie ta connexion et réessaie."
-                else "Ton compte et ta progression seront effacés définitivement. L'application va se fermer.",
+                else "Ton compte et ta progression seront effacés définitivement. Tu reviendras à l'écran d'accueil.",
                 color = KalynoMuted
             )
         },
@@ -53,7 +53,7 @@ internal fun DeleteAccountAction(trigger: @Composable (open: () -> Unit) -> Unit
                 busy = true
                 scope.launch {
                     if (deleteRemoteAccount(context)) {
-                        (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).clearApplicationUserData()
+                        RestartActivity.wipeAndRestart(context)
                     } else {
                         failed = true
                         busy = false

@@ -1,7 +1,5 @@
 package ci.kalyno.app.ui.profile
 
-import android.app.ActivityManager
-import android.content.Context
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -13,6 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import ci.kalyno.app.RestartActivity
 import ci.kalyno.app.data.cloud.CloudSync
 import ci.kalyno.app.data.dashboard.StudentId
 import ci.kalyno.app.ui.theme.KalynoDanger
@@ -33,9 +32,7 @@ internal fun SignOutDialog(onDismiss: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
 
-    fun wipe() {
-        (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).clearApplicationUserData()
-    }
+    fun wipe() = RestartActivity.wipeAndRestart(context)
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
@@ -44,7 +41,7 @@ internal fun SignOutDialog(onDismiss: () -> Unit) {
         text = {
             Text(
                 if (failed) "Impossible de sauvegarder ta progression. Si tu te déconnectes maintenant, ce qui n'est pas sauvegardé sera perdu."
-                else "Ta progression sera sauvegardée, puis l'application se fermera.",
+                else "Ta progression sera sauvegardée, puis tu reviendras à l'écran d'accueil.",
                 color = KalynoMuted
             )
         },
