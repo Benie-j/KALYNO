@@ -2,6 +2,7 @@ package ci.kalyno.app.ui.home
 
 import ci.kalyno.app.ui.theme.KalynoCardBrush
 import ci.kalyno.app.ui.theme.KalynoSurface
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,6 +29,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +61,8 @@ import ci.kalyno.app.ui.onboarding.SummitIllustration
 
 private val CardShape = RoundedCornerShape(24.dp)
 private val CardGap = 10.dp
+private const val CONCOURS = "concours"
+private const val EXAMS = "examens"
 
 /**
  * Écran de choix du "combat de l'année" : classe (3e) ou série de Terminale.
@@ -73,6 +79,19 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    // Premier choix : concours ou examen scolaire (le groupe « Concours » vient de l'admin)
+    var category by rememberSaveable { mutableStateOf<String?>(null) }
+    val (concours, exams) = state.groups.partition { it.cycle.trim().equals("Concours", ignoreCase = true) }
+    val needsChoice = concours.isNotEmpty() && exams.isNotEmpty()
+    val choosing = needsChoice && category == null
+    val shown = when {
+        !needsChoice -> state.groups
+        category == CONCOURS -> concours
+        else -> exams
+    }
+    val back: (() -> Unit)? = if (needsChoice && category != null) ({ category = null }) else null
+    BackHandler(enabled = back != null) { category = null }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -80,7 +99,11 @@ fun HomeScreen(
             .safeDrawingPadding()
             .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
-        if (newUser) OnboardingHeader(step = 1)
+        if (newUser) {
+            OnboardingHeader(step = 1, onBack = back)
+        } else if (back != null) {
+            TextButton(onClick = back) { Text("Retour", color = KalynoMuted) }
+        }
 
         Column(
             modifier = Modifier
@@ -89,25 +112,30 @@ fun HomeScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(top = 18.dp, bottom = 8.dp)
         ) {
-            if (newUser) {
+            if (newUser && (choosing || !needsChoice)) {
                 SummitIllustration(Modifier.fillMaxWidth().aspectRatio(380f / 300f))
                 Spacer(Modifier.height(12.dp))
             }
             Text(
-                text = if (newUser) "Quel examen prépares-tu ?" else "Changer d'examen ou de concours",
+                text = when {
+                    choosing -> if (newUser) "Que prépares-tu ?" else "Changer de préparation"
+                    category == CONCOURS -> "Quel concours prépares-tu ?"
+                    else -> "Quel examen prépares-tu ?"
+                },
                 color = KalynoText,
                 fontSize = 24.sp,
                 lineHeight = 30.sp,
                 fontWeight = FontWeight.Bold
             )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = if (newUser) "Un court test de départ, puis ton espace s'ouvre."
-                else "Choisis ton nouvel examen ou concours.",
-                color = KalynoMuted,
-                fontSize = 14.sp,
-                lineHeight = 20.sp
-            )
+            if (newUser) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Un court test de départ, puis ton espace s'ouvre.",
+                    color = KalynoMuted,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
+                )
+            }
             Spacer(Modifier.height(16.dp))
 
             when {
@@ -118,7 +146,12 @@ fun HomeScreen(
                     onRetry = viewModel::refresh
                 )
 
-                else -> state.groups.forEachIndexed { index, group ->
+                choosing -> Column(verticalArrangement = Arrangement.spacedBy(CardGap)) {
+                    CategoryCard("rocket", "Concours", "CAFOP et autres concours") { category = CONCOURS }
+                    CategoryCard("graduation-cap", "Examen scolaire", "BEPC, BAC") { category = EXAMS }
+                }
+
+                else -> shown.forEachIndexed { index, group ->
                     if (index > 0) Spacer(Modifier.height(16.dp))
                     Column(modifier = Modifier.entrance(3 + index)) {
                         LevelGroupSection(group = group, onSelect = onLevelSelected)
@@ -147,6 +180,22 @@ fun HomeScreen(
 // ---------------------------------------------------------------------------
 // Groupes et cartes
 // ---------------------------------------------------------------------------
+
+@Composable
+private fun CategoryCard(icon: String, title: String, subtitle: String, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = cardModifier(onClick).padding(horizontal = 16.dp, vertical = 18.dp)
+    ) {
+        KalynoSvgIcon(name = icon, size = 28.dp, tint = KalynoBlue)
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = KalynoText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = KalynoMuted, style = MaterialTheme.typography.labelSmall)
+        }
+        KalynoSvgIcon(name = "chevron-right", size = 20.dp, tint = KalynoMuted)
+    }
+}
 
 @Composable
 private fun LevelGroupSection(group: LevelGroup, onSelect: (String) -> Unit) {
