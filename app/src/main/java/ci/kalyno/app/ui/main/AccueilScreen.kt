@@ -90,6 +90,7 @@ import ci.kalyno.app.ui.components.entrance
 import ci.kalyno.app.ui.components.rememberCountUp
 import ci.kalyno.app.ui.components.rememberPulse
 import ci.kalyno.app.ui.icons.KalynoSvgIcon
+import ci.kalyno.app.ui.onboarding.tourTarget
 import ci.kalyno.app.ui.theme.KalynoAmberDeep
 import ci.kalyno.app.ui.theme.KalynoAmberSoft
 import ci.kalyno.app.ui.theme.KalynoBackground
@@ -204,7 +205,7 @@ fun AccueilScreen(
                     doneToday = state.streakDoneToday,
                     nickname = nickname.ifBlank { state.nickname },
                     onStreakClick = { showStreak = true },
-                    modifier = Modifier.entrance(0)
+                    modifier = Modifier.tourTarget("sun").entrance(0)
                 )
 
                 SessionHero(
@@ -214,7 +215,7 @@ fun AccueilScreen(
                     onSessionMinutes = onSessionMinutes,
                     onResume = onResumeLastLesson,
                     onExplore = onOpenExplorer,
-                    modifier = Modifier.entrance(1)
+                    modifier = Modifier.tourTarget("session").entrance(1)
                 )
 
                 AnimatedVisibility(
@@ -226,7 +227,7 @@ fun AccueilScreen(
                             daysLeft = days,
                             label = state.examLabel,
                             coachLine = coachLine(state),
-                            modifier = Modifier.entrance(2)
+                            modifier = Modifier.tourTarget("exam").entrance(2)
                         )
                     }
                 }
@@ -243,7 +244,7 @@ fun AccueilScreen(
                     masteredCards = state.masteredCards.size,
                     retentionScore = state.retentionScore,
                     onOpenDetail = onOpenProgress,
-                    modifier = Modifier.entrance(3)
+                    modifier = Modifier.tourTarget("progress").entrance(3)
                 )
 
                 if (state.dailyQuote != null || !state.quoteReady) {
@@ -253,6 +254,7 @@ fun AccueilScreen(
                         onToggleFavorite = onToggleFavoriteQuote,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .tourTarget("quote")
                             .then(if (fits) Modifier.weight(1f) else Modifier.height(200.dp))
                             .entrance(4)
                     )

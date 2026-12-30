@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.sp
 import ci.kalyno.app.data.AppPrefs
 import ci.kalyno.app.data.Levels
 import ci.kalyno.app.ui.onboarding.AppTour
+import ci.kalyno.app.ui.onboarding.LocalTourTargets
+import ci.kalyno.app.ui.onboarding.TourTargets
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import ci.kalyno.app.data.StreakStore
 import ci.kalyno.app.data.notifications.NotificationTarget
@@ -266,7 +268,9 @@ fun MainScreen(
                 if (tab == 0) tabHistory.clear()
             }
 
-            val showTour = tourPending && tab == 0
+            val showTour = tourPending
+            val tourTargets = remember { TourTargets() }
+            CompositionLocalProvider(LocalTourTargets provides tourTargets) {
             Box(Modifier.fillMaxSize()) {
             Scaffold(
                 // Pendant la visite, l'Accueil derrière est ignoré par les lecteurs d'écran
@@ -380,12 +384,16 @@ fun MainScreen(
                 val context = LocalContext.current
                 val prefs = remember { AppPrefs(context) }
                 AppTour(
-                    nickname = nickname,
-                    tabs = TABS.map { BottomBarItem(it.icon, it.label) },
+                    targets = tourTargets,
                     initialPage = prefs.tourPage,
                     onPageChange = { prefs.tourPage = it },
-                    onFinish = { onTourChange(false) }
+                    onShowTab = selectTab,
+                    onFinish = {
+                        selectTab(0)
+                        onTourChange(false)
+                    }
                 )
+            }
             }
             }
         }

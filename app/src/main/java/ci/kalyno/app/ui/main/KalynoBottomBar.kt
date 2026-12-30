@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ci.kalyno.app.ui.icons.KalynoSvgIcon
+import ci.kalyno.app.ui.onboarding.tourTarget
 import ci.kalyno.app.ui.theme.KalynoBlue
 import ci.kalyno.app.ui.theme.KalynoBlueSoft
 import ci.kalyno.app.ui.theme.KalynoMuted
@@ -116,7 +117,7 @@ fun KalynoBottomBar(
                             onSelect(index)
                         }
                     },
-                    modifier = Modifier.weight(weight)
+                    modifier = Modifier.weight(weight).tourTarget("tab$index")
                 )
             }
         }
