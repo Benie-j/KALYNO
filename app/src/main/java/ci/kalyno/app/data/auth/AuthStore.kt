@@ -60,8 +60,22 @@ class AuthStore(context: Context) {
         return plain
     }
 
+    /**
+     * Vrai si les données de ce téléphone appartiennent à un autre compte. Le propriétaire survit à la
+     * déconnexion et à l'expiration de session, pour ne jamais verser sa progression dans un autre compte.
+     */
+    fun holdsDataOfAnotherAccount(userId: String): Boolean {
+        val owner = prefs.getString(KEY_OWNER, null) ?: prefs.getString(KEY_USER_ID, null)
+        return owner != null && owner != userId
+    }
+
+    /** Écrit tout de suite sur le disque (avant l'arrêt du processus). */
+    fun flush() {
+        prefs.edit().commit()
+    }
+
     fun saveSession(session: AuthSession) {
-        val editor = prefs.edit()
+        val editor = prefs.edit().putString(KEY_OWNER, session.userId)
         // Un autre compte se connecte : les repères de synchronisation de l'ancien ne valent plus
         if (prefs.getString(KEY_USER_ID, null) != session.userId) {
             editor.remove(KEY_LAST_PUSH).remove(KEY_LAST_PULL).remove(KEY_PROFILE_SIGNATURE)
@@ -99,7 +113,9 @@ class AuthStore(context: Context) {
 
     /** Déconnexion : efface la session, garde le choix d'inscription déjà fait. */
     fun signOut() {
+        val owner = prefs.getString(KEY_OWNER, null) ?: prefs.getString(KEY_USER_ID, null)
         prefs.edit()
+            .putString(KEY_OWNER, owner)
             .remove(KEY_USER_ID)
             .remove(KEY_EMAIL)
             .remove(KEY_NAME)
@@ -156,6 +172,7 @@ class AuthStore(context: Context) {
         val sessionExpired = expired.asSharedFlow()
 
         private const val KEY_USER_ID = "user_id"
+        private const val KEY_OWNER = "data_owner"
         private const val KEY_EMAIL = "email"
         private const val KEY_NAME = "name"
         private const val KEY_ACCESS_TOKEN = "access_token"

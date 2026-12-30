@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.auth
 
+import ci.kalyno.app.RestartActivity
 import android.app.Activity
 import android.app.Application
 import android.util.Log
@@ -76,17 +77,8 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
                 val idToken = requestGoogleIdToken(activity, sha256Hex(rawNonce))
                 _state.update { it.copy(error = "Étape 2/3 : échange avec Supabase…") }
                 val session = api.signInWithGoogleIdToken(idToken, rawNonce)
-                store.saveSession(session)
                 _state.update { it.copy(error = "Étape 3/3 : compte créé, chargement du profil…") }
-
-                // Compte déjà connu : on reprend classe, pseudo et parcours sur ce téléphone
-                val remote = fetchProfileOrNull()
-                if (remote != null) {
-                    prefs.nickname = remote.nickname
-                    prefs.level = remote.levelId
-                    prefs.demoDone = true
-                }
-                _state.update { AuthUiState(signedIn = true, restored = remote) }
+                finish(session)
             } catch (e: GetCredentialCancellationException) {
                 // Fenêtre fermée par l'élève, ou compte refusé par Google (signature de l'app non reconnue)
                 Log.w(TAG, "Credential Manager annulé: ${e.message}", e)
@@ -176,15 +168,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
             try {
-                val session = api.verifyEmailOtp(email, clean)
-                store.saveSession(session)
-                val remote = fetchProfileOrNull()
-                if (remote != null) {
-                    prefs.nickname = remote.nickname
-                    prefs.level = remote.levelId
-                    prefs.demoDone = true
-                }
-                _state.update { AuthUiState(signedIn = true, restored = remote) }
+                finish(api.verifyEmailOtp(email, clean))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: AuthException) {
@@ -251,6 +235,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun finish(session: ci.kalyno.app.data.auth.AuthSession) {
+        if (store.holdsDataOfAnotherAccount(session.userId)) return switchAccount(session)
         store.saveSession(session)
         val remote = fetchProfileOrNull()
         if (remote != null) {
@@ -259,6 +244,22 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
             prefs.demoDone = true
         }
         _state.update { AuthUiState(signedIn = true, restored = remote) }
+    }
+
+    /**
+     * Autre compte que celui des données locales : on n'enregistre rien ici. L'appli est arrêtée, tout est
+     * effacé, puis elle rouvre avec la nouvelle session (aucune synchronisation ne peut s'intercaler).
+     */
+    private suspend fun switchAccount(session: ci.kalyno.app.data.auth.AuthSession) {
+        // Profil lu avec le jeton du nouveau compte, sans toucher au stockage local
+        val remote = try {
+            cloud.fetchProfile(session.accessToken, session.userId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return fail("Impossible de charger ce compte. Vérifie ton réseau et réessaie.")
+        }
+        RestartActivity.wipeAndRestart(getApplication(), session, remote)
     }
 
     private companion object {

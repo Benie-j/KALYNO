@@ -49,6 +49,11 @@ class CloudSync(context: Context) {
     suspend fun fetchProfile(): RemoteProfile? = withContext(Dispatchers.IO) {
         val token = accessToken() ?: return@withContext null
         val userId = store.userId() ?: return@withContext null
+        fetchProfile(token, userId)
+    }
+
+    /** Profil d'un compte dont la session n'est pas encore enregistrée sur ce téléphone. */
+    suspend fun fetchProfile(token: String, userId: String): RemoteProfile? = withContext(Dispatchers.IO) {
         val rows = JSONArray(
             SupabaseRest.request("GET", "student_profiles?user_id=eq.$userId&select=nickname,level_id", token)
         )
