@@ -198,7 +198,71 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun signIn(email: String, password: String) = withPassword(email, password) { mail ->
+        finish(api.signInWithPassword(mail, password))
+    }
+
+    fun signUp(email: String, password: String) = withPassword(email, password) { mail ->
+        val session = api.signUp(mail, password)
+        if (session != null) finish(session)
+        else fail("Vérifie ta boîte mail pour confirmer ton adresse, puis connecte-toi.")
+    }
+
+    /** Mot de passe oublié (ou jamais défini) : le code prouve l'adresse, puis on enregistre le nouveau. */
+    fun resetPassword(code: String, password: String) {
+        val email = _state.value.pendingEmail
+        if (code.trim().length < 6 || password.length < MIN_PASSWORD) {
+            fail("Saisis le code reçu et un mot de passe d'au moins $MIN_PASSWORD caractères.")
+            return
+        }
+        withPassword(email, password) {
+            val session = api.verifyEmailOtp(email, code.trim())
+            try {
+                api.updatePassword(session.accessToken, password)
+            } catch (e: AuthException) {
+                // Le code est consommé : il faudra en demander un autre
+                _state.update { it.copy(emailStage = EmailStage.ENTER_EMAIL) }
+                throw e
+            }
+            finish(session)
+        }
+    }
+
+    private fun withPassword(email: String, password: String, block: suspend (String) -> Unit) {
+        if (_state.value.loading) return
+        val clean = email.trim()
+        if (!clean.contains("@") || clean.length < 5) return fail("Adresse e-mail invalide.")
+        if (password.length < MIN_PASSWORD) return fail("Mot de passe : $MIN_PASSWORD caractères au moins.")
+        _state.update { it.copy(loading = true, error = null) }
+        viewModelScope.launch {
+            try {
+                block(clean)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: AuthException) {
+                fail(e.message ?: "Connexion impossible.")
+            } catch (e: IOException) {
+                fail("Pas de connexion internet. Vérifie ton réseau et réessaie.")
+            } catch (e: Exception) {
+                Log.w(TAG, "Erreur mot de passe", e)
+                fail("Une erreur est survenue. Réessaie.")
+            }
+        }
+    }
+
+    private suspend fun finish(session: ci.kalyno.app.data.auth.AuthSession) {
+        store.saveSession(session)
+        val remote = fetchProfileOrNull()
+        if (remote != null) {
+            prefs.nickname = remote.nickname
+            prefs.level = remote.levelId
+            prefs.demoDone = true
+        }
+        _state.update { AuthUiState(signedIn = true, restored = remote) }
+    }
+
     private companion object {
+        const val MIN_PASSWORD = 8
         const val TAG = "KalynoAuth"
     }
 }

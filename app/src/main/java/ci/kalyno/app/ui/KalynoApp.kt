@@ -140,7 +140,7 @@ fun KalynoApp() {
                 nickname = it
             })
         }
-        !demoDone && !skipDemo -> {
+        !demoDone && !skipDemo && !auth.signedIn -> {
             // Retour système pendant la démo : on revient à l'étape du pseudo
             BackHandler(onBack = backToNickname)
             Column(Modifier.fillMaxSize().background(KalynoBackground).safeDrawingPadding()) {
@@ -191,6 +191,11 @@ fun KalynoApp() {
             )
         }
         else -> {
+          // L'arrivée ne se joue qu'une fois, même si l'appli est fermée avant « Entrer »
+          LaunchedEffect(Unit) {
+              prefs.arrivalPending = false
+              prefs.demoDone = true
+          }
           if (arrival) {
               ArrivalScreen(
                   pseudo = name,

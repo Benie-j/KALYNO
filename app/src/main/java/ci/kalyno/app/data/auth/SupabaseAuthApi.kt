@@ -27,6 +27,42 @@ class SupabaseAuthApi {
                 .put("nonce", rawNonce)
         )
 
+    suspend fun signInWithPassword(email: String, password: String): AuthSession =
+        requestSession("password", JSONObject().put("email", email).put("password", password))
+
+    /** Crée le compte. Renvoie null si le serveur attend la confirmation de l'adresse. */
+    suspend fun signUp(email: String, password: String): AuthSession? {
+        val text = send("POST", "signup", JSONObject().put("email", email).put("password", password))
+        return if (JSONObject(text).has("access_token")) parseSession(text) else null
+    }
+
+    /** Définit un nouveau mot de passe pour la session ouverte par le code reçu. */
+    suspend fun updatePassword(accessToken: String, password: String) {
+        send("PUT", "user", JSONObject().put("password", password), accessToken)
+    }
+
+    private suspend fun send(method: String, path: String, body: JSONObject, token: String? = null): String =
+        withContext(Dispatchers.IO) {
+            val connection = URL("${SupabaseConfig.BASE_URL}/auth/v1/$path").openConnection() as HttpURLConnection
+            try {
+                connection.requestMethod = method
+                connection.doOutput = true
+                connection.connectTimeout = 15_000
+                connection.readTimeout = 15_000
+                connection.setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                connection.setRequestProperty("Content-Type", "application/json")
+                if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
+                connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                if (code !in 200..299) throw AuthException(friendlyMessage(code, text))
+                text
+            } finally {
+                connection.disconnect()
+            }
+        }
+
     /** Renouvelle la session avant l'expiration du jeton d'accès. */
     suspend fun refresh(refreshToken: String): AuthSession =
         requestSession(
@@ -135,6 +171,17 @@ class SupabaseAuthApi {
             ""
         }
         return when {
+            detail.contains("invalid login credentials", ignoreCase = true) ->
+                "E-mail ou mot de passe incorrect. Compte créé avec un code ? Touche « Mot de passe oublié »."
+            detail.contains("already registered", ignoreCase = true) ->
+                "Un compte existe déjà avec cet e-mail. Connecte-toi."
+            detail.contains("not confirmed", ignoreCase = true) ->
+                "Confirme d'abord ton adresse depuis l'e-mail reçu."
+            detail.contains("password should", ignoreCase = true) || text.contains("weak_password") ->
+                "Mot de passe trop faible. Choisis-en un plus long."
+            detail.contains("different from the old", ignoreCase = true) ->
+                "Choisis un mot de passe différent de l'ancien."
+            code == 429 -> "Trop d'essais. Patiente quelques minutes."
             detail.contains("provider is not enabled", ignoreCase = true) ->
                 "La connexion Google n'est pas encore activée sur le serveur."
             detail.contains("signups not allowed", ignoreCase = true) ->

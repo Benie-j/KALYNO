@@ -1,5 +1,8 @@
 package ci.kalyno.app.ui.auth
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import ci.kalyno.app.ui.theme.KalynoCardBrush
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.foundation.background
@@ -63,150 +66,140 @@ fun AuthMethodSection(
     onGoogleClick: () -> Unit,
     googleLabel: String
 ) {
-    when (emailStage) {
-        EmailStage.ENTER_CODE -> EmailCodeStep(
-            email = pendingEmail,
-            isLoading = isLoading,
-            errorMessage = errorMessage,
-            onVerify = onVerifyCode,
-            onBack = onCancelEmailFlow
-        )
+    // Même instance que celle de KalynoApp (portée Activity)
+    val vm: AuthViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+    var signUp by rememberSaveable { mutableStateOf(true) }
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var code by rememberSaveable { mutableStateOf("") }
+    var visible by remember { mutableStateOf(false) }
+    val reset = emailStage != null
+    val codeStep = emailStage == EmailStage.ENTER_CODE
 
-        EmailStage.ENTER_EMAIL -> EmailEntryStep(
-            isLoading = isLoading,
-            errorMessage = errorMessage,
-            onSend = onSendEmail,
-            onBack = onCancelEmailFlow
-        )
-
-        null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // ----- Voie 1 : e-mail -----
-            SecondaryButton(
-                label = "Continuer avec cet e-mail",
-                icon = { Icon(Icons.Default.Email, contentDescription = null, tint = KalynoBlue) },
-                enabled = !isLoading,
-                onClick = onStartEmailFlow
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (reset) {
+            Text(
+                if (codeStep) "Code envoyé à $pendingEmail" else "Reçois un code pour choisir un mot de passe.",
+                color = KalynoMuted, fontSize = 13.sp
             )
-
-            Spacer(Modifier.height(18.dp))
+        } else {
+            Row {
+                listOf(true to "Inscription", false to "Connexion").forEach { (value, label) ->
+                    TextButton(onClick = { signUp = value; vm.clearError() }, enabled = !isLoading) {
+                        Text(
+                            label,
+                            color = if (signUp == value) KalynoBlue else KalynoMuted,
+                            fontWeight = if (signUp == value) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        if (!codeStep) Field(email, { email = it }, "Adresse e-mail", KeyboardType.Email)
+        if (codeStep) Field(code, { code = it.take(8) }, "Code reçu", KeyboardType.Number)
+        if (!reset || codeStep) {
+            Spacer(Modifier.height(10.dp))
+            Field(
+                password, { password = it },
+                if (reset) "Nouveau mot de passe" else "Mot de passe",
+                KeyboardType.Password, hidden = !visible
+            )
+            TextButton(onClick = { visible = !visible }, modifier = Modifier.align(Alignment.End)) {
+                Text(if (visible) "Masquer" else "Afficher", color = KalynoMuted, fontSize = 13.sp)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = {
+                when {
+                    codeStep -> vm.resetPassword(code, password)
+                    reset -> onSendEmail(email)
+                    signUp -> vm.signUp(email, password)
+                    else -> vm.signIn(email, password)
+                }
+            },
+            enabled = !isLoading,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = KalynoBlue, contentColor = Color.White)
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp, color = Color.White)
+            } else {
+                Text(
+                    when {
+                        codeStep -> "Enregistrer le mot de passe"
+                        reset -> "Recevoir le code"
+                        signUp -> "Créer mon compte"
+                        else -> "Me connecter"
+                    },
+                    fontSize = 15.sp, fontWeight = FontWeight.Bold
+                )
+            }
+        }
+        if (errorMessage != null) {
+            Spacer(Modifier.height(10.dp))
+            Text(errorMessage, color = KalynoRetryText, fontSize = 13.sp)
+        }
+        if (reset) {
+            TextButton(onClick = onCancelEmailFlow, enabled = !isLoading) {
+                Text("Retour", color = KalynoMuted, fontSize = 13.sp)
+            }
+        } else {
+            if (!signUp) {
+                TextButton(onClick = onStartEmailFlow, enabled = !isLoading) {
+                    Text("Mot de passe oublié ?", color = KalynoBlue, fontSize = 13.sp)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
             OrSeparator()
-            Spacer(Modifier.height(18.dp))
-
-            // ----- Voie 2 : Google -----
+            Spacer(Modifier.height(14.dp))
             GoogleButton(label = googleLabel, isLoading = isLoading, onClick = onGoogleClick)
-
-            if (errorMessage != null) {
-                Spacer(Modifier.height(12.dp))
-                Text(errorMessage, color = KalynoRetryText, fontSize = 13.sp)
+        }
+        Spacer(Modifier.height(16.dp))
+        Text("En continuant, tu acceptes nos", color = KalynoMuted, fontSize = 12.sp)
+        Row {
+            TextButton(onClick = { uriHandler.openUri(LegalLinks.TERMS) }) {
+                Text("Conditions", color = KalynoBlue, fontSize = 12.sp)
+            }
+            TextButton(onClick = { uriHandler.openUri(LegalLinks.PRIVACY) }) {
+                Text("Confidentialité", color = KalynoBlue, fontSize = 12.sp)
             }
         }
     }
 }
 
-@Composable
-private fun EmailEntryStep(
-    isLoading: Boolean,
-    errorMessage: String?,
-    onSend: (String) -> Unit,
-    onBack: () -> Unit
-) {
-    var email by remember { mutableStateOf("") }
-    Column(modifier = Modifier.fillMaxWidth()) {
-        OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("ton.adresse@email.com") },
-            leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = KalynoMuted) },
-            singleLine = true,
-            shape = RoundedCornerShape(16.dp),
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Email),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = KalynoBlue,
-                unfocusedBorderColor = KalynoOutline,
-                focusedContainerColor = KalynoSurface,
-                unfocusedContainerColor = KalynoSurface
-            )
-        )
-        Spacer(Modifier.height(14.dp))
-        Button(
-            onClick = { onSend(email) },
-            enabled = !isLoading,
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = KalynoBlue, contentColor = Color.White)
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp, color = Color.White)
-            } else {
-                Text("Recevoir le code", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-        if (errorMessage != null) {
-            Spacer(Modifier.height(10.dp))
-            Text(errorMessage, color = KalynoRetryText, fontSize = 13.sp)
-        }
-        Spacer(Modifier.height(10.dp))
-        TextButton(onClick = onBack, enabled = !isLoading) {
-            Text("Retour", color = KalynoMuted, fontSize = 13.sp, fontWeight = FontWeight.Normal)
-        }
-    }
+private object LegalLinks {
+    const val TERMS = "https://www.kalyno.site/legal/conditions.html"
+    const val PRIVACY = "https://www.kalyno.site/legal/confidentialite.html"
 }
 
 @Composable
-private fun EmailCodeStep(
-    email: String,
-    isLoading: Boolean,
-    errorMessage: String?,
-    onVerify: (String) -> Unit,
-    onBack: () -> Unit
+private fun Field(
+    value: String,
+    onChange: (String) -> Unit,
+    label: String,
+    type: KeyboardType,
+    hidden: Boolean = false
 ) {
-    var code by remember { mutableStateOf("") }
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "Code envoyé à $email",
-            color = KalynoMuted,
-            fontSize = 13.sp
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(label) },
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = type),
+        visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = KalynoBlue,
+            unfocusedBorderColor = KalynoOutline,
+            focusedContainerColor = KalynoSurface,
+            unfocusedContainerColor = KalynoSurface
         )
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-            value = code,
-            onValueChange = { if (it.length <= 6) code = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Code à 6 chiffres") },
-            singleLine = true,
-            shape = RoundedCornerShape(16.dp),
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = KalynoBlue,
-                unfocusedBorderColor = KalynoOutline,
-                focusedContainerColor = KalynoSurface,
-                unfocusedContainerColor = KalynoSurface
-            )
-        )
-        Spacer(Modifier.height(14.dp))
-        Button(
-            onClick = { onVerify(code) },
-            enabled = !isLoading,
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = KalynoBlue, contentColor = Color.White)
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp, color = Color.White)
-            } else {
-                Text("Valider le code", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-        if (errorMessage != null) {
-            Spacer(Modifier.height(10.dp))
-            Text(errorMessage, color = KalynoRetryText, fontSize = 13.sp)
-        }
-        Spacer(Modifier.height(10.dp))
-        TextButton(onClick = onBack, enabled = !isLoading) {
-            Text("Changer d'adresse", color = KalynoMuted, fontSize = 13.sp, fontWeight = FontWeight.Normal)
-        }
-    }
+    )
 }
 
 @Composable
@@ -239,30 +232,5 @@ private fun GoogleButton(label: String, isLoading: Boolean, onClick: () -> Unit)
             Spacer(Modifier.width(10.dp))
             Text(label, color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
-    }
-}
-
-@Composable
-private fun SecondaryButton(
-    label: String,
-    icon: @Composable () -> Unit,
-    enabled: Boolean,
-    onClick: () -> Unit
-) {
-    val shape = RoundedCornerShape(14.dp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .clip(shape)
-            .background(KalynoCardBrush)
-            .border(1.5.dp, KalynoOutline, shape)
-            .clickable(enabled = enabled, onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        icon()
-        Spacer(Modifier.width(10.dp))
-        Text(label, color = KalynoText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
