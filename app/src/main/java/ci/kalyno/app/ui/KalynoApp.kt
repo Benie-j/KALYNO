@@ -56,6 +56,13 @@ fun KalynoApp() {
     var showLogin by rememberSaveable { mutableStateOf(false) }
     var arrival by remember { mutableStateOf(prefs.arrivalPending) }
 
+    var tourPending by remember { mutableStateOf(prefs.tourPending) }
+    val setTour: (Boolean) -> Unit = {
+        if (it) prefs.tourPage = 0
+        prefs.tourPending = it
+        tourPending = it
+    }
+
     // Connexion réussie : on referme l'écran de connexion
     LaunchedEffect(auth.signedIn) {
         if (auth.signedIn) showLogin = false
@@ -69,6 +76,7 @@ fun KalynoApp() {
             demoDone = true
             prefs.arrivalPending = false // compte existant : directement dans son espace
             arrival = false
+            setTour(false) // compte existant : pas de visite guidée
             authViewModel.consumeRestored()
         }
     }
@@ -193,6 +201,8 @@ fun KalynoApp() {
         else -> {
           // L'arrivée ne se joue qu'une fois, même si l'appli est fermée avant « Entrer »
           LaunchedEffect(Unit) {
+              // Nouvel inscrit seulement : arrivée à jouer, ou compte créé sans être passé par la démo
+              if (arrival || !prefs.demoDone) setTour(true)
               prefs.arrivalPending = false
               prefs.demoDone = true
           }
@@ -221,7 +231,9 @@ fun KalynoApp() {
                 prefs.nickname = it
                 nickname = it
             },
-            onLogoutClick = { authViewModel.signOut() }
+            onLogoutClick = { authViewModel.signOut() },
+            tourPending = tourPending,
+            onTourChange = setTour
           )
         }
     }

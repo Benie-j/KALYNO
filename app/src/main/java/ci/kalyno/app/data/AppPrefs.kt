@@ -86,6 +86,16 @@ class AppPrefs(context: Context) {
         get() = prefs.getBoolean("arrival_pending", false)
         set(value) { prefs.edit().putBoolean("arrival_pending", value).apply() }
 
+    /** Vrai tant que la visite guidée d'un nouvel inscrit n'est ni terminée ni passée. */
+    var tourPending: Boolean
+        get() = prefs.getBoolean("tour_pending", false)
+        set(value) { prefs.edit().putBoolean("tour_pending", value).apply() }
+
+    /** Étape atteinte : la visite reprend là si l'appli est fermée en cours de route. */
+    var tourPage: Int
+        get() = prefs.getInt("tour_page", 0)
+        set(value) { prefs.edit().putInt("tour_page", value).apply() }
+
     /** Résultat affiché sur la carte ; null si le premier défi n'a pas été mené au bout. */
     var challengeResult: String?
         get() = prefs.getString("challenge_result", null)

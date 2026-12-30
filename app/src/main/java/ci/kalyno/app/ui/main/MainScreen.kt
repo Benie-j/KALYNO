@@ -56,7 +56,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ci.kalyno.app.data.AppPrefs
 import ci.kalyno.app.data.Levels
+import ci.kalyno.app.ui.onboarding.AppTour
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import ci.kalyno.app.data.StreakStore
 import ci.kalyno.app.data.notifications.NotificationTarget
 import ci.kalyno.app.data.notifications.StudyReminders
@@ -102,7 +105,9 @@ fun MainScreen(
     signedIn: Boolean = false,
     accountLabel: String? = null,
     onNicknameChange: (String) -> Unit = {},
-    onLogoutClick: () -> Unit = {}
+    onLogoutClick: () -> Unit = {},
+    tourPending: Boolean = false,
+    onTourChange: (Boolean) -> Unit = {}
 ) {
     val viewModel: DashboardViewModel = viewModel(key = "dashboard-$levelId")
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -261,7 +266,11 @@ fun MainScreen(
                 if (tab == 0) tabHistory.clear()
             }
 
+            val showTour = tourPending && tab == 0
+            Box(Modifier.fillMaxSize()) {
             Scaffold(
+                // Pendant la visite, l'Accueil derrière est ignoré par les lecteurs d'écran
+                modifier = if (showTour) Modifier.clearAndSetSemantics {} else Modifier,
                 containerColor = KalynoBackground,
                 snackbarHost = { ReportSnackbarHost(reportLayer) },
                 bottomBar = {
@@ -355,13 +364,29 @@ fun MainScreen(
                                 onOpenPrivacy = { context.openLinkOrSoon(ProfileLinks.PRIVACY_URL) },
                                 retentionScore = state.retentionScore,
                                 masteredCount = state.masteredCount,
-                                onOpenProgress = { progressOpen = true }
+                                onOpenProgress = { progressOpen = true },
+                                onReplayTour = {
+                                    onTourChange(true)
+                                    selectTab(0)
+                                }
                             )
                         }
                     }
                     }
                     }
                 }
+            }
+            if (showTour) {
+                val context = LocalContext.current
+                val prefs = remember { AppPrefs(context) }
+                AppTour(
+                    nickname = nickname,
+                    tabs = TABS.map { BottomBarItem(it.icon, it.label) },
+                    initialPage = prefs.tourPage,
+                    onPageChange = { prefs.tourPage = it },
+                    onFinish = { onTourChange(false) }
+                )
+            }
             }
         }
     }

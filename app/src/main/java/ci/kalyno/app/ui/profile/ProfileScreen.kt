@@ -91,7 +91,8 @@ fun ProfileScreen(
     retentionScore: Float? = null,
     masteredCount: Int? = null,
     onOpenProgress: (() -> Unit)? = null,
-    streakGoals: List<StreakGoalState> = emptyList()
+    streakGoals: List<StreakGoalState> = emptyList(),
+    onReplayTour: () -> Unit = {}
 ) {
     var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
     var showNicknameDialog by rememberSaveable { mutableStateOf(false) }
@@ -165,6 +166,9 @@ fun ProfileScreen(
                     if (onOpenProgress != null) ProgressLinkCard(onClick = onOpenProgress)
                     if (isConnected) PlanCard()
                     RemindersGroup()
+                    AccountSection("AIDE") {
+                        AccountRow(Icons.Outlined.Lightbulb, "Revoir la visite guidée", onReplayTour, divider = false)
+                    }
                 }
 
                 ProfilePage.CONTACT -> {
