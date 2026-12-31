@@ -342,7 +342,7 @@ fun MainScreen(
                             onSessionMinutes = viewModel::setSessionMinutes
                         )
                         // Clé = classe : l'écran repart de zéro quand la classe change (aucun état d'une autre classe)
-                        2 -> key(levelId) { GeneratedExercisesScreen(levelId = levelId) }
+                        2 -> key(levelId) { ci.kalyno.app.ui.concours.ExercisesTab(levelId) }
                         3 -> ExplorerScreen(
                             levelId = levelId,
                             onStartChapter = viewModel::startCustomSession
