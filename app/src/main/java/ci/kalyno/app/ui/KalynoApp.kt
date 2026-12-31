@@ -136,6 +136,8 @@ fun KalynoApp() {
             onLevelSelected = {
                 prefs.level = it
                 level = it
+                // Le programme se télécharge dès le choix de la classe
+                ci.kalyno.app.data.ContentSync.start(context)
             },
             onLoginClick = { showLogin = true },
             canLogin = !auth.signedIn,

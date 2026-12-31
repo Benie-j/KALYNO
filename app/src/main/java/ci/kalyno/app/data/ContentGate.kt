@@ -2,12 +2,19 @@ package ci.kalyno.app.data
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 import ci.kalyno.app.ui.explorer.LearningContentCache
+
+/** Avancement du téléchargement en cours, pour l'écran de préparation. */
+object ContentProgress {
+    val value = MutableStateFlow(0f)
+}
 
 /**
  * Évite de retélécharger tout le programme à chaque rafraîchissement.
@@ -28,6 +35,9 @@ class ContentGate(context: Context) {
     private val remote = SupabaseLearningRepository()
     private val cache = LearningContentCache(context.applicationContext)
     private val prefs = context.applicationContext.getSharedPreferences("kalyno_content_gate", Context.MODE_PRIVATE)
+
+    /** Contenu déjà sur le téléphone, sans aucun réseau. */
+    fun cached(levelId: String): List<LearningSubject>? = cache.read(levelId)?.takeIf { it.isNotEmpty() }
 
     // Un seul téléchargement à la fois : les écrans attendent celui en cours au lieu d'en lancer un second
     suspend fun load(levelId: String): Loaded = withContext(Dispatchers.IO) { lock.withLock { loadLocked(levelId) } }
@@ -52,7 +62,14 @@ class ContentGate(context: Context) {
             .associateBy { it.id }
 
         val incomplete = ConcurrentHashMap.newKeySet<String>()
-        val fresh = remote.loadPublishedContent(levelId, reuse) { incomplete.add(it) }
+        val previous = cached.orEmpty().flatMap { it.chapters }.associateBy { it.id }
+        ContentProgress.value.value = 0f
+        val fresh = remote.loadPublishedContent(
+            levelId, reuse,
+            onIncomplete = { incomplete.add(it) },
+            previous = previous,
+            onProgress = { p -> ContentProgress.value.update { maxOf(it, p) } }
+        )
         cache.write(levelId, fresh)
 
         val kept = JSONObject()

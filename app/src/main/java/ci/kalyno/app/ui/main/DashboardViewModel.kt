@@ -188,6 +188,34 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 }
             }
+            // 1) Cache du téléphone : affichage sans attendre le réseau
+            if (!silent && withContext(Dispatchers.IO) { repository.hasCache(levelId) }) {
+                runCatching { repository.load(levelId, studentId, network = false) }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .onSuccess { local ->
+                        _state.update {
+                            it.copy(
+                                loading = false,
+                                mission = local.mission,
+                                missionStatus = local.missionStatus,
+                                urgentTotal = local.urgentTotal,
+                                waiting = local.waiting,
+                                urgentTopics = local.urgentTopics,
+                                urgentItems = local.urgentItems,
+                                examDaysLeft = local.examDaysLeft,
+                                examLabel = exams.label(levelId),
+                                masteredCount = local.masteredCount,
+                                masteredNotions = local.masteredNotions,
+                                masteredCards = local.masteredCards,
+                                retentionScore = local.retentionScore,
+                                lastLesson = local.lastLesson,
+                                readiness = local.readiness,
+                                weekly = local.weekly
+                            )
+                        }
+                    }
+            }
+            // 2) Réseau : nouveautés
             try {
                 val snapshot = repository.load(levelId, studentId)
                 KalynoWidget.saveUrgent(getApplication<Application>(), snapshot.urgentTotal)

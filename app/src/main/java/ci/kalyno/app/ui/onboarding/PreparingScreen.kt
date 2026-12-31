@@ -12,6 +12,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import ci.kalyno.app.data.ContentProgress
+import ci.kalyno.app.data.ContentSync
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -35,6 +39,17 @@ fun PreparingScreen(classLabel: String?, onDone: () -> Unit) {
     val bar = remember { Animatable(0f) }
     var step by remember { mutableStateOf(0) }
     val done by rememberUpdatedState(onDone)
+    val context = LocalContext.current
+    val download by ContentProgress.value.collectAsState()
+    var loaded by remember { mutableStateOf(false) }
+    var animated by remember { mutableStateOf(false) }
+
+    // Vrai téléchargement ; réseau lent : on n'attend pas plus de 30 s, il continue en arrière-plan
+    LaunchedEffect(Unit) {
+        withTimeoutOrNull(30_000L) { ContentSync.start(context)?.join() }
+        loaded = true
+    }
+    LaunchedEffect(loaded, animated) { if (loaded && animated) done() }
 
     LaunchedEffect(Unit) {
         bar.animateTo(1f, tween((MOVE_MS + HOLD_MS.toInt()) * messages.size, easing = LinearEasing))
@@ -45,7 +60,7 @@ fun PreparingScreen(classLabel: String?, onDone: () -> Unit) {
             progress.animateTo(i + 1f, tween(MOVE_MS, easing = FastOutSlowInEasing))
             delay(HOLD_MS)
         }
-        done()
+        animated = true
     }
 
     val teal = KalynoBlue
@@ -75,7 +90,7 @@ fun PreparingScreen(classLabel: String?, onDone: () -> Unit) {
         Spacer(Modifier.height(24.dp))
         // Montre que l'écran avance, même entre deux mouvements
         Box(Modifier.width(180.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(line)) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(bar.value).background(teal))
+            Box(Modifier.fillMaxHeight().fillMaxWidth(if (loaded) bar.value else minOf(bar.value, download)).background(teal))
         }
     }
 }

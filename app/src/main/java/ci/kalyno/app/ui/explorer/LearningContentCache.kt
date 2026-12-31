@@ -89,6 +89,7 @@ class LearningContentCache(context: Context) {
                                                     put("minutes", cap.minutes)
                                                     put("kind", cap.kind)
                                                     put("sessionId", cap.sessionId ?: JSONObject.NULL)
+                                                    put("updatedAt", cap.updatedAt ?: JSONObject.NULL)
                                                     put("figures", JSONArray().apply {
                                                         cap.figures.forEach { fig -> put(encodeFigure(fig)) }
                                                     })
@@ -147,6 +148,7 @@ class LearningContentCache(context: Context) {
         put("correctIndices", JSONArray().apply { card.correctIndices.forEach { put(it) } })
         // Réponses des tableaux (même donnée que Room, même stockage privé de l'appli) : sans elle, un tableau serait injouable hors ligne
         put("adminReference", card.adminReference ?: JSONObject.NULL)
+        put("updatedAt", card.updatedAt ?: JSONObject.NULL)
     }
 
     private fun decode(array: JSONArray): List<LearningSubject> =
@@ -194,7 +196,8 @@ class LearningContentCache(context: Context) {
                     sessionId = if (cap.isNull("sessionId")) null else cap.optString("sessionId").takeIf { it.isNotBlank() },
                     figures = cap.optJSONArray("figures")?.let { arr ->
                         List(arr.length()) { n -> decodeFigure(arr.getJSONObject(n)) }
-                    } ?: emptyList()
+                    } ?: emptyList(),
+                    updatedAt = if (cap.isNull("updatedAt")) null else cap.optString("updatedAt")
                 )
             },
             cards = cardList
@@ -216,7 +219,8 @@ class LearningContentCache(context: Context) {
                 ?.let { a -> List(a.length()) { a.optInt(it, -1) }.filter { it >= 0 } }
                 ?: emptyList(),
             adminReference = if (o.isNull("adminReference")) null
-            else o.optString("adminReference").trim().takeIf { it.isNotEmpty() }
+            else o.optString("adminReference").trim().takeIf { it.isNotEmpty() },
+            updatedAt = if (o.isNull("updatedAt")) null else o.optString("updatedAt")
         )
     }
 }
