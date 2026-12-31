@@ -9,15 +9,27 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import ci.kalyno.app.ui.components.KalynoPill
+import ci.kalyno.app.ui.components.KalynoProgressBar
+import ci.kalyno.app.ui.theme.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ci.kalyno.app.data.LearningFigure
 import ci.kalyno.app.data.dashboard.SupabaseHttp
 import ci.kalyno.app.ui.components.KalynoCard
 import ci.kalyno.app.ui.components.KalynoPrimaryButton
 import ci.kalyno.app.ui.components.MathText
 import ci.kalyno.app.ui.exercises.GeneratedExercisesScreen
+import ci.kalyno.app.ui.explorer.FigureStack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -72,15 +84,32 @@ private fun ConcoursList(levelId: String?) {
     if (sujet != null) {
         BackHandler { ouvert = null }
         key(sujet.getString("id")) { Epreuve(sujet) { ouvert = null } }
-    } else Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (liste.isEmpty()) {
-            Text(message)
+    } else LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Text("Concours blancs", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = KalynoText)
+            Text("Entraîne-toi dans les conditions de l’examen.", fontSize = 14.sp, color = KalynoMuted)
+        }
+        if (liste.isEmpty()) item {
+            Text(message, color = KalynoMuted)
             TextButton(onClick = { message = "Chargement…"; essai++ }) { Text("Actualiser") }
-        } else LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            itemsIndexed(liste) { _, s ->
-                KalynoCard(Modifier.fillMaxWidth(), onClick = { ouvert = s.getString("id") }) {
-                    Text(s.getString("title"), fontWeight = FontWeight.Bold)
-                    Text("${s.getInt("duration_minutes")} min, ${s.getJSONArray("questions").length()} questions")
+        }
+        itemsIndexed(liste) { _, s ->
+            val prefs = context.getSharedPreferences("concours_${s.getString("id")}", Context.MODE_PRIVATE)
+            val action = when {
+                prefs.getBoolean("rendu", false) -> "Voir ma copie"
+                prefs.getLong("debut", 0L) > 0 -> "Reprendre"
+                else -> "Ouvrir le sujet"
+            }
+            KalynoCard(Modifier.fillMaxWidth(), onClick = { ouvert = s.getString("id") }) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    KalynoPill("${s.getInt("duration_minutes")} min")
+                    Text(s.getString("title"), fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, color = KalynoText)
+                    Text("${s.getJSONArray("questions").length()} questions", fontSize = 13.sp, color = KalynoMuted)
+                    Text("$action  →", fontWeight = FontWeight.Bold, color = KalynoBlue)
                 }
             }
         }
@@ -117,72 +146,81 @@ private fun Epreuve(sujet: JSONObject, onQuit: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp)) {
-        TextButton(onClick = onQuit) { Text("Tous les sujets") }
-        Text(sujet.getString("title"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    val total = questions.sumOf { it.getDouble("points") }
+    Column(Modifier.fillMaxSize().imePadding()) {
+        Column(
+            Modifier.fillMaxWidth().background(KalynoSurface).padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            TextButton(onClick = onQuit, contentPadding = PaddingValues(0.dp)) { Text("←  Tous les sujets") }
+            Text(sujet.getString("title"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KalynoText)
+            if (debut > 0 && !rendu) {
+                val s = ((debut + duree - maintenant) / 1000).coerceAtLeast(0)
+                val faites = reponses.values.count { it.isNotBlank() }
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    Text("%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60), fontSize = 28.sp,
+                        fontWeight = FontWeight.ExtraBold, color = if (s < 600) KalynoDanger else KalynoBlue)
+                    Text("$faites / ${questions.size} répondues", fontSize = 13.sp, color = KalynoMuted)
+                }
+                KalynoProgressBar(faites / questions.size.coerceAtLeast(1).toFloat(), Modifier.fillMaxWidth())
+            }
+            if (rendu) {
+                val note = questions.indices.sumOf { i ->
+                    val q = questions[i]
+                    when {
+                        q.getString("type") == "redige" -> auto[i]!!.toDouble()
+                        juste(q, reponses[i]!!) -> q.getDouble("points")
+                        else -> 0.0
+                    }
+                }
+                Text("Note : ${nombre(note)} / ${nombre(total)}", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = KalynoGreen)
+            }
+        }
         if (debut == 0L) {
-            Text("Durée : ${sujet.getInt("duration_minutes")} min. Le chrono continue même si tu quittes l’écran.", Modifier.padding(vertical = 12.dp))
-            KalynoPrimaryButton("Commencer l’épreuve", {
-                maintenant = System.currentTimeMillis()
-                debut = maintenant
-                prefs.edit().putLong("debut", debut).apply()
-            })
+            Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                KalynoCard(Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Avant de commencer", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KalynoText)
+                        Text("Durée : ${sujet.getInt("duration_minutes")} min", color = KalynoText)
+                        Text("Barème : ${nombre(total)} points", color = KalynoText)
+                        Text("Le chrono continue même si tu quittes l’écran.", color = KalynoMuted)
+                    }
+                }
+                KalynoPrimaryButton("Commencer l’épreuve", {
+                    maintenant = System.currentTimeMillis()
+                    debut = maintenant
+                    prefs.edit().putLong("debut", debut).apply()
+                })
+            }
             return@Column
         }
-        if (rendu) {
-            val note = questions.indices.sumOf { i ->
-                val q = questions[i]
-                when {
-                    q.getString("type") == "redige" -> auto[i]!!.toDouble()
-                    juste(q, reponses[i]!!) -> q.getDouble("points")
-                    else -> 0.0
-                }
-            }
-            val total = questions.sumOf { it.getDouble("points") }
-            Text("Note : $note / $total", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        } else {
-            val s = ((debut + duree - maintenant) / 1000).coerceAtLeast(0)
-            Text("Temps restant : %d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60), fontWeight = FontWeight.Bold)
-        }
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(
+            Modifier.weight(1f),
+            contentPadding = PaddingValues(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             itemsIndexed(questions) { i, q ->
                 val exercice = q.optString("exercise")
-                if (i == 0 || exercice != questions[i - 1].optString("exercise")) {
-                    Text(exercice, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    if (q.optString("statement").isNotBlank()) Texte(q.getString("statement"))
-                }
-                KalynoCard(Modifier.fillMaxWidth()) {
-                    Texte(q.getString("prompt"))
-                    Text("${q.getDouble("points")} pt", fontSize = 12.sp)
-                    val type = q.getString("type")
-                    if (type == "qcm") {
-                        val choix = q.getJSONArray("choices")
-                        repeat(choix.length()) { j ->
-                            val c = choix.getString(j)
-                            Row {
-                                RadioButton(selected = reponses[i] == c, enabled = !rendu, onClick = { repondre(i, c) })
-                                Box(Modifier.weight(1f).padding(top = 12.dp)) { Texte(c) }
-                            }
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    if (i == 0 || exercice != questions[i - 1].optString("exercise")) {
+                        Row(Modifier.fillMaxWidth().padding(top = if (i == 0) 0.dp else 16.dp),
+                            Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                            Text(exercice.substringBefore(" ("), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = KalynoBlue)
+                            if ("(" in exercice) KalynoPill(exercice.substringAfter("(").removeSuffix(")"))
                         }
-                    } else OutlinedTextField(
-                        value = reponses[i]!!,
-                        onValueChange = { repondre(i, it) },
-                        readOnly = rendu,
-                        label = { Text(if (type == "redige") "Ta résolution" else "Ta réponse") },
-                        minLines = if (type == "redige") 5 else 1,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    if (rendu) {
-                        Text("Corrigé", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-                        Texte(listOf(q.optString("answer").substringBefore("|"), q.optString("correction")).filter { it.isNotBlank() }.joinToString("\n"))
-                        if (type == "redige") {
-                            val max = q.getDouble("points").toFloat()
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf(0f, max / 2, max).forEach { p ->
-                                    FilterChip(selected = auto[i] == p, onClick = { auto[i] = p; prefs.edit().putFloat("p$i", p).apply() }, label = { Text("$p pt") })
-                                }
-                            }
-                        } else Text(if (juste(q, reponses[i]!!)) "Juste" else "Faux")
+                        val enonce = q.optString("statement")
+                        val figure = q.optJSONObject("figure")
+                        if (enonce.isNotBlank() || figure != null) Column(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(KalynoBlueSoft).padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            if (enonce.isNotBlank()) Texte(enonce)
+                            figure?.let { FigureStack(listOf(LearningFigure(id = "cb_${id}_$i", vectorSpec = it.toString()))) }
+                        }
+                    }
+                    Question(q, reponses[i]!!, rendu, auto[i]!!, { repondre(i, it) }) { p ->
+                        auto[i] = p
+                        prefs.edit().putFloat("p$i", p).apply()
                     }
                 }
             }
@@ -196,4 +234,72 @@ private fun Epreuve(sujet: JSONObject, onQuit: () -> Unit) {
         confirmButton = { TextButton(onClick = { confirmer = false; rendre() }) { Text("Rendre") } },
         dismissButton = { TextButton(onClick = { confirmer = false }) { Text("Continuer") } }
     )
+}
+
+private fun nombre(x: Double) = x.toString().removeSuffix(".0").replace('.', ',')
+
+@Composable
+private fun Question(
+    q: JSONObject, reponse: String, rendu: Boolean, auto: Float,
+    onReponse: (String) -> Unit, onAuto: (Float) -> Unit
+) {
+    val type = q.getString("type")
+    val forme = RoundedCornerShape(14.dp)
+    KalynoCard(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            KalynoPill("${nombre(q.getDouble("points"))} pt")
+            Texte(q.getString("prompt"))
+            if (type == "qcm") {
+                val choix = q.getJSONArray("choices")
+                repeat(choix.length()) { j ->
+                    val c = choix.getString(j)
+                    val choisi = reponse == c
+                    Box {
+                        Row(
+                            Modifier.fillMaxWidth().clip(forme)
+                                .background(if (choisi) KalynoBlueSoft else KalynoSurface)
+                                .border(BorderStroke(if (choisi) 2.dp else 1.dp, if (choisi) KalynoBlue else KalynoOutline), forme)
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = choisi, onClick = null, modifier = Modifier.padding(8.dp))
+                            Box(Modifier.weight(1f)) { Texte(c) }
+                        }
+                        // Capte le toucher au-dessus des formules.
+                        Box(Modifier.matchParentSize().clip(forme).clickable(enabled = !rendu) { onReponse(c) })
+                    }
+                }
+            } else OutlinedTextField(
+                value = reponse,
+                onValueChange = onReponse,
+                readOnly = rendu,
+                shape = forme,
+                label = { Text(if (type == "redige") "Ta résolution" else "Ta réponse") },
+                minLines = if (type == "redige") 4 else 1,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (rendu) {
+                val corrige = listOf(q.optString("answer").substringBefore("|"), q.optString("correction"))
+                    .filter { it.isNotBlank() }.joinToString("\n")
+                val bon = juste(q, reponse)
+                if (type != "redige") Text(if (bon) "✓ Juste" else "✗ Faux", fontWeight = FontWeight.Bold,
+                    color = if (bon) KalynoGreen else KalynoDanger)
+                if (corrige.isNotBlank()) Column(
+                    Modifier.fillMaxWidth().clip(forme).background(KalynoCorrectSoft).padding(12.dp)
+                ) {
+                    Text("Corrigé", fontWeight = FontWeight.Bold, color = KalynoGreen)
+                    Texte(corrige)
+                }
+                if (type == "redige") {
+                    Text("Note-toi :", fontSize = 13.sp, color = KalynoMuted)
+                    val max = q.getDouble("points").toFloat()
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0f, max / 2, max).forEach { p ->
+                            FilterChip(selected = auto == p, onClick = { onAuto(p) }, label = { Text("${nombre(p.toDouble())} pt") })
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
