@@ -22,6 +22,7 @@ import ci.kalyno.app.data.notifications.NotificationTarget
 import ci.kalyno.app.data.notifications.StudyReminders
 import ci.kalyno.app.ui.KalynoApp
 import ci.kalyno.app.ui.splash.StartupViewModel
+import ci.kalyno.app.ui.splash.WelcomeBackGate
 import ci.kalyno.app.ui.theme.KalynoBackground
 import ci.kalyno.app.ui.theme.KalynoTheme
 import kotlinx.coroutines.delay
@@ -85,19 +86,20 @@ class MainActivity : ComponentActivity() {
                 ci.kalyno.app.ui.profile.PaywallHost()
                 val ready by startup.ready.collectAsStateWithLifecycle()
 
-                // L'autorisation de notifier se demande une fois l'accueil visible, jamais par-dessus le splash
-                LaunchedEffect(ready) {
-                    if (ready) {
-                        delay(PERMISSION_DELAY_MS)
-                        requestNotificationPermissionIfNeeded()
-                    }
-                }
-
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = KalynoBackground
                 ) {
-                    KalynoApp()
+                    WelcomeBackGate {
+                        // L'autorisation de notifier se demande une fois l'accueil visible
+                        LaunchedEffect(ready) {
+                            if (ready) {
+                                delay(PERMISSION_DELAY_MS)
+                                requestNotificationPermissionIfNeeded()
+                            }
+                        }
+                        KalynoApp()
+                    }
                 }
             }
         }
