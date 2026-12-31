@@ -300,7 +300,11 @@ private fun Question(
                 modifier = Modifier.fillMaxWidth()
             )
             val attendu = grille(q.optJSONArray("expected"))
-            if (rendu && attendu.isNotEmpty()) {
+            // Question laissée vide : ni note détaillée ni corrigé.
+            val repondu = reponse.any { it !in "[]\"," && !it.isWhitespace() }
+            if (rendu && !repondu) {
+                Text("Aucune réponse : corrigé masqué", fontSize = 13.sp, color = KalynoMuted)
+            } else if (rendu && attendu.isNotEmpty()) {
                 val max = q.getDouble("points")
                 val note = corrigerTableau(attendu, grille(reponse)).points(max)
                 Text("${nombre(note)} / ${nombre(max)} pt", fontWeight = FontWeight.Bold,
