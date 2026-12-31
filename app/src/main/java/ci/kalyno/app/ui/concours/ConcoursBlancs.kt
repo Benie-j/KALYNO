@@ -42,13 +42,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
 
-/** Rubrique Exercices : les exercices habituels et les concours blancs publiés par l'admin. */
+/** Rubrique Exercices : les exercices habituels et les examens blancs publiés par l'admin. */
 @Composable
 fun ExercisesTab(levelId: String?) {
     var onglet by rememberSaveable { mutableStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = onglet) {
-            listOf("Exercices", "Concours blanc").forEachIndexed { i, t ->
+            listOf("Exercices", "Examen blanc").forEachIndexed { i, t ->
                 Tab(selected = onglet == i, onClick = { onglet = i }, text = { Text(t) })
             }
         }
@@ -81,7 +81,7 @@ private fun ConcoursList(levelId: String?) {
         }.onSuccess {
             cache.edit().putString(cle, it).apply()
             liste = JSONArray(it).objets()
-            message = "Aucun concours blanc publié pour le moment."
+            message = "Aucun examen blanc publié pour le moment."
         }.onFailure { message = "Impossible de charger les sujets. Vérifie ta connexion." }
     }
 
@@ -95,7 +95,7 @@ private fun ConcoursList(levelId: String?) {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Text("Concours blancs", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = KalynoText)
+            Text("Examens blancs", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = KalynoText)
             Text("Entraîne-toi dans les conditions de l’examen.", fontSize = 14.sp, color = KalynoMuted)
         }
         if (liste.isEmpty()) item {
@@ -142,6 +142,15 @@ private fun Epreuve(sujet: JSONObject, onQuit: () -> Unit) {
 
     fun rendre() { rendu = true; prefs.edit().putBoolean("rendu", true).apply() }
     fun repondre(i: Int, v: String) { reponses[i] = v; prefs.edit().putString("r$i", v).apply() }
+
+    // Copie restée entièrement vide : l'examen peut être repris à zéro.
+    fun vide() = reponses.values.all { r -> r.all { it in "[]\"," || it.isWhitespace() } }
+    fun recommencer() {
+        prefs.edit().clear().apply()
+        questions.indices.forEach { reponses[it] = ""; auto[it] = 0f }
+        debut = 0L
+        rendu = false
+    }
 
     LaunchedEffect(debut, rendu) {
         while (debut > 0 && !rendu) {
@@ -201,6 +210,9 @@ private fun Epreuve(sujet: JSONObject, onQuit: () -> Unit) {
                 })
             }
             return@Column
+        }
+        if (rendu && vide()) Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
+            KalynoPrimaryButton("Recommencer l’examen", { recommencer() })
         }
         LazyColumn(
             Modifier.weight(1f),
