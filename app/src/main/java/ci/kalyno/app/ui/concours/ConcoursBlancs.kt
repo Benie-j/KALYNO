@@ -172,7 +172,10 @@ private fun Epreuve(sujet: JSONObject, onQuit: () -> Unit) {
             if (rendu) {
                 val note = questions.indices.sumOf { i ->
                     val q = questions[i]
+                    val attendu = grille(q.optJSONArray("expected"))
                     when {
+                        attendu.isNotEmpty() -> corrigerTableau(attendu, grille(reponses[i]!!))
+                            .points(q.getDouble("points"))
                         q.getString("type") == "redige" -> auto[i]!!.toDouble()
                         juste(q, reponses[i]!!) -> q.getDouble("points")
                         else -> 0.0
@@ -274,7 +277,7 @@ private fun Question(
                         Box(Modifier.matchParentSize().clip(forme).clickable(enabled = !rendu) { onReponse(c) })
                     }
                 }
-            } else if (q.optBoolean("table")) TableauReponse(reponse, rendu, onReponse)
+            } else if (q.optBoolean("table")) TableauReponse(reponse, rendu, grille(q.optJSONArray("expected")), onReponse)
             else OutlinedTextField(
                 value = reponse,
                 onValueChange = onReponse,
@@ -284,7 +287,20 @@ private fun Question(
                 minLines = if (type == "redige") 4 else 1,
                 modifier = Modifier.fillMaxWidth()
             )
-            if (rendu) {
+            val attendu = grille(q.optJSONArray("expected"))
+            if (rendu && attendu.isNotEmpty()) {
+                val max = q.getDouble("points")
+                val note = corrigerTableau(attendu, grille(reponse)).points(max)
+                Text("${nombre(note)} / ${nombre(max)} pt", fontWeight = FontWeight.Bold,
+                    color = if (note == max) KalynoGreen else KalynoDanger)
+                Text("Tableau corrigé", fontWeight = FontWeight.Bold, color = KalynoGreen)
+                // Première case : on n'affiche que le libellé principal.
+                TableauReponse(
+                    JSONArray(attendu.map { l -> JSONArray(listOf(l[0].substringBefore("|")) + l.drop(1)) }).toString(),
+                    true, emptyList()
+                ) {}
+                if (q.optString("correction").isNotBlank()) Texte(q.getString("correction"))
+            } else if (rendu) {
                 val corrige = listOf(q.optString("answer").substringBefore("|"), q.optString("correction"))
                     .filter { it.isNotBlank() }.joinToString("\n")
                 val bon = juste(q, reponse)
@@ -312,11 +328,11 @@ private fun Question(
 
 /** Tableau libre : le candidat choisit lui-même lignes, colonnes et en-têtes. Enregistré en JSON. */
 @Composable
-private fun TableauReponse(valeur: String, rendu: Boolean, onChange: (String) -> Unit) {
-    val grille = runCatching {
-        val a = JSONArray(valeur)
-        List(a.length()) { i -> a.getJSONArray(i).let { l -> List(l.length()) { l.getString(it) } } }
-    }.getOrNull()?.takeIf { it.isNotEmpty() } ?: List(3) { List(4) { "" } }
+private fun TableauReponse(
+    valeur: String, rendu: Boolean, attendu: Grille, onChange: (String) -> Unit
+) {
+    val grille = grille(valeur).ifEmpty { List(3) { List(4) { "" } } }
+    val correction = if (rendu && attendu.isNotEmpty()) corrigerTableau(attendu, grille) else null
     val colonnes = grille[0].size
     fun envoyer(g: List<List<String>>) = onChange(JSONArray(g.map { JSONArray(it) }).toString())
 
@@ -335,7 +351,12 @@ private fun TableauReponse(valeur: String, rendu: Boolean, onChange: (String) ->
                             fontWeight = if (c == 0) FontWeight.Bold else FontWeight.Normal),
                         cursorBrush = SolidColor(KalynoBlue),
                         modifier = Modifier.width(if (c == 0) 112.dp else 68.dp)
-                            .background(if (c == 0) KalynoBlueSoft else KalynoSurface)
+                            .background(when {
+                                correction?.justes?.contains(r to c) == true -> KalynoCorrectSoft
+                                correction?.fausses?.contains(r to c) == true -> KalynoDangerSoft
+                                c == 0 -> KalynoBlueSoft
+                                else -> KalynoSurface
+                            })
                             .border(1.dp, KalynoOutline)
                             .padding(horizontal = 8.dp, vertical = 14.dp)
                     )
@@ -361,3 +382,9 @@ private fun TableauReponse(valeur: String, rendu: Boolean, onChange: (String) ->
         }
     }
 }
+
+private fun grille(a: JSONArray?): Grille = if (a == null) emptyList() else runCatching {
+    List(a.length()) { i -> a.getJSONArray(i).let { l -> List(l.length()) { l.getString(it) } } }
+}.getOrDefault(emptyList())
+
+private fun grille(json: String): Grille = grille(runCatching { JSONArray(json) }.getOrNull())
