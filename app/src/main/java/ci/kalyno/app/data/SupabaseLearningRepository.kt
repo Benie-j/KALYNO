@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -27,7 +28,9 @@ data class LearningCard(
     /** Bonnes réponses d'un QCM à choix multiples (colonne `correct_indices`, optionnelle). */
     val correctIndices: List<Int> = emptyList(),
     /** Réponse de référence rédigée par l'admin (colonne `admin_reference`, optionnelle). */
-    val adminReference: String? = null
+    val adminReference: String? = null,
+    /** Date de modification en base : évite de retélécharger une carte inchangée. */
+    val updatedAt: String? = null
 )
 
 /**
@@ -158,7 +161,8 @@ data class LearningCapsule(
     /** Séance de la leçon à laquelle appartient le bloc ; null = bloc hors séance (leçons créées avant les séances). */
     val sessionId: String? = null,
     /** Figures du bloc, dans l'ordre d'affichage (vide si aucune ou si la vue `capsule_figures_v` n'existe pas encore). */
-    val figures: List<LearningFigure> = emptyList()
+    val figures: List<LearningFigure> = emptyList(),
+    val updatedAt: String? = null
 )
 
 /** Séance d'une leçon (Séance 1, Séance 2…) : étape chronologique regroupant plusieurs blocs. */
@@ -203,7 +207,9 @@ class SupabaseLearningRepository {
     suspend fun loadPublishedContent(
         levelId: String,
         reuse: Map<String, LearningChapter> = emptyMap(),
-        onIncomplete: (String) -> Unit = {}
+        onIncomplete: (String) -> Unit = {},
+        previous: Map<String, LearningChapter> = emptyMap(),
+        onProgress: (Float) -> Unit = {}
     ): List<LearningSubject> =
         withContext(Dispatchers.IO) {
             // Au plus 6 leçons en cours de téléchargement à la fois
@@ -211,40 +217,49 @@ class SupabaseLearningRepository {
             try {
                 val subjects = loadSubjectRows(levelId)
 
-                buildList {
-                    for (i in 0 until subjects.length()) {
-                        val subject = subjects.getJSONObject(i)
-                        val subjectId = subject.getString("id")
+                val done = AtomicInteger()
+                coroutineScope {
+                    // Toutes les listes de leçons d'abord : la barre connaît le vrai total
+                    val rowsBySubject = List(subjects.length()) { i ->
+                        async { loadChapterRows(subjects.getJSONObject(i).getString("id")) }
+                    }.awaitAll()
+                    val total = rowsBySubject.sumOf { it.length() }.coerceAtLeast(1)
 
-                        val chapterRows = loadChapterRows(subjectId)
+                    List(subjects.length()) { i ->
+                        async {
+                            val subject = subjects.getJSONObject(i)
+                            val subjectId = subject.getString("id")
 
-                        val chapters = coroutineScope {
-                            List(chapterRows.length()) { j ->
-                                async {
-                                    permits.withPermit {
-                                        val chapter = chapterRows.getJSONObject(j)
-                                        val chapterId = chapter.getString("id")
-                                        // Leçon inchangée : contenu repris du cache, titre et rangement à jour
-                                        reuse[chapterId]?.copy(
-                                            title = chapter.optString("title", ""),
-                                            tag = chapter.textOrNull("tag"),
-                                            themeId = chapter.textOrNull("theme_id"),
-                                            complement = chapter.textOrNull("complement")
-                                        ) ?: downloadChapter(chapter, onIncomplete)
+                            val chapterRows = rowsBySubject[i]
+
+                            val chapters = coroutineScope {
+                                List(chapterRows.length()) { j ->
+                                    async {
+                                        permits.withPermit {
+                                            val chapter = chapterRows.getJSONObject(j)
+                                            val chapterId = chapter.getString("id")
+                                            // Leçon inchangée : contenu repris du cache, titre et rangement à jour
+                                            reuse[chapterId]?.copy(
+                                                title = chapter.optString("title", ""),
+                                                tag = chapter.textOrNull("tag"),
+                                                themeId = chapter.textOrNull("theme_id"),
+                                                complement = chapter.textOrNull("complement")
+                                            ) ?: downloadChapter(chapter, previous[chapterId], onIncomplete)
+                                        }.also {
+                                            onProgress(done.incrementAndGet().toFloat() / total)
+                                        }
                                     }
-                                }
-                            }.awaitAll()
-                        }
-
-                        val themeRows = loadThemeRows(subjectId)
-                        val themes = buildList {
-                            for (t in 0 until themeRows.length()) {
-                                val row = themeRows.getJSONObject(t)
-                                add(LearningTheme(id = row.getString("id"), title = row.optString("title", "")))
+                                }.awaitAll()
                             }
-                        }
 
-                        add(
+                            val themeRows = loadThemeRows(subjectId)
+                            val themes = buildList {
+                                for (t in 0 until themeRows.length()) {
+                                    val row = themeRows.getJSONObject(t)
+                                    add(LearningTheme(id = row.getString("id"), title = row.optString("title", "")))
+                                }
+                            }
+
                             LearningSubject(
                                 id = subjectId,
                                 name = subject.optString("name", ""),
@@ -252,20 +267,24 @@ class SupabaseLearningRepository {
                                 iconKey = subject.textOrNull("icon_key"),
                                 themes = themes
                             )
-                        )
-                    }
+                        }
+                    }.awaitAll()
                 }
             } catch (e: CancellationException) {
                 throw e
             }
         }
 
-    private fun downloadChapter(chapter: JSONObject, onIncomplete: (String) -> Unit): LearningChapter {
+    private fun downloadChapter(
+        chapter: JSONObject,
+        previous: LearningChapter?,
+        onIncomplete: (String) -> Unit
+    ): LearningChapter {
         val chapterId = chapter.getString("id")
-                                val capsuleRows = loadCapsuleRows(chapterId)
+                                val capsuleRows = loadCapsuleDelta(chapterId, previous)
                                 val sessions = loadSessions(chapterId)
 
-                                val cards = loadCards(chapterId)
+                                val cards = loadCardsDelta(chapterId, previous)
                                 val figuresByCapsule = loadFigures(
                                     List(capsuleRows.length()) { capsuleRows.getJSONObject(it).getString("id") }
                                 ) { onIncomplete(chapterId) }
@@ -274,6 +293,16 @@ class SupabaseLearningRepository {
                                     for (k in 0 until capsuleRows.length()) {
                                         val capsule = capsuleRows.getJSONObject(k)
                                         val capsuleId = capsule.getString("id")
+
+                                        val old = capsuleRows.getJSONObject(k).takeIf { it.has(REUSED) }
+                                            ?.let { previous?.capsules?.firstOrNull { c -> c.id == capsuleId } }
+                                        if (old != null) {
+                                            add(old.copy(
+                                                cards = cards.filter { it.capsuleId == capsuleId },
+                                                figures = figuresByCapsule[capsuleId].orEmpty()
+                                            ))
+                                            continue
+                                        }
 
                                         add(
                                             LearningCapsule(
@@ -289,7 +318,8 @@ class SupabaseLearningRepository {
                                                         it.isBlank() || it.equals("null", ignoreCase = true)
                                                     } ?: "text",
                                                 sessionId = capsule.textOrNull("session_id"),
-                                                figures = figuresByCapsule[capsuleId].orEmpty()
+                                                figures = figuresByCapsule[capsuleId].orEmpty(),
+                                                updatedAt = capsule.textOrNull("updated_at")
                                             )
                                         )
                                     }
@@ -510,11 +540,10 @@ class SupabaseLearningRepository {
      * Charge les blocs d'une leçon. On demande d'abord `kind` et `session_id` ; si le back-end ne les
      * connaît pas encore (HTTP 400), on descend d'un cran sans casser l'écran.
      */
-    private fun loadCapsuleRows(chapterId: String): JSONArray {
-        val filter = "&chapter_id=eq.${enc(chapterId)}&order=position.asc"
+    private fun loadCapsuleRows(filter: String): JSONArray {
         while (true) {
             val columns = when (capsuleColumnsLevel) {
-                2 -> "id,title,body,minutes,position,kind,session_id"
+                2 -> "id,title,body,minutes,position,kind,session_id,updated_at"
                 1 -> "id,title,body,minutes,position,kind"
                 else -> "id,title,body,minutes,position"
             }
@@ -679,9 +708,8 @@ class SupabaseLearningRepository {
      * alors avec moins de colonnes (du plus complet au plus simple) et on s'en souvient jusqu'au
      * prochain lancement, pour ne payer l'échec qu'une fois.
      */
-    private fun loadCardRows(chapterId: String): JSONArray {
-        val base = "cards?select=id,capsule_id,kind,front,back,choices,correct_index,explanation,position"
-        val filter = "&chapter_id=eq.${enc(chapterId)}&order=position.asc"
+    private fun loadCardRows(filter: String): JSONArray {
+        val base = "cards?select=id,capsule_id,kind,front,back,choices,correct_index,explanation,position,updated_at"
         if (cardMultiAnswerSupported && cardReferenceSupported) {
             try {
                 return getArray("$base,correct_indices,admin_reference$filter")
@@ -703,8 +731,46 @@ class SupabaseLearningRepository {
         return getArray("$base$filter")
     }
 
-    private fun loadCards(chapterId: String): List<LearningCard> {
-        val rows = loadCardRows(chapterId)
+    private fun chapterFilter(chapterId: String) = "&chapter_id=eq.${enc(chapterId)}&order=position.asc"
+
+    /** Identifiants et dates seulement : quelques octets par ligne. */
+    private fun loadStamps(table: String, chapterId: String): List<Pair<String, String?>> {
+        val rows = getArray("$table?select=id,updated_at${chapterFilter(chapterId)}")
+        return List(rows.length()) { rows.getJSONObject(it).let { r -> r.getString("id") to r.textOrNull("updated_at") } }
+    }
+
+    /** Ne télécharge que les cartes nouvelles ou modifiées ; les cartes supprimées disparaissent. */
+    private fun loadCardsDelta(chapterId: String, previous: LearningChapter?): List<LearningCard> {
+        val known = previous?.cards.orEmpty().filter { it.updatedAt != null }.associateBy { it.id }
+        if (known.isEmpty()) return parseCards(loadCardRows(chapterFilter(chapterId)))
+        val stamps = loadStamps("cards", chapterId)
+        val changed = stamps.filter { (id, at) -> known[id]?.updatedAt != at }.map { it.first }
+        val fresh = changed.chunked(60)
+            .flatMap { ids -> parseCards(loadCardRows("&id=in.(${ids.joinToString(",") { enc(it) }})")) }
+            .associateBy { it.id }
+        return stamps.mapNotNull { (id, _) -> fresh[id] ?: known[id] }
+    }
+
+    /** Même principe pour les blocs de cours : un bloc inchangé est marqué [REUSED] et repris du cache. */
+    private fun loadCapsuleDelta(chapterId: String, previous: LearningChapter?): JSONArray {
+        val known = previous?.capsules.orEmpty().filter { it.updatedAt != null }.associateBy { it.id }
+        if (known.isEmpty()) return loadCapsuleRows(chapterFilter(chapterId))
+        val stamps = loadStamps("capsules", chapterId)
+        val changed = stamps.filter { (id, at) -> known[id]?.updatedAt != at }.map { it.first }
+        val fresh = HashMap<String, JSONObject>()
+        changed.chunked(60).forEach { ids ->
+            val rows = loadCapsuleRows("&id=in.(${ids.joinToString(",") { enc(it) }})")
+            for (i in 0 until rows.length()) rows.getJSONObject(i).let { fresh[it.getString("id")] = it }
+        }
+        return JSONArray().apply {
+            stamps.forEach { (id, _) ->
+                val row = fresh[id] ?: if (id in known) JSONObject().put("id", id).put(REUSED, true) else null
+                if (row != null) put(row)
+            }
+        }
+    }
+
+    private fun parseCards(rows: JSONArray): List<LearningCard> {
 
         return buildList {
             for (i in 0 until rows.length()) {
@@ -749,12 +815,15 @@ class SupabaseLearningRepository {
                             null
                         } else {
                             row.optString("admin_reference").trim().takeIf { it.isNotEmpty() }
-                        }
+                        },
+                        updatedAt = row.textOrNull("updated_at")
                     )
                 )
             }
         }
     }
+
+    private val REUSED = "_cache"
 
     private fun getArray(path: String): JSONArray =
         JSONArray(get(path))

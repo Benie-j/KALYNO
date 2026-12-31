@@ -126,15 +126,17 @@ class DashboardRepository(context: Context) {
      * 2) calcule les révisions urgentes avec le moteur SRS (fonctionne aussi hors ligne),
      * 3) choisit la mission du jour (nécessite le contenu en ligne).
      */
-    suspend fun load(levelId: String, studentId: String): Snapshot = withContext(Dispatchers.IO) {
+    suspend fun load(levelId: String, studentId: String, network: Boolean = true): Snapshot = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
 
         // La date d'examen se charge en parallèle du contenu
-        val examLookup = async { exams.refresh(levelId) }
+        val examLookup = async { if (network) exams.refresh(levelId) else exams.cached(levelId) }
 
         var content: List<LearningSubject>? = null
         var coefficients: Map<String, Float> = emptyMap()
-        try {
+        if (!network) {
+            content = gate.cached(levelId)
+        } else try {
             val result = gate.load(levelId)
             val loaded = result.subjects
             if (syncedRevisions[levelId] != result.revision) {
@@ -163,7 +165,7 @@ class DashboardRepository(context: Context) {
 
         // ----- Synchronisation du compte (si connecté) : en arrière-plan, l'écran n'attend jamais le réseau -----
         replanForRetentionOnce(studentId, levelId)
-        launchBackgroundSync(studentId)
+        if (network) launchBackgroundSync(studentId)
 
         // ----- Révisions urgentes (SRS) -----
         val levelSubjects = dao.subjectsForLevel(levelId)
@@ -369,6 +371,8 @@ class DashboardRepository(context: Context) {
      * Les exercices libres ont ete supprimes : retire de Room les matieres techniques `libre_<classe>` et leurs cartes
      * (la progression associee part avec elles). Sans effet, et quasi gratuit, une fois la purge faite.
      */
+    fun hasCache(levelId: String): Boolean = gate.cached(levelId) != null
+
     private suspend fun purgeLegacyFreeExercises() {
         try {
             val subjectIds = dao.legacyFreeSubjectIds()

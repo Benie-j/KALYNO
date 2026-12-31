@@ -20,13 +20,15 @@ object ContentSync {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
+    private var jobLevel: String? = null
 
     /** Ouverture ou retour dans l'appli. Renvoie la tâche en cours, pour l'attendre si besoin. */
     @Synchronized
     fun start(context: Context): Job? {
-        job?.takeIf { it.isActive }?.let { return it }
         val app = context.applicationContext
         val level = AppPrefs(app).level ?: return null
+        job?.takeIf { it.isActive && jobLevel == level }?.let { return it }
+        jobLevel = level
         return scope.launch { runCatching { ContentGate(app).load(level) } }.also { job = it }
     }
 
