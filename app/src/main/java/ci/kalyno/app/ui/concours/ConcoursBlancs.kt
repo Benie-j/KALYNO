@@ -13,6 +13,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -156,7 +161,7 @@ private fun Epreuve(sujet: JSONObject, onQuit: () -> Unit) {
             Text(sujet.getString("title"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KalynoText)
             if (debut > 0 && !rendu) {
                 val s = ((debut + duree - maintenant) / 1000).coerceAtLeast(0)
-                val faites = reponses.values.count { it.isNotBlank() }
+                val faites = reponses.values.count { r -> r.any { it !in "[]\"," } }
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Text("%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60), fontSize = 28.sp,
                         fontWeight = FontWeight.ExtraBold, color = if (s < 600) KalynoDanger else KalynoBlue)
@@ -269,7 +274,8 @@ private fun Question(
                         Box(Modifier.matchParentSize().clip(forme).clickable(enabled = !rendu) { onReponse(c) })
                     }
                 }
-            } else OutlinedTextField(
+            } else if (q.optBoolean("table")) TableauReponse(reponse, rendu, onReponse)
+            else OutlinedTextField(
                 value = reponse,
                 onValueChange = onReponse,
                 readOnly = rendu,
@@ -300,6 +306,58 @@ private fun Question(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Tableau libre : le candidat choisit lui-même lignes, colonnes et en-têtes. Enregistré en JSON. */
+@Composable
+private fun TableauReponse(valeur: String, rendu: Boolean, onChange: (String) -> Unit) {
+    val grille = runCatching {
+        val a = JSONArray(valeur)
+        List(a.length()) { i -> a.getJSONArray(i).let { l -> List(l.length()) { l.getString(it) } } }
+    }.getOrNull()?.takeIf { it.isNotEmpty() } ?: List(3) { List(4) { "" } }
+    val colonnes = grille[0].size
+    fun envoyer(g: List<List<String>>) = onChange(JSONArray(g.map { JSONArray(it) }).toString())
+
+    Column(Modifier.horizontalScroll(rememberScrollState())) {
+        grille.forEachIndexed { r, ligne ->
+            Row {
+                ligne.forEachIndexed { c, cellule ->
+                    BasicTextField(
+                        value = cellule,
+                        onValueChange = { v ->
+                            envoyer(grille.mapIndexed { i, l -> l.mapIndexed { j, x -> if (i == r && j == c) v else x } })
+                        },
+                        readOnly = rendu,
+                        singleLine = true,
+                        textStyle = TextStyle(color = KalynoText, fontSize = 15.sp,
+                            fontWeight = if (c == 0) FontWeight.Bold else FontWeight.Normal),
+                        cursorBrush = SolidColor(KalynoBlue),
+                        modifier = Modifier.width(if (c == 0) 112.dp else 68.dp)
+                            .background(if (c == 0) KalynoBlueSoft else KalynoSurface)
+                            .border(1.dp, KalynoOutline)
+                            .padding(horizontal = 8.dp, vertical = 14.dp)
+                    )
+                }
+            }
+        }
+    }
+    if (!rendu) {
+        Row {
+            TextButton(onClick = { envoyer(grille + listOf(List(colonnes) { "" })) }) { Text("+ Ligne") }
+            TextButton(onClick = { envoyer(grille.map { it + "" }) }) { Text("+ Colonne") }
+        }
+        // On ne retire que des cases vides, pour ne rien effacer par erreur.
+        Row {
+            TextButton(
+                enabled = grille.size > 1 && grille.last().all { it.isBlank() },
+                onClick = { envoyer(grille.dropLast(1)) }
+            ) { Text("− Ligne") }
+            TextButton(
+                enabled = colonnes > 1 && grille.all { it.last().isBlank() },
+                onClick = { envoyer(grille.map { it.dropLast(1) }) }
+            ) { Text("− Colonne") }
         }
     }
 }
