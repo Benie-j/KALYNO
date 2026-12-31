@@ -164,7 +164,6 @@ fun ProfileScreen(
                     ProfileStatsRow(streak = streak, masteredCount = masteredCount, retentionScore = retentionScore)
                     StreakMilestoneCard(streak = streak, goals = streakGoals)
                     if (onOpenProgress != null) ProgressLinkCard(onClick = onOpenProgress)
-                    if (isConnected) PlanCard()
                     RemindersGroup()
                     AccountSection("AIDE") {
                         AccountRow(Icons.Outlined.Lightbulb, "Revoir la visite guidée", onReplayTour, divider = false)
