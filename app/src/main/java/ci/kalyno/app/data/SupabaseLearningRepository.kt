@@ -1,5 +1,10 @@
 package ci.kalyno.app.data
 
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -191,8 +196,18 @@ data class LearningSubject(
 
 class SupabaseLearningRepository {
 
-    suspend fun loadPublishedContent(levelId: String): List<LearningSubject> =
+    /**
+     * @param reuse leçons inchangées, reprises du cache sans retéléchargement.
+     * @param onIncomplete reçoit l'identifiant d'une leçon dont les figures n'ont pas pu être lues.
+     */
+    suspend fun loadPublishedContent(
+        levelId: String,
+        reuse: Map<String, LearningChapter> = emptyMap(),
+        onIncomplete: (String) -> Unit = {}
+    ): List<LearningSubject> =
         withContext(Dispatchers.IO) {
+            // Au plus 6 leçons en cours de téléchargement à la fois
+            val permits = Semaphore(6)
             try {
                 val subjects = loadSubjectRows(levelId)
 
@@ -203,18 +218,57 @@ class SupabaseLearningRepository {
 
                         val chapterRows = loadChapterRows(subjectId)
 
-                        val chapters = buildList {
-                            for (j in 0 until chapterRows.length()) {
-                                val chapter = chapterRows.getJSONObject(j)
-                                val chapterId = chapter.getString("id")
+                        val chapters = coroutineScope {
+                            List(chapterRows.length()) { j ->
+                                async {
+                                    permits.withPermit {
+                                        val chapter = chapterRows.getJSONObject(j)
+                                        val chapterId = chapter.getString("id")
+                                        // Leçon inchangée : contenu repris du cache, titre et rangement à jour
+                                        reuse[chapterId]?.copy(
+                                            title = chapter.optString("title", ""),
+                                            tag = chapter.textOrNull("tag"),
+                                            themeId = chapter.textOrNull("theme_id"),
+                                            complement = chapter.textOrNull("complement")
+                                        ) ?: downloadChapter(chapter, onIncomplete)
+                                    }
+                                }
+                            }.awaitAll()
+                        }
 
+                        val themeRows = loadThemeRows(subjectId)
+                        val themes = buildList {
+                            for (t in 0 until themeRows.length()) {
+                                val row = themeRows.getJSONObject(t)
+                                add(LearningTheme(id = row.getString("id"), title = row.optString("title", "")))
+                            }
+                        }
+
+                        add(
+                            LearningSubject(
+                                id = subjectId,
+                                name = subject.optString("name", ""),
+                                chapters = chapters,
+                                iconKey = subject.textOrNull("icon_key"),
+                                themes = themes
+                            )
+                        )
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            }
+        }
+
+    private fun downloadChapter(chapter: JSONObject, onIncomplete: (String) -> Unit): LearningChapter {
+        val chapterId = chapter.getString("id")
                                 val capsuleRows = loadCapsuleRows(chapterId)
                                 val sessions = loadSessions(chapterId)
 
                                 val cards = loadCards(chapterId)
                                 val figuresByCapsule = loadFigures(
                                     List(capsuleRows.length()) { capsuleRows.getJSONObject(it).getString("id") }
-                                )
+                                ) { onIncomplete(chapterId) }
 
                                 val capsules = buildList {
                                     for (k in 0 until capsuleRows.length()) {
@@ -241,44 +295,30 @@ class SupabaseLearningRepository {
                                     }
                                 }
 
-                                add(
-                                    LearningChapter(
-                                        id = chapterId,
-                                        title = chapter.optString("title", ""),
-                                        capsules = capsules,
-                                        cards = cards,
-                                        tag = chapter.textOrNull("tag"),
-                                        themeId = chapter.textOrNull("theme_id"),
-                                        sessions = sessions,
-                                        complement = chapter.textOrNull("complement")
-                                    )
-                                )
-                            }
-                        }
+        return LearningChapter(
+            id = chapterId,
+            title = chapter.optString("title", ""),
+            capsules = capsules,
+            cards = cards,
+            tag = chapter.textOrNull("tag"),
+            themeId = chapter.textOrNull("theme_id"),
+            sessions = sessions,
+            complement = chapter.textOrNull("complement")
+        )
+    }
 
-                        val themeRows = loadThemeRows(subjectId)
-                        val themes = buildList {
-                            for (t in 0 until themeRows.length()) {
-                                val row = themeRows.getJSONObject(t)
-                                add(LearningTheme(id = row.getString("id"), title = row.optString("title", "")))
-                            }
-                        }
-
-                        add(
-                            LearningSubject(
-                                id = subjectId,
-                                name = subject.optString("name", ""),
-                                chapters = chapters,
-                                iconKey = subject.textOrNull("icon_key"),
-                                themes = themes
-                            )
-                        )
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            }
+    /** Version de chaque leçon (tenue par la base) ; vide si indisponible : tout est alors retéléchargé. */
+    suspend fun loadChapterVersions(): Map<String, Long> = withContext(Dispatchers.IO) {
+        try {
+            val rows = getArray("content_chapter_versions?select=chapter_id,version&limit=1000")
+            List(rows.length()) { rows.getJSONObject(it) }
+                .associate { it.getString("chapter_id") to it.getLong("version") }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyMap()
         }
+    }
 
     /** Numéro de version du contenu publié (augmenté par la base à chaque modification de l'admin) ; null si indisponible. */
     suspend fun loadContentVersion(): Long? = withContext(Dispatchers.IO) {
@@ -542,9 +582,9 @@ class SupabaseLearningRepository {
      * Toutes les figures des blocs d'une leçon : images, puis figures vectorielles, par capsule.
      * Les deux lectures sont indépendantes : si l'une échoue, l'autre s'affiche quand même.
      */
-    private fun loadFigures(capsuleIds: List<String>): Map<String, List<LearningFigure>> {
-        val images = loadImageFigures(capsuleIds)
-        val vectors = loadVectorFigures(capsuleIds)
+    private fun loadFigures(capsuleIds: List<String>, onFailure: () -> Unit): Map<String, List<LearningFigure>> {
+        val images = loadImageFigures(capsuleIds, onFailure)
+        val vectors = loadVectorFigures(capsuleIds, onFailure)
         if (vectors.isEmpty()) return images
         if (images.isEmpty()) return vectors
         return (images.keys + vectors.keys).associateWith { id -> images[id].orEmpty() + vectors[id].orEmpty() }
@@ -554,18 +594,20 @@ class SupabaseLearningRepository {
      * Images des blocs d'une leçon, en une seule requête. Facultatif : toute erreur donne « aucune figure »,
      * la leçon s'affiche quand même (le texte ne dépend jamais des figures).
      */
-    private fun loadImageFigures(capsuleIds: List<String>): Map<String, List<LearningFigure>> {
+    private fun loadImageFigures(capsuleIds: List<String>, onFailure: () -> Unit): Map<String, List<LearningFigure>> {
         if (!figuresSupported || capsuleIds.isEmpty()) return emptyMap()
         return try {
             val rows = getArray(
                 "capsule_figures_v?select=capsule_id,figure_id,bucket,storage_path,aspect_ratio,description,display_order" +
                     "&capsule_id=in.(${capsuleIds.joinToString(",")})&order=capsule_id.asc,display_order.asc"
             )
-            attachPlacementIds(parseFigureRows(rows), loadPlacementRows(capsuleIds))
+            attachPlacementIds(parseFigureRows(rows), loadPlacementRows(capsuleIds, onFailure))
         } catch (e: Exception) {
             val message = e.message.orEmpty()
             if (e is IOException && (message.startsWith("Supabase HTTP 404") || message.startsWith("Supabase HTTP 400"))) {
                 figuresSupported = false
+            } else {
+                onFailure()
             }
             emptyMap()
         }
@@ -578,7 +620,7 @@ class SupabaseLearningRepository {
     /**
      * Figures vectorielles des blocs d'une leçon, en une seule requête. Facultatif : toute erreur donne « aucune figure ».
      */
-    private fun loadVectorFigures(capsuleIds: List<String>): Map<String, List<LearningFigure>> {
+    private fun loadVectorFigures(capsuleIds: List<String>, onFailure: () -> Unit): Map<String, List<LearningFigure>> {
         if (!vectorFiguresSupported || capsuleIds.isEmpty()) return emptyMap()
         return try {
             parseVectorFigureRows(
@@ -591,6 +633,8 @@ class SupabaseLearningRepository {
             val message = e.message.orEmpty()
             if (e is IOException && (message.startsWith("Supabase HTTP 404") || message.startsWith("Supabase HTTP 400"))) {
                 vectorFiguresSupported = false
+            } else {
+                onFailure()
             }
             emptyMap()
         }
@@ -601,7 +645,7 @@ class SupabaseLearningRepository {
     private var placementsSupported = true
 
     /** Placements des figures (pour relier les repères du texte aux images). Facultatif : toute erreur donne « aucun ». */
-    private fun loadPlacementRows(capsuleIds: List<String>): JSONArray {
+    private fun loadPlacementRows(capsuleIds: List<String>, onFailure: () -> Unit): JSONArray {
         if (!placementsSupported) return JSONArray()
         return try {
             getArray(
@@ -612,6 +656,8 @@ class SupabaseLearningRepository {
             val message = e.message.orEmpty()
             if (e is IOException && (message.startsWith("Supabase HTTP 404") || message.startsWith("Supabase HTTP 400"))) {
                 placementsSupported = false
+            } else {
+                onFailure()
             }
             JSONArray()
         }

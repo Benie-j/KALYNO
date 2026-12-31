@@ -1,6 +1,12 @@
 package ci.kalyno.app.data
 
 import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
 import ci.kalyno.app.ui.explorer.LearningContentCache
 
 /**
@@ -16,37 +22,58 @@ import ci.kalyno.app.ui.explorer.LearningContentCache
  */
 class ContentGate(context: Context) {
 
-    class Loaded(val subjects: List<LearningSubject>, val changed: Boolean)
+    /** [revision] change à chaque nouveau contenu écrit, même par la synchronisation en arrière-plan. */
+    class Loaded(val subjects: List<LearningSubject>, val revision: Long)
 
     private val remote = SupabaseLearningRepository()
     private val cache = LearningContentCache(context.applicationContext)
     private val prefs = context.applicationContext.getSharedPreferences("kalyno_content_gate", Context.MODE_PRIVATE)
 
-    suspend fun load(levelId: String): Loaded {
+    // Un seul téléchargement à la fois : les écrans attendent celui en cours au lieu d'en lancer un second
+    suspend fun load(levelId: String): Loaded = withContext(Dispatchers.IO) { lock.withLock { loadLocked(levelId) } }
+
+    private suspend fun loadLocked(levelId: String): Loaded {
         val now = System.currentTimeMillis()
         val cached = cache.read(levelId)?.takeIf { it.isNotEmpty() }
         val version = remote.loadContentVersion() // lue AVANT le téléchargement : une modification en cours sera reprise au tour suivant
 
         if (cached != null) {
             val known = prefs.getLong(versionKey(levelId), NONE)
-            if (version != null && version == known) return Loaded(cached, changed = false)
             val fetchedAt = prefs.getLong(fetchedKey(levelId), 0L)
-            if (version == null && now - fetchedAt < FALLBACK_MIN_INTERVAL_MS) return Loaded(cached, changed = false)
+            if (version != null && version == known) return Loaded(cached, fetchedAt)
+            if (version == null && now - fetchedAt < FALLBACK_MIN_INTERVAL_MS) return Loaded(cached, fetchedAt)
         }
 
-        val fresh = remote.loadPublishedContent(levelId)
+        // Seules les leçons dont la version a changé sont retéléchargées
+        val versions = remote.loadChapterVersions()
+        val saved = runCatching { JSONObject(prefs.getString(chaptersKey(levelId), "{}")!!) }.getOrDefault(JSONObject())
+        val reuse = cached.orEmpty().flatMap { it.chapters }
+            .filter { versions[it.id] != null && saved.optLong(it.id, NONE) == versions[it.id] }
+            .associateBy { it.id }
+
+        val incomplete = ConcurrentHashMap.newKeySet<String>()
+        val fresh = remote.loadPublishedContent(levelId, reuse) { incomplete.add(it) }
         cache.write(levelId, fresh)
+
+        val kept = JSONObject()
+        fresh.flatMap { it.chapters }.filter { it.id !in incomplete }
+            .forEach { chapter -> versions[chapter.id]?.let { kept.put(chapter.id, it) } }
         prefs.edit()
-            .putLong(versionKey(levelId), version ?: NONE)
+            // Figures manquantes : on ne valide pas la version globale, pour réessayer au prochain passage
+            .putLong(versionKey(levelId), if (incomplete.isEmpty()) version ?: NONE else NONE)
             .putLong(fetchedKey(levelId), now)
+            .putString(chaptersKey(levelId), kept.toString())
             .apply()
-        return Loaded(fresh, changed = true)
+        return Loaded(fresh, now)
     }
 
     private fun versionKey(levelId: String) = "v$FORMAT:version:$levelId"
     private fun fetchedKey(levelId: String) = "v$FORMAT:fetched:$levelId"
 
+    private fun chaptersKey(levelId: String) = "v$FORMAT:chapters:$levelId"
+
     private companion object {
+        val lock = Mutex()
         const val NONE = -1L
         /** À changer si le format du cache évolue : force un nouveau téléchargement. */
         const val FORMAT = 2

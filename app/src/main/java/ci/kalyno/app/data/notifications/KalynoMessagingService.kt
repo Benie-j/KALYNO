@@ -29,6 +29,7 @@ class KalynoMessagingService : FirebaseMessagingService() {
         val data = message.data
         Log.i("KalynoPush", "Push reçu : $data")
         ContentWatcher.createChannel(context)
+        ci.kalyno.app.data.ContentSync.enqueue(context)
 
         when (data["type"]) {
             "lesson" -> ContentNotifications.lesson(context, data["lessonId"].orEmpty(), data["lessonTitle"].orEmpty())

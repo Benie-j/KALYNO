@@ -197,6 +197,9 @@ data class ExplorerUiState(
 /** Durée du retour visuel (carte verte) avant d'ouvrir la page de la discipline. */
 private const val PRESS_FEEDBACK_MS = 140L
 
+/** Dernier contenu enregistré dans Room, par classe. */
+private val storedRevisions = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
 class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
 
     private val remote = SupabaseLearningRepository()
@@ -452,8 +455,11 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
                 val loaded = gate.load(level)
                 val subjects = loaded.subjects
                 val banners = remote.loadBanners(level)
-                if (loaded.changed) {
-                    withContext(Dispatchers.IO) { runCatching { catalog.storeTree(level, subjects) } }
+                if (storedRevisions[level] != loaded.revision) {
+                    withContext(Dispatchers.IO) {
+                        runCatching { catalog.storeTree(level, subjects) }
+                            .onSuccess { storedRevisions[level] = loaded.revision }
+                    }
                 }
                 val chapters = withContext(Dispatchers.IO) { toChapters(subjects) }
                 _state.update {

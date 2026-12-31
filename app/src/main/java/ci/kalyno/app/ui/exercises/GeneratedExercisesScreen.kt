@@ -25,7 +25,6 @@ import ci.kalyno.app.ui.theme.KalynoLightBlue
 import ci.kalyno.app.ui.theme.KalynoYellow
 
 import ci.kalyno.app.data.LearningSubject
-import ci.kalyno.app.data.SupabaseLearningRepository
 import ci.kalyno.app.ui.explorer.LearningContentCache
 import ci.kalyno.app.ui.explorer.RichText
 import android.content.Context
@@ -312,7 +311,7 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
         if (catalogFetched || raw.isEmpty() || raw.all { catalog.knows(it) }) return@LaunchedEffect
         catalogFetched = true
         val fresh = withContext(Dispatchers.IO) {
-            runCatching { SupabaseLearningRepository().loadPublishedContent(level) }.getOrNull()
+            runCatching { ci.kalyno.app.data.ContentGate(context).load(level).subjects }.getOrNull()
         }
         if (!fresh.isNullOrEmpty()) {
             catalog = ExerciseCatalog(fresh)
@@ -326,7 +325,7 @@ fun GeneratedExercisesScreen(levelId: String? = null) {
         if (!showGenerate || level == null || subjects.isNotEmpty()) return@LaunchedEffect
         loadingSubjects = true
         val fresh = withContext(Dispatchers.IO) {
-            runCatching { SupabaseLearningRepository().loadPublishedContent(level) }.getOrNull()
+            runCatching { ci.kalyno.app.data.ContentGate(context).load(level).subjects }.getOrNull()
         }
         if (!fresh.isNullOrEmpty()) {
             subjects = fresh

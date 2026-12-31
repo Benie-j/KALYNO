@@ -54,6 +54,11 @@ class MainActivity : ComponentActivity() {
         NotificationTarget.consume(intent)?.let { StudyReminders.pendingTarget.value = it }
     }
 
+    override fun onStart() {
+        super.onStart()
+        ci.kalyno.app.data.ContentSync.start(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Doit être appelé avant super.onCreate : il installe le splash système
         val splash = installSplashScreen()

@@ -304,6 +304,7 @@ class ContentWatchWorker(context: Context, params: WorkerParameters) : Coroutine
         val context = applicationContext
         val levelId = AppPrefs(context).level ?: return Result.success() // classe pas encore choisie
         PushSetup.sync(context) // s'abonne aux notifications push dès que la classe est connue
+        ci.kalyno.app.data.ContentSync.enqueue(context) // même sans notifications autorisées
         if (!StudyReminders.canNotify(context)) return Result.success()   // rien à annoncer sans autorisation
 
         ContentWatcher.createChannel(context)

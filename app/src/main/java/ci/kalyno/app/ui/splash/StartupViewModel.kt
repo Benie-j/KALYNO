@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ci.kalyno.app.data.AppPrefs
+import ci.kalyno.app.data.ContentSync
 import ci.kalyno.app.data.auth.AuthStore
 import ci.kalyno.app.data.catalog.CatalogRepository
 import ci.kalyno.app.ui.explorer.LearningContentCache
@@ -13,10 +14,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Prépare ce dont le premier écran a besoin, pendant que le splash système reste affiché ([ready] = faux).
- * Le splash laisse la place dès que tout est prêt ; il ne dépend jamais du réseau pour un élève déjà inscrit.
+ * Le splash laisse la place dès que tout est prêt ; il n'attend jamais le réseau plus de [MAX_WAIT_MS].
  *
  * - toujours : préférences, session, base Room (ouverte, migrations comprises) et libellés des classes ;
  * - élève déjà inscrit : contenu de sa classe lu depuis le cache hors ligne (l'accueil et Explorer s'affichent sans attente) ;
@@ -52,6 +54,8 @@ class StartupViewModel(app: Application) : AndroidViewModel(app) {
 
         if (level != null) {
             runCatching { LearningContentCache(app).read(level) }
+            // Récupère les nouveautés pendant la préparation ; au-delà du délai, le téléchargement continue seul
+            withTimeoutOrNull(MAX_SYNC_WAIT_MS) { ContentSync.start(app)?.join() }
         } else if (!levelsKnown) {
             runCatching { catalog.refreshLevels() }
         }
@@ -59,5 +63,6 @@ class StartupViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val MAX_WAIT_MS = 2_500L
+        const val MAX_SYNC_WAIT_MS = 2_000L
     }
 }
