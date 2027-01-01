@@ -401,7 +401,7 @@ private fun AccentBlock(
             .fillMaxWidth()
             .clip(shape)
             .background(container)
-            // Barre dessinée : IntrinsicSize planterait dès que le texte contient un tableau.
+            // Barre dessinée : une mesure intrinsèque planterait dès que le texte contient un tableau.
             .drawBehind { drawRect(accent, size = Size(4.dp.toPx(), size.height)) }
             .border(1.dp, accent.copy(alpha = 0.35f), shape)
     ) {

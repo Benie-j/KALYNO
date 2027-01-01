@@ -664,7 +664,7 @@ private fun RichQuoteGroup(blocks: List<RBlock>, color: Color, fontSize: TextUni
     }
 }
 
-/** Barre d'accent à gauche, dessinée sur la hauteur réelle du contenu (sans IntrinsicSize). */
+/** Barre d'accent à gauche, dessinée sur la hauteur réelle du contenu (sans mesure intrinsèque). */
 private fun Modifier.accentBar(color: Color, width: Dp): Modifier =
     drawBehind { drawRect(color, size = Size(width.toPx(), size.height)) }
 
