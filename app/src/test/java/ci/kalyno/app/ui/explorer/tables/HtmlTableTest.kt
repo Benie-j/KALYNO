@@ -6,6 +6,7 @@ import ci.kalyno.app.ui.explorer.tables.HtmlSegment
 import ci.kalyno.app.ui.explorer.tables.containsTable
 import ci.kalyno.app.ui.explorer.tables.parseCssColor
 import ci.kalyno.app.ui.explorer.tables.parseHtmlTable
+import ci.kalyno.app.ui.explorer.tables.shareWidth
 import ci.kalyno.app.ui.explorer.tables.splitTables
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
