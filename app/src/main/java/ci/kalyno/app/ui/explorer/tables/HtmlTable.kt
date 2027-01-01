@@ -365,3 +365,11 @@ fun parseHtmlTable(raw: String): HtmlTable {
         interactive = attr(tableAttrs, "data-kalyno")?.lowercase() == "exercise"
     )
 }
+
+/** Élargit les colonnes [col, col + span[ jusqu'à ce que leur somme atteigne [need]. */
+fun shareWidth(widths: IntArray, col: Int, span: Int, need: Int) {
+    val missing = need - (col until col + span).sumOf { widths[it] }
+    if (missing <= 0) return
+    for (c in col until col + span) widths[c] += missing / span
+    widths[col + span - 1] += missing % span
+}

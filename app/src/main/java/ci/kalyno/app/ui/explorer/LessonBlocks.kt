@@ -1,5 +1,7 @@
 package ci.kalyno.app.ui.explorer
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
 import ci.kalyno.app.ui.theme.KalynoCardBrush
 import ci.kalyno.app.ui.theme.KalynoSurface
 import androidx.compose.animation.AnimatedVisibility
@@ -13,7 +15,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -398,21 +399,16 @@ private fun AccentBlock(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
             .clip(shape)
             .background(container)
+            // Barre dessinée : IntrinsicSize planterait dès que le texte contient un tableau.
+            .drawBehind { drawRect(accent, size = Size(4.dp.toPx(), size.height)) }
             .border(1.dp, accent.copy(alpha = 0.35f), shape)
     ) {
-        Box(
-            modifier = Modifier
-                .width(4.dp)
-                .fillMaxHeight()
-                .background(accent)
-        )
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(horizontal = 18.dp, vertical = 18.dp),
+                .padding(start = 22.dp, end = 18.dp, top = 18.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(

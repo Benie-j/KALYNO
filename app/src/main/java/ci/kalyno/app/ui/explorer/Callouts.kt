@@ -142,6 +142,14 @@ internal fun splitCallouts(body: String): List<CalloutSegment> {
             continue
         }
 
+        // Un tableau ne va jamais dans une carte : il ferme l'encadré et garde toute la largeur.
+        if (piece.html.contains("<table", ignoreCase = true)) {
+            flush()
+            buffer.add(piece.html)
+            flush()
+            continue
+        }
+
         if (kind != null) {
             val list = piece.tag == "ul" || piece.tag == "ol"
             when {

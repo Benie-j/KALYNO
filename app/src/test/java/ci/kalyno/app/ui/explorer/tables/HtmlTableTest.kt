@@ -208,4 +208,12 @@ class HtmlTableTest {
         assertEquals("7", t.placed[1].cell.answer)
         assertNotNull(t.placed[2].cell.answer)
     }
+
+    @Test
+    fun uneColonneNEstJamaisPlusEtroiteQueSonContenu() {
+        val widths = intArrayOf(10, 20)
+        shareWidth(widths, 0, 1, 50)
+        shareWidth(widths, 0, 2, 101)
+        org.junit.Assert.assertArrayEquals(intArrayOf(65, 36), widths)
+    }
 }

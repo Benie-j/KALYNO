@@ -207,6 +207,16 @@ private fun TableGrid(table: HtmlTable, availablePx: Int, content: @Composable (
             }
         }
 
+        // Largeur en dessous de laquelle le contenu déborderait sur la colonne voisine : le mot le plus long,
+        // et pour une formule (qui ne se coupe pas) toute sa largeur, dans la limite de l'écran.
+        val least = IntArray(n)
+        placed.forEachIndexed { i, p ->
+            val word = measurables[i].minIntrinsicWidth(Constraints.Infinity)
+            val need = if (p.cell.html.contains('$') && bounded) maxOf(word, minOf(natW[i], availablePx)) else word
+            shareWidth(least, p.col, p.colSpan, need)
+        }
+        for (c in 0 until n) natural[c] = maxOf(natural[c], least[c])
+
         // 3) largeur finale des colonnes
         val total = natural.sum()
         val target = when {
@@ -224,7 +234,7 @@ private fun TableGrid(table: HtmlTable, availablePx: Int, content: @Composable (
             widths[free.last()] += extra - each * free.size
         } else if (total > target) {
             val minCol = 72.dp.roundToPx()
-            val mins = IntArray(n) { if (fixed[it]) natural[it] else minOf(natural[it], minCol) }
+            val mins = IntArray(n) { if (fixed[it]) natural[it] else maxOf(least[it], minOf(natural[it], minCol)) }
             val sumMin = mins.sum()
             if (sumMin >= target) {
                 for (c in 0 until n) widths[c] = mins[c] // trop étroit : on garde le minimum et le tableau défile

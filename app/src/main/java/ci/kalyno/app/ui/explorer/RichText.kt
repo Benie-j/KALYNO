@@ -1,5 +1,8 @@
 package ci.kalyno.app.ui.explorer
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
 import ci.kalyno.app.ui.theme.KalynoBackground
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.size
@@ -17,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -649,19 +651,22 @@ private fun RichQuoteGroup(blocks: List<RBlock>, color: Color, fontSize: TextUni
     Row(
         Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
             .clip(shape)
             .background(KalynoBlue.copy(alpha = 0.08f))
+            .accentBar(KalynoBlue, 4.dp)
     ) {
-        Box(Modifier.width(4.dp).fillMaxHeight().background(KalynoBlue))
         Column(
-            Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp),
+            Modifier.weight(1f).padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             for (block in blocks) RichBlockView(block, color, fontSize, lineHeight, fontWeight, fontStyle, textAlign, plainQuote = true)
         }
     }
 }
+
+/** Barre d'accent à gauche, dessinée sur la hauteur réelle du contenu (sans IntrinsicSize). */
+private fun Modifier.accentBar(color: Color, width: Dp): Modifier =
+    drawBehind { drawRect(color, size = Size(width.toPx(), size.height)) }
 
 @Composable
 private fun RichBlockView(block: RBlock, color: Color, fontSize: TextUnit, lineHeight: TextUnit, fontWeight: FontWeight, fontStyle: FontStyle, textAlign: TextAlign, plainQuote: Boolean = false) {
@@ -689,10 +694,7 @@ private fun RichBlockView(block: RBlock, color: Color, fontSize: TextUnit, lineH
     }
     // Dans un encadré de remarque, le paragraphe se dessine seul : l'encadré porte déjà la barre d'accent.
     when (if (plainQuote && block.kind == RKind.QUOTE) RKind.P else block.kind) {
-        RKind.QUOTE -> Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(3.dp).fillMaxHeight().background(KalynoBlue))
-            Box(Modifier.padding(start = 10.dp)) { body() }
-        }
+        RKind.QUOTE -> Box(Modifier.accentBar(KalynoBlue, 3.dp).padding(start = 13.dp)) { body() }
         RKind.LI -> Box(Modifier.padding(start = 8.dp)) { body() }
         RKind.DISPLAY -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(Modifier.horizontalScroll(rememberScrollState())) { body() }
