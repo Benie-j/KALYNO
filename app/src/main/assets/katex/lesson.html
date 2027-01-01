@@ -21,6 +21,7 @@ b,strong{font-weight:700}
 .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center}
 .frac .fn{border-bottom:1px solid currentColor;padding:0 .2em}
 .frac .fd{padding:0 .2em}
+.katex-wide{display:block;text-align:center;margin:.4em 0}
 /*__CSS__*/
 </style>
 <script src="katex.min.js"></script>
@@ -76,14 +77,19 @@ b,strong{font-weight:700}
     var avail = root.clientWidth;
     root.querySelectorAll('.katex').forEach(function (k) {
       k.style.zoom = '';
-      var w = Math.max(k.scrollWidth, k.getBoundingClientRect().width);
+      k.classList.remove('katex-wide');
+      // Grande formule au milieu d'une phrase : sur sa propre ligne.
+      if (!k.closest('.katex-display') && k.getBoundingClientRect().width > avail * 0.8) k.classList.add('katex-wide');
+      var w = 0;
+      k.querySelectorAll('.base').forEach(function (b) { w += b.getBoundingClientRect().width; });
+      w = Math.max(w, k.scrollWidth);
       if (w > avail + 0.5) k.style.zoom = String(avail / w);
     });
   }
   var last = -1;
   function report() {
     fit();
-    var h = Math.ceil(root.getBoundingClientRect().height);
+    var h = Math.ceil(Math.max(root.getBoundingClientRect().height, root.scrollHeight));
     if (h !== last) {
       last = h;
       if (window.K && window.K.h) window.K.h(h);

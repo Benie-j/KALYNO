@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -73,7 +74,11 @@ private class RBlock(
     val boxBorder: Color? = null,
     val boxBackground: Color? = null,
     /** Numéro de l'encadré d'origine : les paragraphes d'un même <div> forment une seule carte. */
-    val box: Int = 0
+    val box: Int = 0,
+    /** Position de chaque formule dans [text], pour sortir les grandes formules de la phrase. */
+    val mathAt: Map<String, Int> = emptyMap(),
+    /** Couleur posée autour d'une formule (<span style="color:...">). */
+    val mathColors: Map<String, Color> = emptyMap()
 )
 
 private val FRAC_RE = Regex(
@@ -165,6 +170,28 @@ private fun plain(s: String): String = decode(TAG_RE.replace(s, "")).trim()
 private val MATH_SPAN_RE = Regex("""\$\$(.{1,800}?)\$\$|\$([^$]{1,800}?)\$""", RegexOption.DOT_MATCHES_ALL)
 private val BR_RE = Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE)
 
+// Couleur posée à l'intérieur d'une formule : convertie en \textcolor au lieu d'être perdue.
+private val TINT_RE = Regex(
+    """<span\b[^>]*?style="([^"]*)"[^>]*>((?:(?!<span\b|</span>).)*)</span>""",
+    setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+)
+private val TEXTCOLOR_RE = Regex("""\\textcolor\{#[0-9a-fA-F]{6}\}""")
+
+private fun tintMath(tex: String): String {
+    var current = tex
+    while (true) {
+        val next = TINT_RE.replace(current) { m ->
+            val color = COLOR_RE.find(m.groupValues[1])?.let { hexColor(it.groupValues[1]) }
+                ?.let { adaptContentText(it) }
+            val inner = m.groupValues[2]
+            if (color == null) inner
+            else "\\textcolor{" + String.format("#%06X", color.toArgb() and 0xFFFFFF) + "}{" + inner + "}"
+        }
+        if (next == current) return current
+        current = next
+    }
+}
+
 private fun unwrapMath(html: String): String {
     if (!html.contains('$')) return html
     return MATH_SPAN_RE.replace(html) { m ->
@@ -173,7 +200,7 @@ private fun unwrapMath(html: String): String {
         if (!inner.contains('<')) {
             m.value
         } else {
-            val flat = TAG_RE.replace(BR_RE.replace(inner, " "), "")
+            val flat = TAG_RE.replace(tintMath(BR_RE.replace(inner, " ")), "")
             if (display) "\$\$" + flat + "\$\$" else "\$" + flat + "\$"
         }
     }
@@ -223,6 +250,11 @@ private fun parseRich(html: String): List<RBlock> {
     var blockFracs = LinkedHashMap<String, RFrac>()
     var blockMaths = LinkedHashMap<String, String>()
     var mathCount = 0
+    var blockMathAt = LinkedHashMap<String, Int>()
+    var blockMathColors = LinkedHashMap<String, Color>()
+    // Couleurs des <span> ouverts, la dernière est la plus proche.
+    val colors = ArrayList<Color>()
+    val colored = ArrayList<Int>()
     var activeBoxBorder: Color? = null
     var activeBoxBackground: Color? = null
     val stack = ArrayList<Boolean>()
@@ -239,10 +271,12 @@ private fun parseRich(html: String): List<RBlock> {
     }
 
     fun flush() {
-        if (!empty) blocks.add(RBlock(kind, builder.toAnnotatedString(), blockFracs, blockMaths, activeBoxBorder, activeBoxBackground, if (activeBoxBorder != null) boxCount else 0))
+        if (!empty) blocks.add(RBlock(kind, builder.toAnnotatedString(), blockFracs, blockMaths, activeBoxBorder, activeBoxBackground, if (activeBoxBorder != null) boxCount else 0, blockMathAt, blockMathColors))
         builder = AnnotatedString.Builder()
         blockFracs = LinkedHashMap()
         blockMaths = LinkedHashMap()
+        blockMathAt = LinkedHashMap()
+        blockMathColors = LinkedHashMap()
         empty = true
         for (j in stack.indices) stack[j] = false
     }
@@ -287,6 +321,8 @@ private fun parseRich(html: String): List<RBlock> {
         }
         val id = "m${mathCount++}"
         blockMaths[id] = clean
+        blockMathAt[id] = builder.length
+        colors.lastOrNull()?.let { blockMathColors[id] = it }
         builder.appendInlineContent(id, clean)
         empty = false
         if (display) {
@@ -348,6 +384,7 @@ private fun parseRich(html: String): List<RBlock> {
                 val bg = BG_RE.find(raw)?.let { hexColor(it.groupValues[1]) }?.let { adaptContentBackground(it) }
                 if (color != null || bg != null) {
                     push(SpanStyle(color = color ?: Color.Unspecified, background = bg ?: Color.Unspecified))
+                    if (color != null) { colors.add(color); colored.add(stack.size) }
                 } else {
                     stack.add(false)
                 }
@@ -367,6 +404,10 @@ private fun parseRich(html: String): List<RBlock> {
             }
             "br" -> {}
             else -> if (stack.isNotEmpty()) {
+                if (colored.lastOrNull() == stack.size) {
+                    colored.removeAt(colored.lastIndex)
+                    colors.removeAt(colors.lastIndex)
+                }
                 val pushed = stack.removeAt(stack.lastIndex)
                 if (pushed) builder.pop()
             }
@@ -396,6 +437,42 @@ private fun parseRich(html: String): List<RBlock> {
     return blocks
 }
 
+private const val MIN_MATH_SCALE = 0.72f
+
+/** Largeur naturelle d'une formule, en pixels (0 si elle est refusée). */
+private fun mathWidth(tex: String, sizePx: Float): Int =
+    buildDrawable(tex, sizePx, 0).first?.intrinsicWidth ?: 0
+
+/** Coupe un paragraphe autour des formules trop larges : chacune devient un bloc centré. */
+private fun splitWide(block: RBlock, wide: Set<String>): List<RBlock> {
+    val parts = ArrayList<RBlock>()
+    var start = 0
+    fun addText(end: Int) {
+        if (end <= start) return
+        val text = block.text.subSequence(start, end)
+        val maths = block.maths.filterKeys { it !in wide && (block.mathAt[it] ?: -1) in start until end }
+        // Une ponctuation restée seule ne fait pas une ligne.
+        if (maths.isEmpty() && text.text.all { it.isWhitespace() || it in ".,;" }) return
+        parts.add(RBlock(
+            block.kind, text, block.fracs, maths, block.boxBorder, block.boxBackground, block.box,
+            block.mathAt.filterKeys { it in maths }.mapValues { it.value - start }, block.mathColors
+        ))
+    }
+    for (id in wide.sortedBy { block.mathAt[it] }) {
+        val at = block.mathAt[id] ?: continue
+        val tex = block.maths[id] ?: continue
+        addText(at)
+        val formula = AnnotatedString.Builder().apply { appendInlineContent(id, tex) }.toAnnotatedString()
+        parts.add(RBlock(
+            RKind.DISPLAY, formula, emptyMap(), mapOf(id to tex),
+            mathAt = mapOf(id to 0), mathColors = block.mathColors
+        ))
+        start = at + tex.length
+    }
+    addText(block.text.length)
+    return parts
+}
+
 private val CASES_RE = Regex("""\\begin\{cases\}(.*?)\\end\{cases\}""", RegexOption.DOT_MATCHES_ALL)
 
 // Formule d'origine d'abord ; si JLaTeXMath la refuse, on tente des écritures équivalentes.
@@ -411,6 +488,13 @@ private fun texVariants(tex: String): List<String> {
     }
     if (tex.contains("\\dfrac") || tex.contains("\\tfrac")) {
         list.add(tex.replace("\\dfrac", "\\frac").replace("\\tfrac", "\\frac"))
+    }
+    // Dernier recours : \boxed écrit en \fbox, puis formule sans couleur plutôt qu'en texte brut.
+    for (variant in list.toList()) {
+        if (variant.contains("\\boxed")) list.add(variant.replace("\\boxed", "\\fbox"))
+    }
+    for (variant in list.toList()) {
+        if (TEXTCOLOR_RE.containsMatchIn(variant)) list.add(TEXTCOLOR_RE.replace(variant, ""))
     }
     return list.distinct()
 }
@@ -462,10 +546,11 @@ private fun buildInline(
 
     val sizePx = with(density) { fontSize.toPx() } * (if (block.kind == RKind.DISPLAY) 1.45f else 1.25f)
     for ((id, tex) in block.maths) {
-        val (drawable, failure) = buildDrawable(tex, sizePx, color.toArgb())
+        val (drawable, failure) = buildDrawable(tex, sizePx, (block.mathColors[id] ?: color).toArgb())
         val rawW = drawable?.intrinsicWidth ?: 0
         val rawH = drawable?.intrinsicHeight ?: 0
-        val ratio = if (rawW > maxMathPx) maxMathPx.toFloat() / rawW else 1f
+        // Réduction limitée pour rester lisible : au-delà, la formule défile.
+        val ratio = if (rawW > maxMathPx) (maxMathPx.toFloat() / rawW).coerceAtLeast(MIN_MATH_SCALE) else 1f
         val w = (rawW * ratio).toInt()
         val h = (rawH * ratio).toInt()
         result[id] = if (drawable != null && w > 0 && h > 0) {
@@ -642,7 +727,7 @@ private fun LessonBoxCard(blocks: List<RBlock>, color: Color, fontSize: TextUnit
                     Modifier.fillMaxWidth().border(1.dp, accent.copy(alpha = 0.35f)).padding(vertical = 3.dp, horizontal = 4.dp)
                 } else Modifier
                 Box(row) { RichBlockView(
-                    if (block.kind == RKind.BOX) RBlock(RKind.P, block.text, block.fracs, block.maths) else block, if (title) accent else color, fontSize, lineHeight,
+                    if (block.kind == RKind.BOX) RBlock(RKind.P, block.text, block.fracs, block.maths, mathAt = block.mathAt, mathColors = block.mathColors) else block, if (title) accent else color, fontSize, lineHeight,
                     if (title) FontWeight.Bold else fontWeight, fontStyle, textAlign
                 ) }
             }
@@ -677,13 +762,31 @@ private fun Modifier.accentBar(color: Color, width: Dp): Modifier =
 @Composable
 private fun RichBlockView(block: RBlock, color: Color, fontSize: TextUnit, lineHeight: TextUnit, fontWeight: FontWeight, fontStyle: FontStyle, textAlign: TextAlign, plainQuote: Boolean = false) {
     val density = LocalDensity.current
+    val screenDp = LocalConfiguration.current.screenWidthDp
+    val available = with(density) { (screenDp - 96).coerceAtLeast(160).dp.roundToPx() }
+    // Formules trop larges pour la phrase (le titre d'une liste numérotée reste avec sa puce).
+    val wide = remember(block, fontSize, density, available) {
+        if (block.kind == RKind.DISPLAY || block.kind == RKind.LI || block.kind == RKind.BOX || block.maths.isEmpty()) emptySet()
+        else {
+            val sizePx = with(density) { fontSize.toPx() } * 1.25f
+            block.maths.filter { (id, tex) ->
+                block.text.text.length > tex.length && id in block.mathAt && mathWidth(tex, sizePx) > available
+            }.keys
+        }
+    }
+    if (wide.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            splitWide(block, wide).forEach {
+                RichBlockView(it, color, fontSize, lineHeight, fontWeight, fontStyle, textAlign, plainQuote)
+            }
+        }
+        return
+    }
     // Un texte fait seulement de formules garde sa taille et défile ; dans une phrase, une formule trop
     // large est réduite. Pas de BoxWithConstraints ici : les tableaux mesurent ce contenu à l'avance.
     val formulaOnly = block.maths.isNotEmpty() && block.fracs.isEmpty() &&
         block.maths.values.fold(block.text.text) { rest, tex -> rest.replaceFirst(tex, "") }.isBlank()
-    val screenDp = LocalConfiguration.current.screenWidthDp
-    val maxMathPx = if (formulaOnly || block.kind == RKind.DISPLAY) Int.MAX_VALUE
-        else with(density) { (screenDp - 96).coerceAtLeast(160).dp.roundToPx() }
+    val maxMathPx = available
     val inline = remember(block, color, fontSize, density, maxMathPx) {
         buildInline(block, color, fontSize, density, maxMathPx)
     }
@@ -695,8 +798,13 @@ private fun RichBlockView(block: RBlock, color: Color, fontSize: TextUnit, lineH
         lineHeight != TextUnit.Unspecified &&
         inline.values.all { it.placeholder.height.isSp && it.placeholder.height.value <= lineHeight.value }
     val lh = if (hasInline && !fits) TextUnit.Unspecified else lineHeight
+    // Un lineHeight « Unspecified » reprendrait celui du thème : on l'efface aussi du style,
+    // sinon les fractions et racines chevauchent les lignes voisines.
+    val textStyle = if (hasInline && !fits) LocalTextStyle.current.copy(lineHeight = TextUnit.Unspecified)
+        else LocalTextStyle.current
     val text: @Composable () -> Unit = {
         Text(
+            style = textStyle,
             text = block.text,
             inlineContent = inline,
             color = color,
