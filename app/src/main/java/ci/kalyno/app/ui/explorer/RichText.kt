@@ -1,5 +1,6 @@
 package ci.kalyno.app.ui.explorer
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
@@ -431,7 +432,9 @@ private fun buildInline(
     block: RBlock,
     color: Color,
     fontSize: TextUnit,
-    density: Density
+    density: Density,
+    /** Largeur maximale d'une formule placée au milieu d'une phrase : au-delà, elle est réduite. */
+    maxMathPx: Int = Int.MAX_VALUE
 ): Map<String, InlineTextContent> {
     val result = LinkedHashMap<String, InlineTextContent>()
     val small = (fontSize.value * 0.82f).sp
@@ -460,8 +463,11 @@ private fun buildInline(
     val sizePx = with(density) { fontSize.toPx() } * (if (block.kind == RKind.DISPLAY) 1.45f else 1.25f)
     for ((id, tex) in block.maths) {
         val (drawable, failure) = buildDrawable(tex, sizePx, color.toArgb())
-        val w = drawable?.intrinsicWidth ?: 0
-        val h = drawable?.intrinsicHeight ?: 0
+        val rawW = drawable?.intrinsicWidth ?: 0
+        val rawH = drawable?.intrinsicHeight ?: 0
+        val ratio = if (rawW > maxMathPx) maxMathPx.toFloat() / rawW else 1f
+        val w = (rawW * ratio).toInt()
+        val h = (rawH * ratio).toInt()
         result[id] = if (drawable != null && w > 0 && h > 0) {
             InlineTextContent(
                 Placeholder(
@@ -671,7 +677,16 @@ private fun Modifier.accentBar(color: Color, width: Dp): Modifier =
 @Composable
 private fun RichBlockView(block: RBlock, color: Color, fontSize: TextUnit, lineHeight: TextUnit, fontWeight: FontWeight, fontStyle: FontStyle, textAlign: TextAlign, plainQuote: Boolean = false) {
     val density = LocalDensity.current
-    val inline = remember(block, color, fontSize, density) { buildInline(block, color, fontSize, density) }
+    // Un texte fait seulement de formules garde sa taille et défile ; dans une phrase, une formule trop
+    // large est réduite. Pas de BoxWithConstraints ici : les tableaux mesurent ce contenu à l'avance.
+    val formulaOnly = block.maths.isNotEmpty() && block.fracs.isEmpty() &&
+        block.maths.values.fold(block.text.text) { rest, tex -> rest.replaceFirst(tex, "") }.isBlank()
+    val screenDp = LocalConfiguration.current.screenWidthDp
+    val maxMathPx = if (formulaOnly || block.kind == RKind.DISPLAY) Int.MAX_VALUE
+        else with(density) { (screenDp - 96).coerceAtLeast(160).dp.roundToPx() }
+    val inline = remember(block, color, fontSize, density, maxMathPx) {
+        buildInline(block, color, fontSize, density, maxMathPx)
+    }
     val heading = block.kind == RKind.H
     val size = if (heading) (fontSize.value * 1.2f).sp else fontSize
     // Avec des formules, l'interligne fixe n'est gardé (dans le lecteur) que si elles tiennent dans la ligne.
@@ -680,7 +695,7 @@ private fun RichBlockView(block: RBlock, color: Color, fontSize: TextUnit, lineH
         lineHeight != TextUnit.Unspecified &&
         inline.values.all { it.placeholder.height.isSp && it.placeholder.height.value <= lineHeight.value }
     val lh = if (hasInline && !fits) TextUnit.Unspecified else lineHeight
-    val body: @Composable () -> Unit = {
+    val text: @Composable () -> Unit = {
         Text(
             text = block.text,
             inlineContent = inline,
@@ -691,6 +706,11 @@ private fun RichBlockView(block: RBlock, color: Color, fontSize: TextUnit, lineH
             fontStyle = fontStyle,
             textAlign = textAlign
         )
+    }
+    val body: @Composable () -> Unit = {
+        if (formulaOnly && block.kind != RKind.DISPLAY) {
+            Box(Modifier.horizontalScroll(rememberScrollState())) { text() }
+        } else text()
     }
     // Dans un encadré de remarque, le paragraphe se dessine seul : l'encadré porte déjà la barre d'accent.
     when (if (plainQuote && block.kind == RKind.QUOTE) RKind.P else block.kind) {
