@@ -599,7 +599,9 @@ fun RichText(
     fontStyle: FontStyle = FontStyle.Normal,
     textAlign: TextAlign = TextAlign.Unspecified,
     /** false = jamais de WebView KaTeX (cellules de tableau : on reste sur JLaTeXMath, plus léger). */
-    allowKatex: Boolean = true
+    allowKatex: Boolean = true,
+    /** false = espacement compact d'origine (cellules et titres de tableau). */
+    courseSpacing: Boolean = true
 ) {
     // Interligne choisi dans le lecteur de leçon (null ailleurs : rien ne change).
     val spacing = LocalLessonLineSpacing.current
@@ -612,7 +614,7 @@ fun RichText(
     if (containsTable(renderedHtml)) {
         RichTextWithTables(
             renderedHtml, color, fontSize, lineHeight,
-            fontWeight, fontStyle
+            fontWeight, fontStyle, courseSpacing = courseSpacing
         )
         return
     }
@@ -627,28 +629,49 @@ fun RichText(
     // Les couleurs du contenu admin sont adaptées à l'analyse : on la refait si le thème change.
     val dark = KalynoThemeState.isDark
     val blocks = remember(renderedHtml, dark) { parseRich(renderedHtml) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Espacements par type de bloc dans le lecteur de cours seulement ; ailleurs, 8 dp comme avant.
+    val airy = courseSpacing && spacing != null
+    Column {
         var i = 0
+        var previous: SpacedBlock? = null
         while (i < blocks.size) {
+            val grouped = (blocks[i].box != 0 && KalynoThemeState.inLesson) || blocks[i].kind == RKind.QUOTE
+            val current = if (grouped) SpacedBlock.BOX else spacedKind(blocks[i])
+            val gap = previous?.let { if (airy) LessonGaps.between(it, current) else 8 } ?: 0
+            previous = current
+            val top = Modifier.padding(top = gap.dp)
             val box = blocks[i].box
             if (box != 0 && KalynoThemeState.inLesson) {
                 var j = i
                 while (j < blocks.size && blocks[j].box == box) j++
-                LessonBoxCard(blocks.subList(i, j), color, fontSize, spacedHeight, fontWeight, fontStyle, textAlign)
+                Box(top) { LessonBoxCard(blocks.subList(i, j), color, fontSize, spacedHeight, fontWeight, fontStyle, textAlign, airy) }
                 i = j
             } else if (blocks[i].kind == RKind.QUOTE) {
                 // Les paragraphes consécutifs d'une même remarque forment UN encadré.
                 var j = i
                 while (j < blocks.size && blocks[j].kind == RKind.QUOTE) j++
-                RichQuoteGroup(blocks.subList(i, j), color, fontSize, spacedHeight, fontWeight, fontStyle, textAlign)
+                Box(top) { RichQuoteGroup(blocks.subList(i, j), color, fontSize, spacedHeight, fontWeight, fontStyle, textAlign, airy) }
                 i = j
             } else {
-                RichBlockView(blocks[i], color, fontSize, spacedHeight, fontWeight, fontStyle, textAlign)
+                Box(top) { RichBlockView(blocks[i], color, fontSize, spacedHeight, fontWeight, fontStyle, textAlign, airy = airy) }
                 i++
             }
         }
-        if (KalynoThemeState.inLesson) NumberLines(remember(blocks) { intervalsIn(blocks.joinToString("\n") { it.text.text }) })
+        if (KalynoThemeState.inLesson) NumberLines(remember(blocks) { intervalsIn(blocks.joinToString("\n") { it.text.text }) }, if (airy) LessonGaps.PARAGRAPH else 8)
     }
+}
+
+/** Paragraphe fait uniquement de formules : il s'espace comme un bloc de formule. */
+private fun isFormulaOnly(block: RBlock): Boolean =
+    block.maths.isNotEmpty() && block.fracs.isEmpty() &&
+        block.maths.values.fold(block.text.text) { rest, tex -> rest.replaceFirst(tex, "") }.isBlank()
+
+private fun spacedKind(block: RBlock): SpacedBlock = when {
+    block.kind == RKind.DISPLAY -> SpacedBlock.FORMULA
+    block.kind == RKind.LI -> SpacedBlock.LIST_ITEM
+    block.kind == RKind.H -> SpacedBlock.HEADING
+    isFormulaOnly(block) -> SpacedBlock.FORMULA
+    else -> SpacedBlock.PARAGRAPH
 }
 
 private class Interval(val label: String, val from: Float, val to: Float, val fromIn: Boolean, val toIn: Boolean)
@@ -666,7 +689,7 @@ private fun intervalsIn(text: String): List<Interval> =
 
 /** Droites graduées des intervalles cités, à la même échelle : point plein = borne incluse, creux = exclue. */
 @Composable
-private fun NumberLines(intervals: List<Interval>) {
+private fun NumberLines(intervals: List<Interval>, gap: Int) {
     if (intervals.isEmpty()) return
     val min = intervals.minOf { it.from }
     val span = intervals.maxOf { it.to } - min
@@ -674,7 +697,7 @@ private fun NumberLines(intervals: List<Interval>) {
     val hole = KalynoBackground
     intervals.forEachIndexed { index, interval ->
         val tint = if (index % 2 == 0) KalynoBlue else Color(0xFF12A875)
-        Column {
+        Column(Modifier.padding(top = gap.dp)) {
             Text(interval.label, color = tint, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Canvas(Modifier.fillMaxWidth().height(20.dp)) {
                 val y = size.height / 2
@@ -696,7 +719,7 @@ private fun NumberLines(intervals: List<Interval>) {
  * (vert, orange, sinon bleu) ; son fond d'origine est ignoré pour rester lisible en clair comme en sombre.
  */
 @Composable
-private fun LessonBoxCard(blocks: List<RBlock>, color: Color, fontSize: TextUnit, lineHeight: TextUnit, fontWeight: FontWeight, fontStyle: FontStyle, textAlign: TextAlign) {
+private fun LessonBoxCard(blocks: List<RBlock>, color: Color, fontSize: TextUnit, lineHeight: TextUnit, fontWeight: FontWeight, fontStyle: FontStyle, textAlign: TextAlign, airy: Boolean) {
     val border = blocks.first().boxBorder ?: KalynoBlue
     val first = blocks.first().text.text.trim()
     val purple = border.red > border.green && border.blue > border.green
@@ -713,22 +736,23 @@ private fun LessonBoxCard(blocks: List<RBlock>, color: Color, fontSize: TextUnit
             .fillMaxWidth()
             .background(accent.copy(alpha = 0.10f), shape)
             .border(1.dp, accent.copy(alpha = 0.45f), shape)
-            .padding(12.dp),
+            .padding(if (airy) LessonGaps.BOX_PADDING.dp else 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(Modifier.size(28.dp).background(accent, CircleShape), contentAlignment = Alignment.Center) {
             Text(mark, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.weight(1f)) {
             blocks.forEachIndexed { index, block ->
                 // Première ligne courte : c'est le titre de l'encadré
                 val title = index == 0 && blocks.size > 1 && first.length <= 60
                 val row = if (purple && block.kind == RKind.LI) {
                     Modifier.fillMaxWidth().border(1.dp, accent.copy(alpha = 0.35f)).padding(vertical = 3.dp, horizontal = 4.dp)
                 } else Modifier
-                Box(row) { RichBlockView(
+                val gap = if (index == 0) 0 else if (airy) LessonGaps.between(spacedKind(blocks[index - 1]), spacedKind(block), insideBox = true) else 6
+                Box(Modifier.padding(top = gap.dp).then(row)) { RichBlockView(
                     if (block.kind == RKind.BOX) RBlock(RKind.P, block.text, block.fracs, block.maths, mathAt = block.mathAt, mathColors = block.mathColors) else block, if (title) accent else color, fontSize, lineHeight,
-                    if (title) FontWeight.Bold else fontWeight, fontStyle, textAlign
+                    if (title) FontWeight.Bold else fontWeight, fontStyle, textAlign, airy = airy
                 ) }
             }
         }
@@ -737,7 +761,7 @@ private fun LessonBoxCard(blocks: List<RBlock>, color: Color, fontSize: TextUnit
 
 /** Remarque (« Distinction importante », « À distinguer »…) : un seul encadré teinté, barre d'accent à gauche. */
 @Composable
-private fun RichQuoteGroup(blocks: List<RBlock>, color: Color, fontSize: TextUnit, lineHeight: TextUnit, fontWeight: FontWeight, fontStyle: FontStyle, textAlign: TextAlign) {
+private fun RichQuoteGroup(blocks: List<RBlock>, color: Color, fontSize: TextUnit, lineHeight: TextUnit, fontWeight: FontWeight, fontStyle: FontStyle, textAlign: TextAlign, airy: Boolean) {
     val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier
@@ -746,11 +770,22 @@ private fun RichQuoteGroup(blocks: List<RBlock>, color: Color, fontSize: TextUni
             .background(KalynoBlue.copy(alpha = 0.08f))
             .accentBar(KalynoBlue, 4.dp)
     ) {
+        val inner = LessonGaps.BOX_PADDING.dp
         Column(
-            Modifier.weight(1f).padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            Modifier.weight(1f).padding(
+                // À gauche : la marge intérieure s'ajoute à la barre d'accent de 4 dp.
+                start = if (airy) inner + 4.dp else 16.dp,
+                end = if (airy) inner else 12.dp,
+                top = if (airy) inner else 10.dp,
+                bottom = if (airy) inner else 10.dp
+            )
         ) {
-            for (block in blocks) RichBlockView(block, color, fontSize, lineHeight, fontWeight, fontStyle, textAlign, plainQuote = true)
+            blocks.forEachIndexed { index, block ->
+                val gap = if (index == 0) 0 else if (airy) LessonGaps.between(spacedKind(blocks[index - 1]), spacedKind(block), insideBox = true) else 6
+                Box(Modifier.padding(top = gap.dp)) {
+                    RichBlockView(block, color, fontSize, lineHeight, fontWeight, fontStyle, textAlign, plainQuote = true, airy = airy)
+                }
+            }
         }
     }
 }
@@ -760,7 +795,7 @@ private fun Modifier.accentBar(color: Color, width: Dp): Modifier =
     drawBehind { drawRect(color, size = Size(width.toPx(), size.height)) }
 
 @Composable
-private fun RichBlockView(block: RBlock, color: Color, fontSize: TextUnit, lineHeight: TextUnit, fontWeight: FontWeight, fontStyle: FontStyle, textAlign: TextAlign, plainQuote: Boolean = false) {
+private fun RichBlockView(block: RBlock, color: Color, fontSize: TextUnit, lineHeight: TextUnit, fontWeight: FontWeight, fontStyle: FontStyle, textAlign: TextAlign, plainQuote: Boolean = false, airy: Boolean = false) {
     val density = LocalDensity.current
     val screenDp = LocalConfiguration.current.screenWidthDp
     val available = with(density) { (screenDp - 96).coerceAtLeast(160).dp.roundToPx() }
@@ -775,17 +810,20 @@ private fun RichBlockView(block: RBlock, color: Color, fontSize: TextUnit, lineH
         }
     }
     if (wide.isNotEmpty()) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            splitWide(block, wide).forEach {
-                RichBlockView(it, color, fontSize, lineHeight, fontWeight, fontStyle, textAlign, plainQuote)
+        Column {
+            val parts = splitWide(block, wide)
+            parts.forEachIndexed { index, part ->
+                val gap = if (index == 0) 0 else if (airy) LessonGaps.between(spacedKind(parts[index - 1]), spacedKind(part)) else 6
+                Box(Modifier.padding(top = gap.dp)) {
+                    RichBlockView(part, color, fontSize, lineHeight, fontWeight, fontStyle, textAlign, plainQuote, airy)
+                }
             }
         }
         return
     }
     // Un texte fait seulement de formules garde sa taille et défile ; dans une phrase, une formule trop
     // large est réduite. Pas de BoxWithConstraints ici : les tableaux mesurent ce contenu à l'avance.
-    val formulaOnly = block.maths.isNotEmpty() && block.fracs.isEmpty() &&
-        block.maths.values.fold(block.text.text) { rest, tex -> rest.replaceFirst(tex, "") }.isBlank()
+    val formulaOnly = isFormulaOnly(block)
     val maxMathPx = available
     val inline = remember(block, color, fontSize, density, maxMathPx) {
         buildInline(block, color, fontSize, density, maxMathPx)
@@ -833,7 +871,7 @@ private fun RichBlockView(block: RBlock, color: Color, fontSize: TextUnit, lineH
                 Modifier.fillMaxWidth()
                     .background(block.boxBackground ?: Color.Transparent, shape)
                     .border(1.dp, block.boxBorder ?: KalynoBlue, shape)
-                    .padding(10.dp)
+                    .padding(if (airy) LessonGaps.BOX_PADDING.dp else 10.dp)
             ) { body() }
         }
         else -> body()

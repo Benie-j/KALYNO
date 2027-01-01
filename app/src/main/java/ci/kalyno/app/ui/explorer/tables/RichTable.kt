@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
+import ci.kalyno.app.ui.explorer.LessonGaps
+import ci.kalyno.app.ui.explorer.LocalLessonLineSpacing
 import ci.kalyno.app.ui.explorer.RichText
 import ci.kalyno.app.ui.theme.KalynoBlue
 
@@ -46,16 +48,24 @@ internal fun RichTextWithTables(
     lineHeight: TextUnit,
     fontWeight: FontWeight,
     fontStyle: FontStyle,
-    allowKatex: Boolean = true
+    allowKatex: Boolean = true,
+    courseSpacing: Boolean = true
 ) {
     val segments = remember(html) { splitTables(html) }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        for (seg in segments) {
+    val airy = courseSpacing && LocalLessonLineSpacing.current != null
+    Column(verticalArrangement = Arrangement.spacedBy(if (airy) LessonGaps.PARAGRAPH.dp else 10.dp)) {
+        segments.forEachIndexed { index, seg ->
             when (seg) {
-                is HtmlSegment.Html -> RichText(
-                    seg.html, color, fontSize, lineHeight,
-                    fontWeight, fontStyle, allowKatex = allowKatex
-                )
+                is HtmlSegment.Html -> Box(
+                    Modifier.padding(
+                        top = if (airy && index > 0 && LessonGaps.startsWithHeading(seg.html)) LessonGaps.SECTION_EXTRA.dp else 0.dp
+                    )
+                ) {
+                    RichText(
+                        seg.html, color, fontSize, lineHeight,
+                        fontWeight, fontStyle, allowKatex = allowKatex, courseSpacing = courseSpacing
+                    )
+                }
                 is HtmlSegment.Table -> RichTable(seg.raw, color, fontSize, lineHeight)
             }
         }
@@ -77,7 +87,7 @@ internal fun RichTable(raw: String, color: Color, fontSize: TextUnit, lineHeight
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         table.caption?.let {
-            RichText(it, color, cellSize, cellLine, FontWeight.Bold, FontStyle.Normal, TextAlign.Center, allowKatex = false)
+            RichText(it, color, cellSize, cellLine, FontWeight.Bold, FontStyle.Normal, TextAlign.Center, allowKatex = false, courseSpacing = false)
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val availablePx = constraints.maxWidth
@@ -161,7 +171,8 @@ private fun TableCellView(p: PlacedCell, table: HtmlTable, color: Color, fontSiz
             fontWeight = if (cell.header || cell.bold) FontWeight.Bold else FontWeight.Normal,
             fontStyle = FontStyle.Normal,
             textAlign = textAlign,
-            allowKatex = false
+            allowKatex = false,
+            courseSpacing = false
         )
     }
 }

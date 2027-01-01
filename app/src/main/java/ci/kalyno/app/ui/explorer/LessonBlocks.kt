@@ -302,13 +302,15 @@ private fun IntroBlock(block: LessonBlock, modifier: Modifier = Modifier) {
 @Composable
 private fun TextBlock(block: LessonBlock, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(20.dp)
+    // Nouveaux espacements dans le lecteur seulement (pas dans la liste des séances).
+    val airy = LocalLessonLineSpacing.current != null
     Column(
         modifier = modifier
             .fillMaxWidth()
             .background(KalynoCardBrush, shape)
             .border(1.dp, KalynoOutline, shape)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(LessonGaps.BOX_PADDING.dp),
+        verticalArrangement = Arrangement.spacedBy(if (airy) LessonGaps.PARAGRAPH.dp else 12.dp)
     ) {
         block.title?.let { SectionTitle(it) }
         BlockBody(block) { text ->
@@ -316,7 +318,10 @@ private fun TextBlock(block: LessonBlock, modifier: Modifier = Modifier) {
             val segments = remember(text) { splitCallouts(text) }
             segments.forEach { segment ->
                 if (segment.kind == null) {
-                    RichText(segment.html, KalynoText, 15.sp, 22.sp, allowKatex = false)
+                    val extra = if (airy && LessonGaps.startsWithHeading(segment.html)) LessonGaps.SECTION_EXTRA else 0
+                    Box(Modifier.padding(top = extra.dp)) {
+                        RichText(segment.html, KalynoText, 15.sp, 22.sp, allowKatex = false)
+                    }
                 } else {
                     CalloutCard(segment, segment.kind, block.id)
                 }
@@ -396,6 +401,7 @@ private fun AccentBlock(
     emphasizeBody: Boolean = false
 ) {
     val shape = RoundedCornerShape(20.dp)
+    val airy = LocalLessonLineSpacing.current != null
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -408,8 +414,14 @@ private fun AccentBlock(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 22.dp, end = 18.dp, top = 18.dp, bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                // À gauche : la marge intérieure s'ajoute à la barre d'accent de 4 dp.
+                .padding(
+                    start = if (airy) (LessonGaps.BOX_PADDING + 4).dp else 22.dp,
+                    end = if (airy) LessonGaps.BOX_PADDING.dp else 18.dp,
+                    top = if (airy) LessonGaps.BOX_PADDING.dp else 18.dp,
+                    bottom = if (airy) LessonGaps.BOX_PADDING.dp else 18.dp
+                ),
+            verticalArrangement = Arrangement.spacedBy(if (airy) LessonGaps.BOX_ITEM.dp else 8.dp)
         ) {
             Text(
                 text = label,
