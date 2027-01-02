@@ -110,6 +110,7 @@ object FigureImageLoader {
             connection.connectTimeout = 10_000
             connection.readTimeout = 10_000
             connection.setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+            ci.kalyno.app.data.auth.AuthHeader.apply(connection)
             connection.setRequestProperty("Content-Type", "application/json")
             connection.outputStream.use { it.write("""{"expiresIn":$SIGN_TTL_SECONDS}""".toByteArray()) }
 

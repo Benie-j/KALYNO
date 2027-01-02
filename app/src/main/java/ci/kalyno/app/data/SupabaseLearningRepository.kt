@@ -841,6 +841,7 @@ class SupabaseLearningRepository {
                 "apikey",
                 SupabaseConfig.PUBLISHABLE_KEY
             )
+            ci.kalyno.app.data.auth.AuthHeader.apply(connection)
             connection.setRequestProperty(
                 "Accept",
                 "application/json"

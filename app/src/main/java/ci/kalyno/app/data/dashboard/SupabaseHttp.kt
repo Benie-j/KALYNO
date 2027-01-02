@@ -15,6 +15,7 @@ internal object SupabaseHttp {
             connection.connectTimeout = 10_000
             connection.readTimeout = 10_000
             connection.setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+            ci.kalyno.app.data.auth.AuthHeader.apply(connection)
             connection.setRequestProperty("Accept", "application/json")
 
             val code = connection.responseCode

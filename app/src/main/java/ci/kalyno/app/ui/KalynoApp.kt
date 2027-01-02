@@ -25,7 +25,6 @@ import ci.kalyno.app.ui.onboarding.ArrivalScreen
 import ci.kalyno.app.ui.onboarding.NicknameScreen
 import ci.kalyno.app.ui.onboarding.OnboardingHeader
 import ci.kalyno.app.ui.theme.KalynoBackground
-import ci.kalyno.app.ui.onboarding.RegistrationChoiceScreen
 import ci.kalyno.app.data.reports.ReportSyncScheduler
 
 @Composable
@@ -37,16 +36,22 @@ fun KalynoApp() {
     val repository = remember { SupabaseChallengeRepository() }
 
     // Libellés des classes (Tle A1, Tle A2…) : Room d'abord, puis mise à jour réseau en douceur
-    LaunchedEffect(Unit) { runCatching { CatalogRepository.get(context).warmUp() } }
 
     // Signalements restés hors ligne lors d'une session précédente : on relance leur envoi
     LaunchedEffect(Unit) { runCatching { ReportSyncScheduler.requestIfPending(context) } }
 
     // Centre d'aide : mise à jour de la FAQ en arrière-plan (Room reste lisible hors ligne, un échec est sans effet)
-    LaunchedEffect(Unit) { runCatching { FaqRepository.get(context).refresh() } }
 
     val authViewModel: AuthViewModel = viewModel()
     val auth by authViewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(auth.signedIn) {
+        if (auth.signedIn) {
+            runCatching { CatalogRepository.get(context).warmUp() }
+            runCatching { FaqRepository.get(context).refresh() }
+            ci.kalyno.app.data.ContentSync.start(context)
+        }
+    }
 
     var level by remember { mutableStateOf(prefs.level) }
     var nickname by remember { mutableStateOf(prefs.nickname) }
@@ -107,6 +112,31 @@ fun KalynoApp() {
     val accountLabel = if (auth.signedIn) (authStore.userEmail() ?: authStore.userName()) else null
 
     when {
+        // Compte obligatoire avant tout : aucune donnée n'est lisible sans connexion
+        !auth.signedIn -> {
+            LaunchedEffect(Unit) {
+                if (level == null) {
+                    prefs.arrivalPending = true
+                    arrival = true
+                }
+            }
+            if (auth.emailStage != null) BackHandler { authViewModel.cancelEmailFlow() }
+            val activity = activityContext.findActivity()
+            KalynoAuthScreen(
+                onBack = {
+                    if (auth.emailStage != null) authViewModel.cancelEmailFlow() else activity?.finish()
+                },
+                onGoogleClick = startGoogle,
+                emailStage = auth.emailStage,
+                pendingEmail = auth.pendingEmail,
+                onStartEmailFlow = authViewModel::startEmailFlow,
+                onSendEmail = authViewModel::sendEmailCode,
+                onVerifyCode = authViewModel::verifyEmailCode,
+                onCancelEmailFlow = authViewModel::cancelEmailFlow,
+                isLoading = auth.loading,
+                errorMessage = auth.error
+            )
+        }
         showLogin -> {
             BackHandler {
                 if (auth.emailStage != null) {
@@ -150,7 +180,7 @@ fun KalynoApp() {
                 nickname = it
             })
         }
-        !demoDone && !skipDemo && !auth.signedIn -> {
+        !demoDone && !skipDemo -> {
             // Retour système pendant la démo : on revient à l'étape du pseudo
             BackHandler(onBack = backToNickname)
             Column(Modifier.fillMaxSize().background(KalynoBackground).safeDrawingPadding()) {
@@ -172,33 +202,6 @@ fun KalynoApp() {
                     )
                 }
             }
-        }
-        // Compte obligatoire : tant que l'élève n'est pas connecté, il reste sur cet écran
-        !auth.signedIn -> {
-            LaunchedEffect(Unit) {
-                prefs.arrivalPending = true
-                arrival = true
-            }
-            BackHandler {
-                if (auth.emailStage != null) authViewModel.cancelEmailFlow() else backToNickname()
-            }
-            RegistrationChoiceScreen(
-                pseudo = name,
-                classLabel = classLabel,
-                challengeResult = prefs.challengeResult,
-                onBack = {
-                    if (auth.emailStage != null) authViewModel.cancelEmailFlow() else backToNickname()
-                },
-                onGoogleClick = startGoogle,
-                emailStage = auth.emailStage,
-                pendingEmail = auth.pendingEmail,
-                onStartEmailFlow = authViewModel::startEmailFlow,
-                onSendEmail = authViewModel::sendEmailCode,
-                onVerifyCode = authViewModel::verifyEmailCode,
-                onCancelEmailFlow = authViewModel::cancelEmailFlow,
-                isLoading = auth.loading,
-                errorMessage = auth.error
-            )
         }
         else -> {
           // L'arrivée ne se joue qu'une fois, même si l'appli est fermée avant « Entrer »
